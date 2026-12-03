@@ -618,30 +618,47 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillText(title, x + 16, y);
     }
 
-    // ===== 顶部封面：左人格 + 右 24h 环形生物钟 =====
+    // ===== 顶部封面：0.2 秒秒认主题「2026 AI 年度报告」+ 高亮年度人格 + 24h 环形生物钟 =====
     const clockR = ratio === "16:9" ? 96 : 104;
-    drawClock(ctx, W - pad - clockR - 8, pad + clockR + 10, clockR, P, font);
+    drawClock(ctx, W - pad - clockR - 8, pad + clockR + 14, clockR, P, font);
 
-    ctx.fillStyle = P.sub;
-    ctx.font = `800 28px ${font}`;
-    ctx.fillText(`${year} 年度 AI 账单  ·  `, pad, pad + 34);
-    const prefixW = ctx.measureText(`${year} 年度 AI 账单  ·  `).width;
-    ctx.fillStyle = P.a1;
-    ctx.font = `900 28px ${font}`;
-    ctx.fillText(`${d.tier.icon} ${d.tier.level} ${d.tier.title}`, pad + prefixW, pad + 34);
-
+    // 超大号第一视觉主题标题，一秒定性“年度报告”
     ctx.fillStyle = P.text;
-    ctx.font = `900 ${ratio === "16:9" ? 74 : 80}px ${font}`;
-    ctx.fillText(d.title, pad, pad + 124);
+    ctx.font = `900 ${ratio === "16:9" ? 76 : 82}px ${font}`;
+    const mainHeading = `${year} AI 年度报告`;
+    ctx.fillText(mainHeading, pad, pad + 76);
 
+    // 标题右侧紧跟算力段位小印章（不抢主标题，增质感）
+    const headingW = ctx.measureText(mainHeading).width;
+    const tierTxt = `${d.tier.icon} ${d.tier.level} ${d.tier.title}`;
+    ctx.font = `800 24px ${font}`;
+    const tierW = ctx.measureText(tierTxt).width + 28;
+    if (pad + headingW + 20 + tierW < W - pad - clockR * 2 - 24) {
+      rr(ctx, pad + headingW + 20, pad + 32, tierW, 42, 21);
+      ctx.fillStyle = P.pill; ctx.fill();
+      ctx.lineWidth = 1.4; ctx.strokeStyle = P.border; ctx.stroke();
+      ctx.fillStyle = P.a1;
+      ctx.fillText(tierTxt, pad + headingW + 34, pad + 61);
+    }
+
+    // 第二行：高饱和撞色年度人格标签
     ctx.fillStyle = P.sub;
-    ctx.font = `600 28px ${font}`;
+    ctx.font = `800 32px ${font}`;
+    ctx.fillText("年度人格 · ", pad, pad + 136);
+    const pPrefixW = ctx.measureText("年度人格 · ").width;
+    ctx.fillStyle = P.a1;
+    ctx.font = `900 38px ${font}`;
+    ctx.fillText(d.title, pad + pPrefixW, pad + 138);
+
+    // 第三行：一句毒舌/走心金句
+    ctx.fillStyle = P.sub;
+    ctx.font = `600 26px ${font}`;
     const roastMaxW = innerW - clockR * 2 - 48;
     wrapLines(ctx, d.roast, roastMaxW, 2).forEach((ln, idx) => {
-      ctx.fillText(ln, pad, pad + 178 + idx * 42);
+      ctx.fillText(ln, pad, pad + 188 + idx * 38);
     });
 
-    const topY = pad + 266;
+    const topY = pad + 268;
 
     if (ratio === "16:9") {
       // 横版 16:9（2400 × 1350）：三栏均衡杂志跨页
@@ -714,9 +731,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
         ctx.fillText(qp[1], qx, qy + 54);
       });
 
-      const ay0 = qy0 + 270;
-      ctx.fillStyle = P.muted; ctx.font = `700 24px ${font}`;
-      ctx.fillText(achs.slice(0, 3).map(a => `${a.icon} ${a.title}`).join("   "), x3 + 34, Math.min(topY + rightFullH - 28, ay0));
+      const ay0 = qy0 + 262;
+      if (milestones.length > 0) {
+        ctx.fillStyle = P.sub; ctx.font = `800 22px ${font}`;
+        const msLine = milestones.slice(0, 2).map(m => `${fmtDateDot(m.date)} ${m.tag}·${m.headline}`).join("   |   ");
+        wrapLines(ctx, msLine, c3W - 68, 2).forEach((ln, li) => ctx.fillText(ln, x3 + 34, Math.min(topY + rightFullH - 28, ay0 + li * 30)));
+      }
 
       // 左+中底部：智能双视角热力图
       const yBot = topY + rH + gap;
@@ -832,61 +852,111 @@ const REPORT = /*__WRAPPED_DATA__*/;
         ctx.fillText(it[2], ix + 26, iy + qch - 24);
       });
 
-      // Row 4：实体化成就勋章墙（每枚独立子卡，辨识度瞬间拉满）
+      // Row 4（方案 A，彻底砍掉重复成就墙，换 100% 信息增量模块！）
       let nextY = y3 + hSpread + gap;
-      if (achs.length > 0) {
-        const hAch = isTall ? 276 : 190;
-        box(pad, nextY, innerW, hAch, P.cardSoft);
-        sectionHeader(pad + 32, nextY + 46, `${year} 已解锁成就`, P.a2);
-        const showCount = isTall ? Math.min(6, achs.length) : Math.min(3, achs.length);
-        const colsA = 3;
-        const rowsA = Math.ceil(showCount / colsA);
-        const aGap = 16;
-        const aw = Math.floor((innerW - 64 - aGap * (colsA - 1)) / colsA);
-        const ah = Math.floor((hAch - 86 - aGap * (rowsA - 1)) / rowsA);
-        achs.slice(0, showCount).forEach((a, i) => {
-          const ax = pad + 32 + (i % colsA) * (aw + aGap);
-          const ay = nextY + 66 + Math.floor(i / colsA) * (ah + aGap);
-          rr(ctx, ax, ay, aw, ah, 18);
-          ctx.fillStyle = P.subCard; ctx.fill();
-          ctx.lineWidth = 1.4; ctx.strokeStyle = P.border; ctx.stroke();
-          ctx.fillStyle = P.text; ctx.font = `900 26px ${font}`;
-          ctx.fillText(`${a.icon} ${a.title}`, ax + 20, ay + Math.round(ah * 0.44));
-          ctx.fillStyle = P.sub; ctx.font = `700 20px ${font}`;
-          ctx.fillText(a.proof, ax + 20, ay + Math.round(ah * 0.80));
+
+      if (isTall) {
+        // 9:16 朋友圈图 Row 4：全新零重复「一周卷度曲线 + 词频对照」双栏模块
+        const hNew = 278;
+        box(pad, nextY, innerW, hNew, P.cardSoft);
+        const leftMidW = Math.floor((innerW - 84) * 0.50);
+
+        // 左栏：周一～周日 7 天卷度柱图
+        sectionHeader(pad + 32, nextY + 46, `一周里最卷的是 · ${fun.busiest_weekday || "星期一"}`, P.a1);
+        const wdArr = Array.isArray(fun.weekday_turns) && fun.weekday_turns.length === 7 ? fun.weekday_turns : [0,0,0,0,0,0,0];
+        const wdMax = Math.max(1, ...wdArr);
+        const wdPeak = wdArr.indexOf(Math.max(...wdArr));
+        const wdLabels = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+        const wGap = 14;
+        const wBw = Math.floor((leftMidW - wGap * 6) / 7);
+        const wBaseY = nextY + hNew - 52;
+        const wMaxH = 112;
+        wdArr.forEach((v, i) => {
+          const bh = Math.max(10, Math.round((v / wdMax) * wMaxH));
+          const bx = pad + 32 + i * (wBw + wGap);
+          const by = wBaseY - bh;
+          const isPk = i === wdPeak && v > 0;
+          rr(ctx, bx, by, wBw, bh, 8);
+          ctx.fillStyle = isPk ? P.a1 : P.hm[3];
+          ctx.globalAlpha = isPk ? 1 : 0.45;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.textAlign = "center";
+          ctx.fillStyle = isPk ? P.a1 : P.muted;
+          ctx.font = `${isPk ? 900 : 700} 20px ${font}`;
+          ctx.fillText(wdLabels[i], bx + wBw / 2, wBaseY + 28);
+          ctx.textAlign = "left";
         });
-        nextY += hAch + gap;
+
+        // 中间竖线
+        const midX = pad + 32 + leftMidW + 22;
+        ctx.beginPath();
+        ctx.moveTo(midX, nextY + 28); ctx.lineTo(midX, nextY + hNew - 28);
+        ctx.strokeStyle = P.divider; ctx.lineWidth = 1.6; ctx.stroke();
+
+        // 右栏：高频礼貌词 vs 纠偏词 Top 3 对照（全新细节，零重复）
+        const rx2 = midX + 28;
+        const rw2 = (pad + innerW - 32) - rx2;
+        sectionHeader(rx2, nextY + 46, "礼貌词 vs 纠偏词 Top 3", P.a2);
+        const pWords = (tone.top_polite_words || []).slice(0, 3);
+        const iWords = (tone.top_impatient_words || []).slice(0, 3);
+        const halfCol = Math.floor((rw2 - 16) / 2);
+        for (let k = 0; k < 3; k++) {
+          const ry = nextY + 104 + k * 56;
+          if (pWords[k]) {
+            rr(ctx, rx2, ry - 26, halfCol, 42, 12);
+            ctx.fillStyle = P.subCard; ctx.fill();
+            ctx.fillStyle = P.polite; ctx.font = `800 22px ${font}`;
+            ctx.fillText(`「${pWords[k].word}」`, rx2 + 14, ry + 3);
+            ctx.textAlign = "right";
+            ctx.fillStyle = P.text; ctx.font = `900 22px ${font}`;
+            ctx.fillText(`${fmtNum(pWords[k].count)}`, rx2 + halfCol - 14, ry + 3);
+            ctx.textAlign = "left";
+          }
+          if (iWords[k]) {
+            const ix2 = rx2 + halfCol + 16;
+            rr(ctx, ix2, ry - 26, halfCol, 42, 12);
+            ctx.fillStyle = P.subCard; ctx.fill();
+            ctx.fillStyle = P.impatient; ctx.font = `800 22px ${font}`;
+            ctx.fillText(`「${iWords[k].word}」`, ix2 + 14, ry + 3);
+            ctx.textAlign = "right";
+            ctx.fillStyle = P.text; ctx.font = `900 22px ${font}`;
+            ctx.fillText(`${fmtNum(iWords[k].count)}`, ix2 + halfCol - 14, ry + 3);
+            ctx.textAlign = "left";
+          }
+        }
+        nextY += hNew + gap;
       }
 
-      // Row 5（仅 9:16 朋友圈长图）：特别瞬间时间轴（带独立卡片托底）
-      if (isTall && milestones.length > 0) {
-        const hMs = 266;
+      // 3:4 与 9:16 共用：2026 特别瞬间时间节点（3:4 替换掉原来的成就复读机，信息增量拉满！）
+      if (milestones.length > 0) {
+        const hMs = isTall ? 264 : 212;
         const showMs = milestones.slice(0, 3);
         box(pad, nextY, innerW, hMs, P.cardSoft);
-        sectionHeader(pad + 32, nextY + 46, `${year} 特别瞬间`, P.a1);
+        sectionHeader(pad + 32, nextY + 46, `${year} 特别瞬间`, P.a2);
         const mGap = 18;
         const mw = Math.floor((innerW - 64 - mGap * (showMs.length - 1)) / showMs.length);
         showMs.forEach((ms, i) => {
           const mx = pad + 32 + i * (mw + mGap);
-          const my = nextY + 68;
-          const mh = hMs - 90;
+          const my = nextY + 66;
+          const mh = hMs - 86;
           rr(ctx, mx, my, mw, mh, 18);
           ctx.fillStyle = P.subCard; ctx.fill();
           ctx.lineWidth = 1.4; ctx.strokeStyle = P.border; ctx.stroke();
 
-          ctx.fillStyle = P.a1; ctx.font = `800 22px ${font}`;
-          ctx.fillText(`${fmtDateDot(ms.date)} · ${ms.tag}`, mx + 20, my + 38);
-          ctx.fillStyle = P.text; ctx.font = `900 28px ${font}`;
-          wrapLines(ctx, ms.headline, mw - 40, 2).forEach((ln, li) => ctx.fillText(ln, mx + 20, my + 86 + li * 38));
-          ctx.fillStyle = P.sub; ctx.font = `600 20px ${font}`;
-          wrapLines(ctx, ms.detail, mw - 40, 1).forEach(ln => ctx.fillText(ln, mx + 20, my + mh - 22));
+          ctx.fillStyle = P.a1; ctx.font = `800 ${isTall ? 22 : 20}px ${font}`;
+          ctx.fillText(`${fmtDateDot(ms.date)} · ${ms.tag}`, mx + 20, my + (isTall ? 36 : 32));
+          ctx.fillStyle = P.text; ctx.font = `900 ${isTall ? 28 : 26}px ${font}`;
+          wrapLines(ctx, ms.headline, mw - 40, isTall ? 2 : 1).forEach((ln, li) => ctx.fillText(ln, mx + 20, my + (isTall ? 84 : 74) + li * 36));
+          ctx.fillStyle = P.sub; ctx.font = `600 ${isTall ? 20 : 19}px ${font}`;
+          wrapLines(ctx, ms.detail, mw - 40, 1).forEach(ln => ctx.fillText(ln, mx + 20, my + mh - (isTall ? 22 : 18)));
         });
         nextY += hMs + gap;
       }
 
       // 底部：智能双视角热力图
       const hHm = H - nextY - pad - 48;
-      if (hHm >= 200) {
+      if (hHm >= 190) {
         box(pad, nextY, innerW, hHm, P.cardSoft);
         drawSmartHeatmap(ctx, pad, nextY, innerW, hHm, P, font, d.activeBadge);
       }
