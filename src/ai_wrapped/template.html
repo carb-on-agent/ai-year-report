@@ -580,30 +580,68 @@
     line-height: 1.5;
   }
 
-  /* 底部热力图（全宽呼吸展示，去掉拥挤的小月度图） */
+  /* 底部热力图（100% 自适应 SVG，彻底告别横向滚动条与大面积灰荒漠） */
   .hm-box {
     background: var(--surface-soft);
     border: 1px solid var(--border);
     border-radius: 18px;
-    padding: 20px 22px;
+    padding: 20px 22px 18px;
   }
 
   .hm-head {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
+    gap: 10px;
     margin-bottom: 14px;
   }
-  .hm-title { font-size: 15px; font-weight: 800; color: var(--text); }
+  .hm-title-wrap { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .hm-title { font-size: 16px; font-weight: 900; color: var(--text); }
   .hm-stat { font-size: 13px; font-weight: 700; color: var(--text-muted); }
 
-  .hm-scroll { overflow-x: auto; padding-bottom: 4px; }
-  .hm-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); gap: 3px; width: max-content; }
-  .hm-cell { width: 12px; height: 12px; border-radius: 3px; background: var(--hm-0); }
-  .hm-cell[data-l="1"] { background: var(--hm-1); }
-  .hm-cell[data-l="2"] { background: var(--hm-2); }
-  .hm-cell[data-l="3"] { background: var(--hm-3); }
-  .hm-cell[data-l="4"] { background: var(--hm-4); }
+  .hm-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .hm-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+  .hm-lg-box { width: 10px; height: 10px; border-radius: 2.5px; display: inline-block; }
+
+  .hm-mode-btn {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--btn-bg);
+    color: var(--text-sub);
+    border: none;
+    cursor: pointer;
+  }
+  .hm-mode-btn:hover { opacity: 0.9; }
+
+  .hm-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+  }
+
+  .hm-dual {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 24px;
+    align-items: end;
+  }
+  .hm-dual.full { grid-template-columns: 1fr; }
+  @media (max-width: 720px) { .hm-dual { grid-template-columns: 1fr; } }
 
   .watermark {
     margin-top: 28px;
@@ -778,11 +816,26 @@
 
       <div class="hm-box">
         <div class="hm-head">
-          <span class="hm-title" id="hmTitle">全年活跃轨迹</span>
-          <span class="hm-stat" id="hmStat"></span>
+          <div class="hm-title-wrap">
+            <span class="hm-title" id="hmTitle">活跃轨迹</span>
+            <span class="hm-stat" id="hmStat"></span>
+          </div>
+          <div class="hm-controls">
+            <span class="hm-legend">
+              少
+              <i class="hm-lg-box" style="background:var(--hm-0)"></i>
+              <i class="hm-lg-box" style="background:var(--hm-1)"></i>
+              <i class="hm-lg-box" style="background:var(--hm-2)"></i>
+              <i class="hm-lg-box" style="background:var(--hm-3)"></i>
+              <i class="hm-lg-box" style="background:var(--hm-4)"></i>
+              多
+            </span>
+            <button type="button" class="hm-mode-btn" id="hmModeBtn">看全年 365 天</button>
+          </div>
         </div>
-        <div class="hm-scroll">
-          <div class="hm-grid" id="heatmapGrid"></div>
+        <div class="hm-dual" id="hmDual">
+          <svg class="hm-svg" id="heatmapSvg" role="img" aria-label="年度活跃热力图"></svg>
+          <svg class="hm-svg" id="pulseSvg" role="img" aria-label="活跃期每日互动脉冲"></svg>
         </div>
       </div>
     </section>
@@ -812,6 +865,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
 
   let currentTheme = "cyber";
   let safeMode = true;
+  let hmFullYear = false;
 
   const meta = REPORT.meta || {};
   const year = meta.year || 2026;
@@ -879,6 +933,129 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const shareCopy = comm.share_copy ||
       `${year} 我的 AI 年度账单：消耗 ${fmtTokensZh(ov.estimated_tokens)} Token（≈${ov.books_equivalent || 0} 套《三体》），最晚熬到 ${latest.time || "--:--"}！年度人格【${title}】#AIWrapped${year}`;
     return { title, roast, latest, longest, topModel, topPolite, topImp, topPhrase, politePct, tier, coffee, shareCopy };
+  }
+
+  // 智能裁剪热力图时间窗：若活跃天数集中在少数月份，默认聚焦活跃区间（前后补齐整周，至少 12 周），避免大片灰荒漠
+  function getHeatmapSlice(forceFull) {
+    if (!heatmap.length) return { cells: [], isTrimmed: false, rangeLabel: `${year} 全年` };
+    if (forceFull) return { cells: heatmap, isTrimmed: false, rangeLabel: `${year} 全年` };
+    let firstIdx = -1, lastIdx = -1;
+    heatmap.forEach((c, i) => {
+      if (Number(c.count || 0) > 0) {
+        if (firstIdx === -1) firstIdx = i;
+        lastIdx = i;
+      }
+    });
+    if (firstIdx === -1 || (lastIdx - firstIdx) >= 150) {
+      return { cells: heatmap, isTrimmed: false, rangeLabel: `${year} 全年` };
+    }
+    // 聚焦到活跃区间并扩到至少 14 周（98 天），按整周对齐美观排布
+    const span = Math.max(98, (lastIdx - firstIdx) + 28);
+    let end = Math.min(heatmap.length - 1, lastIdx + 7);
+    let start = Math.max(0, end - span + 1);
+    start = Math.floor(start / 7) * 7;
+    const sliced = heatmap.slice(start, end + 1);
+    const m1 = Number((sliced[0].date || "").slice(5, 7));
+    const m2 = Number((sliced[sliced.length - 1].date || "").slice(5, 7));
+    const rangeLabel = m1 === m2 ? `${year}年 ${m1}月` : `${m1}月 – ${m2}月`;
+    return { cells: sliced, isTrimmed: sliced.length < heatmap.length, rangeLabel };
+  }
+
+  function renderHeatmapSvg() {
+    const { cells, isTrimmed, rangeLabel } = getHeatmapSlice(hmFullYear);
+    const btn = document.getElementById("hmModeBtn");
+    const dual = document.getElementById("hmDual");
+    const pulseEl = document.getElementById("pulseSvg");
+    if (!cells.length) {
+      document.getElementById("heatmapSvg").innerHTML = "";
+      pulseEl.innerHTML = "";
+      btn.style.display = "none";
+      return;
+    }
+    const fullCanTrim = getHeatmapSlice(false).isTrimmed;
+    btn.style.display = fullCanTrim ? "" : "none";
+    btn.textContent = hmFullYear ? "聚焦活跃期" : "看全年 365 天";
+    dual.classList.toggle("full", !isTrimmed);
+    pulseEl.style.display = isTrimmed ? "block" : "none";
+
+    document.getElementById("hmTitle").textContent = `${rangeLabel} 活跃轨迹`;
+    document.getElementById("hmStat").textContent = `活跃 ${fmtNum(ov.active_days)} 天 · 最长连击 ${fmtNum(ov.longest_streak)} 天`;
+
+    // 星期对齐（首格按真实 weekday 补位，每行严格对应周一..周日）
+    const firstDate = new Date(cells[0].date + "T00:00:00");
+    const padStart = isNaN(firstDate.getTime()) ? 0 : ((firstDate.getDay() + 6) % 7);
+    const totalSlots = padStart + cells.length;
+    const cols = Math.ceil(totalSlots / 7);
+
+    const leftPad = 24;
+    const topPad = 20;
+    const targetW = isTrimmed ? 400 : 780;
+    const gap = isTrimmed ? 5 : 3;
+    const cell = Math.max(9, Math.min(20, Math.floor((targetW - leftPad - (cols - 1) * gap) / cols)));
+    const step = cell + gap;
+    const realW = leftPad + cols * step - gap;
+    const realH = topPad + 7 * step - gap + 4;
+
+    const svgEl = document.getElementById("heatmapSvg");
+    svgEl.setAttribute("viewBox", `0 0 ${realW} ${realH}`);
+
+    let svg = "";
+    [[0, "一"], [2, "三"], [4, "五"], [6, "日"]].forEach(([r, lbl]) => {
+      const y = topPad + r * step + cell * 0.78;
+      svg += `<text x="0" y="${y.toFixed(1)}" font-size="10" font-weight="700" fill="var(--text-muted)">${lbl}</text>`;
+    });
+
+    let lastMonth = "", lastMonthX = -99;
+    const hmVars = ["var(--hm-0)", "var(--hm-1)", "var(--hm-2)", "var(--hm-3)", "var(--hm-4)"];
+    const rx = Math.max(2.5, Math.min(4.5, cell * 0.28));
+
+    cells.forEach((c, idx) => {
+      const slot = padStart + idx;
+      const col = Math.floor(slot / 7), row = slot % 7;
+      const x = leftPad + col * step, y = topPad + row * step;
+      const m = (c.date || "").slice(5, 7);
+      if (m && m !== lastMonth && (x - lastMonthX) >= 34) {
+        svg += `<text x="${x}" y="12" font-size="11" font-weight="800" fill="var(--text-muted)">${Number(m)}月</text>`;
+        lastMonth = m; lastMonthX = x;
+      }
+      const lvl = Math.min(4, Math.max(0, Number(c.level || 0)));
+      svg += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="${rx.toFixed(1)}" fill="${hmVars[lvl]}"><title>${esc(c.date)}：${c.count || 0} 次互动</title></rect>`;
+    });
+    svgEl.innerHTML = svg;
+
+    // 聚焦模式右栏：活跃期每日互动脉冲柱图（零空白、直接高亮最高峰日）
+    if (isTrimmed) {
+      const activeDays = cells.filter(c => Number(c.count || 0) > 0);
+      const pw = 390, ph = realH;
+      pulseEl.setAttribute("viewBox", `0 0 ${pw} ${ph}`);
+      if (activeDays.length > 0) {
+        const maxC = Math.max(1, ...activeDays.map(c => Number(c.count || 0)));
+        const peakDay = activeDays.reduce((a, b) => (Number(b.count || 0) > Number(a.count || 0) ? b : a), activeDays[0]);
+        const n = activeDays.length;
+        const barGap = n > 20 ? 3 : 6;
+        const bw = Math.max(6, Math.min(22, Math.floor((pw - 12 - (n - 1) * barGap) / n)));
+        const totalBW = n * bw + (n - 1) * barGap;
+        const ox = Math.max(6, Math.floor((pw - totalBW) / 2));
+        const baseY = ph - 22;
+        const maxH = ph - 52;
+        let psvg = `<text x="${ox}" y="14" font-size="11" font-weight="800" fill="var(--text-muted)">每日互动脉冲 · 峰值 ${fmtDateDot(peakDay.date)} (${fmtNum(peakDay.count)} 轮)</text>`;
+        psvg += `<line x1="${ox}" y1="${baseY}" x2="${ox + totalBW}" y2="${baseY}" stroke="var(--divider)" stroke-width="1"/>`;
+        activeDays.forEach((dItem, i) => {
+          const cnt = Number(dItem.count || 0);
+          const bh = Math.max(6, Math.round((cnt / maxC) * maxH));
+          const bx = ox + i * (bw + barGap);
+          const by = baseY - bh;
+          const isPk = dItem.date === peakDay.date;
+          psvg += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="${Math.min(4, bw / 2).toFixed(1)}" fill="${isPk ? "var(--accent)" : "var(--hm-3)"}" opacity="${isPk ? 1 : 0.78}"><title>${esc(dItem.date)}：${cnt} 次互动</title></rect>`;
+          if (i === 0 || i === n - 1 || isPk) {
+            psvg += `<text x="${bx + bw / 2}" y="${ph - 6}" font-size="9.5" font-weight="700" fill="${isPk ? "var(--accent)" : "var(--text-muted)"}" text-anchor="middle">${esc(fmtDateDot(dItem.date))}</text>`;
+          }
+        });
+        pulseEl.innerHTML = psvg;
+      } else {
+        pulseEl.innerHTML = "";
+      }
+    }
   }
 
   function renderClockBadge() {
@@ -1022,11 +1199,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
     ).join("");
     document.getElementById("timelineGrid").style.display = milestones.length ? "" : "none";
 
-    document.getElementById("hmTitle").textContent = `${year} 活跃轨迹`;
-    document.getElementById("hmStat").textContent = `活跃 ${fmtNum(ov.active_days)} 天 · 最长连击 ${fmtNum(ov.longest_streak)} 天`;
-    document.getElementById("heatmapGrid").innerHTML = heatmap.map(c =>
-      `<div class="hm-cell" data-l="${c.level || 0}" title="${esc(c.date)}：${c.count || 0} 次互动"></div>`
-    ).join("");
+    // 热力图（智能聚焦 + 零滚动条自适应 SVG）
+    renderHeatmapSvg();
 
     renderClockBadge();
     renderRadarSvg();
@@ -1356,17 +1530,38 @@ const REPORT = /*__WRAPPED_DATA__*/;
 
       const hHm = H - nextY - pad - 54;
       if (hHm >= 170) {
+        const { cells: hmCells, rangeLabel: hmRange } = getHeatmapSlice(hmFullYear);
         box(pad, nextY, innerW, hHm, P.card);
         ctx.fillStyle = P.sub; ctx.font = `800 26px ${font}`;
-        ctx.fillText(`活跃 ${fmtNum(ov.active_days)} 天 · 最长连击 ${fmtNum(ov.longest_streak)} 天 · 指挥工具 ${fmtNum(ov.tool_calls)} 次`, pad + 36, nextY + 50);
-        const cols = Math.ceil(heatmap.length / 7) || 53;
-        const availW = innerW - 72;
-        const cell = Math.max(10, Math.min(20, Math.floor((availW - (cols - 1) * 4) / cols)));
-        const step = cell + 4;
-        heatmap.forEach((c, idx) => {
-          ctx.fillStyle = P.hm[Math.min(4, Number(c.level || 0))];
-          ctx.fillRect(pad + 36 + Math.floor(idx / 7) * step, nextY + 80 + (idx % 7) * step, cell, cell);
-        });
+        ctx.fillText(`${hmRange} 活跃轨迹  ·  活跃 ${fmtNum(ov.active_days)} 天 · 最长连击 ${fmtNum(ov.longest_streak)} 天`, pad + 36, nextY + 50);
+        if (hmCells.length > 0) {
+          const firstD = new Date(hmCells[0].date + "T00:00:00");
+          const padS = isNaN(firstD.getTime()) ? 0 : ((firstD.getDay() + 6) % 7);
+          const cols = Math.ceil((padS + hmCells.length) / 7);
+          const availW = innerW - 72;
+          const availH = hHm - 110;
+          const cellGap = cols <= 24 ? 8 : 4;
+          const cell = Math.max(10, Math.min(Math.floor((availW - (cols - 1) * cellGap) / cols), Math.floor((availH - 6 * cellGap) / 7)));
+          const step = cell + cellGap;
+          const gridW = cols * step - cellGap;
+          const ox = pad + 36 + Math.max(0, Math.floor((availW - gridW) / 2));
+          const oy = nextY + 96;
+          let prevM = "", prevMX = -99;
+          hmCells.forEach((c, idx) => {
+            const slot = padS + idx;
+            const col = Math.floor(slot / 7), row = slot % 7;
+            const cx = ox + col * step, cy = oy + row * step;
+            const m = (c.date || "").slice(5, 7);
+            if (m && m !== prevM && (cx - prevMX) >= 56) {
+              ctx.fillStyle = P.muted; ctx.font = `700 20px ${font}`;
+              ctx.fillText(`${Number(m)}月`, cx, oy - 12);
+              prevM = m; prevMX = cx;
+            }
+            rr(ctx, cx, cy, cell, cell, Math.max(3, Math.round(cell * 0.25)));
+            ctx.fillStyle = P.hm[Math.min(4, Number(c.level || 0))];
+            ctx.fill();
+          });
+        }
       }
     }
 
@@ -1394,6 +1589,11 @@ const REPORT = /*__WRAPPED_DATA__*/;
     this.classList.toggle("active", safeMode);
     this.textContent = safeMode ? "隐私保护：开" : "隐私保护：关";
     showToast(safeMode ? "已开启严格隐私保护" : "所有敏感原文已默认剥离");
+  });
+
+  document.getElementById("hmModeBtn").addEventListener("click", () => {
+    hmFullYear = !hmFullYear;
+    renderHeatmapSvg();
   });
 
   document.querySelectorAll("[data-export]").forEach(btn => {
