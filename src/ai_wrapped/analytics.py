@@ -1,0 +1,996 @@
+"""年度 AI 使用记录核心统计引擎（纯 Python 3.9+ 标准库）。"""
+
+from __future__ import annotations
+
+import copy
+import re
+from collections import Counter, defaultdict
+from dataclasses import asdict
+from datetime import date, datetime, timedelta
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from ai_wrapped import __version__
+from ai_wrapped.sanitizer import (
+    build_safe_project_map,
+    is_synthetic_user_message,
+    sanitize_text,
+)
+from ai_wrapped.schema import (
+    AICommentary,
+    MODEL_FAMILIES,
+    MessageRecord,
+    SessionRecord,
+    WrappedReport,
+    normalize_model_family,
+)
+
+# 各模型家族参考单价（USD / 1M tokens: (input_price, output_price)）
+_MODEL_PRICING_USD_PER_M: Dict[str, Tuple[float, float]] = {
+    "Claude": (3.00, 15.00),
+    "Codex/GPT": (2.50, 10.00),
+    "Gemini": (1.25, 5.00),
+    "DeepSeek": (0.27, 1.10),
+    "Qwen": (0.40, 1.20),
+    "Other": (1.50, 6.00),
+}
+
+# 《三体》三部曲全集约 88 万字
+_THREE_BODY_CHARS = 880_000.0
+
+# 礼貌词匹配规则（展示名, 正则）
+_POLITE_PATTERNS: Tuple[Tuple[str, re.Pattern[str]], ...] = (
+    ("谢谢", re.compile(r"谢谢|多谢|感谢|谢了")),
+    ("请", re.compile(r"(?<![申邀提])请(?![求教假帖])")),
+    ("麻烦", re.compile(r"麻烦|劳烦|有劳")),
+    ("辛苦", re.compile(r"辛苦")),
+    ("拜托", re.compile(r"拜托")),
+    ("不好意思", re.compile(r"不好意思|抱歉")),
+    ("thanks", re.compile(r"\b(?:thanks?|thank\s+you|thx|ty)\b", re.IGNORECASE)),
+    ("please", re.compile(r"\b(?:please|pls|plz)\b", re.IGNORECASE)),
+    ("appreciate", re.compile(r"\bappreciate\b", re.IGNORECASE)),
+)
+
+# 暴躁 / 纠偏词匹配规则（展示名, 正则）
+_IMPATIENT_PATTERNS: Tuple[Tuple[str, re.Pattern[str]], ...] = (
+    ("不对", re.compile(r"不对|不是这样|不是这个")),
+    ("错了", re.compile(r"错了|搞错|改错|写错|又错")),
+    ("重来", re.compile(r"重来|重新来|重新写|重写")),
+    ("别瞎编", re.compile(r"别瞎编|别胡说|胡说|瞎编|乱写|别乱改")),
+    ("不行", re.compile(r"不行|没用|根本没|还是不行|还是报错")),
+    ("wrong", re.compile(r"\b(?:wrong|incorrect)\b", re.IGNORECASE)),
+    ("fix", re.compile(r"\b(?:fix\s+(?:it|this)|still\s+broken|broken)\b", re.IGNORECASE)),
+    ("again", re.compile(r"\b(?:try\s+again|redo|nope|wtf)\b", re.IGNORECASE)),
+)
+
+# 中英文常见技术/主题词典（优先识别高价值中文术语）
+_ZH_TECH_TERMS: Tuple[str, ...] = (
+    "架构", "重构", "性能", "优化", "测试", "单测", "部署", "发布", "文档", "需求",
+    "接口", "数据库", "前端", "后端", "全栈", "算法", "模型", "提示词", "论文", "实验",
+    "脚本", "爬虫", "组件", "样式", "动画", "脱敏", "权限", "登录", "缓存", "并发",
+    "异步", "日志", "报错", "调试", "打包", "容器", "镜像", "代理", "网络", "数据",
+    "统计", "可视化", "图表", "模板", "插件", "工具", "工作流", "自动化", "定时任务",
+    "代码审查", "单元测试", "集成测试", "环境变量", "配置文件", "数据结构", "正则表达式",
+)
+_ZH_TECH_PATTERN = re.compile("|".join(sorted(_ZH_TECH_TERMS, key=len, reverse=True)))
+
+# 常见英文高价值技术词正则
+_EN_WORD_PATTERN = re.compile(r"\b[A-Za-z][A-Za-z0-9_+#.-]{1,23}\b")
+
+# 英文停用词（过滤无信息量高频词与代码/框架通用噪点词）
+_EN_STOPWORDS = frozenset(
+    {
+        "the", "and", "for", "with", "that", "this", "from", "are", "was", "were",
+        "have", "has", "had", "not", "but", "you", "your", "can", "will", "just",
+        "use", "using", "used", "make", "into", "out", "all", "one", "two", "get",
+        "set", "add", "run", "try", "see", "let", "how", "what", "when", "where",
+        "why", "who", "which", "there", "their", "then", "than", "also", "more",
+        "some", "any", "each", "only", "very", "here", "should", "would", "could",
+        "please", "thanks", "thank", "help", "need", "want", "like", "know", "look",
+        "work", "does", "dont", "don", "true", "false", "none", "null", "undefined",
+        "redacted", "redacted_path", "redacted_key", "redacted_email", "redacted_ip",
+        "redacted_phone", "redacted_token", "redacted_jwt", "http", "https", "www", "com",
+        # 通用代码 / 工具调用 / 框架噪点词
+        "tool", "tools", "const", "var", "text", "output", "input", "await", "async",
+        "time", "exec", "local", "user", "users", "type", "types", "result", "results",
+        "string", "call", "calls", "path", "paths", "action", "actions", "file", "files",
+        "line", "lines", "data", "json", "code", "return", "value", "values", "name",
+        "error", "status", "message", "messages", "content", "item", "items", "list",
+        "dict", "object", "index", "default", "check", "start", "stop", "read", "write",
+        "open", "close", "send", "load", "save", "update", "create", "delete", "remove",
+        "import", "export", "class", "function", "method", "param", "params", "args",
+        "kwargs", "self", "def", "print", "log", "logs", "info", "debug", "warn",
+        "warning", "command", "stdout", "stderr", "exit", "meta", "config", "option",
+        "options", "mode", "state", "context", "session", "sessions", "system",
+        "assistant", "role", "body", "header", "headers", "response", "request",
+    }
+)
+
+# 常见标准技术词大小写规范化
+_CANONICAL_EN_CASE: Dict[str, str] = {
+    "python": "Python",
+    "typescript": "TypeScript",
+    "javascript": "JavaScript",
+    "react": "React",
+    "vue": "Vue",
+    "nextjs": "Next.js",
+    "node": "Node.js",
+    "nodejs": "Node.js",
+    "docker": "Docker",
+    "kubernetes": "Kubernetes",
+    "k8s": "K8s",
+    "git": "Git",
+    "github": "GitHub",
+    "sql": "SQL",
+    "sqlite": "SQLite",
+    "postgres": "Postgres",
+    "postgresql": "PostgreSQL",
+    "redis": "Redis",
+    "api": "API",
+    "rest": "REST",
+    "graphql": "GraphQL",
+    "html": "HTML",
+    "css": "CSS",
+    "svg": "SVG",
+    "canvas": "Canvas",
+    "json": "JSON",
+    "yaml": "YAML",
+    "markdown": "Markdown",
+    "cli": "CLI",
+    "llm": "LLM",
+    "rag": "RAG",
+    "mcp": "MCP",
+    "agent": "Agent",
+    "skill": "Skill",
+    "prompt": "Prompt",
+    "claude": "Claude",
+    "codex": "Codex",
+    "gemini": "Gemini",
+    "cursor": "Cursor",
+    "openai": "OpenAI",
+    "deepseek": "DeepSeek",
+    "rust": "Rust",
+    "golang": "Go",
+    "java": "Java",
+    "swift": "Swift",
+    "bash": "Bash",
+    "shell": "Shell",
+    "linux": "Linux",
+    "macos": "macOS",
+    "pytest": "Pytest",
+    "unittest": "Unittest",
+    "regex": "Regex",
+    "oauth": "OAuth",
+    "ssh": "SSH",
+    "nginx": "Nginx",
+    "fastapi": "FastAPI",
+    "flask": "Flask",
+    "django": "Django",
+    "pytorch": "PyTorch",
+    "pandas": "Pandas",
+    "numpy": "NumPy",
+}
+
+_CJK_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf]")
+_ISO_FRAC_RE = re.compile(r"(\.\d{6})\d+")
+_SOURCE_LABELS: Dict[str, str] = {
+    "claude_code": "Claude Code",
+    "codex": "Codex CLI",
+    "antigravity": "Antigravity",
+    "cursor": "Cursor",
+    "cherry_studio": "Cherry Studio",
+    "chatgpt_export": "ChatGPT Export",
+}
+
+
+def _parse_iso_datetime(raw: Optional[str]) -> Optional[datetime]:
+    """兼容 Python 3.9+ 解析 ISO-8601 时间戳并转换为本地时区。"""
+    if not raw or not isinstance(raw, str):
+        return None
+    text = raw.strip()
+    if not text:
+        return None
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    # Python 3.9 fromisoformat 不支持超过 6 位的小数秒（如纳秒）
+    text = _ISO_FRAC_RE.sub(r"\1", text)
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        # 兜底支持仅日期格式 YYYY-MM-DD
+        try:
+            d = date.fromisoformat(text[:10])
+            return datetime(d.year, d.month, d.day)
+        except ValueError:
+            return None
+    if dt.tzinfo is not None:
+        return dt.astimezone()
+    return dt
+
+
+def _estimate_tokens_from_text(text: str) -> int:
+    """按中文约 1.5 字/token、英文及其他字符约 4 字/token 估算 token 数。"""
+    if not text:
+        return 0
+    cjk_count = len(_CJK_RE.findall(text))
+    other_count = len(text) - cjk_count
+    est = (cjk_count / 1.5) + (other_count / 4.0)
+    return max(1, int(round(est))) if text.strip() else 0
+
+
+def _clean_project_name(raw: str) -> str:
+    """规范化原始项目名（提取末级目录名，去除多余空白）。"""
+    text = (raw or "").strip()
+    if not text:
+        return ""
+    # 若适配器传入了完整路径，仅取末级目录名作为展示名
+    if "/" in text or "\\" in text:
+        parts = [p for p in re.split(r"[/\\]+", text) if p]
+        if parts:
+            text = parts[-1]
+    return text
+
+
+def _normalize_session_family(session: SessionRecord) -> str:
+    """统一会话归属的模型家族。"""
+    if session.model_family in MODEL_FAMILIES and session.model_family != "Other":
+        return session.model_family
+    if session.model_raw:
+        return normalize_model_family(session.model_raw, session.source)
+    for msg in session.messages:
+        if msg.model:
+            fam = normalize_model_family(msg.model, session.source)
+            if fam != "Other":
+                return fam
+    return normalize_model_family(session.model_raw or session.model_family, session.source)
+
+
+def _compute_longest_streak(active_dates: Sequence[date]) -> int:
+    """计算最长连续活跃天数。"""
+    if not active_dates:
+        return 0
+    sorted_days = sorted(set(active_dates))
+    longest = 1
+    current = 1
+    for prev, curr in zip(sorted_days, sorted_days[1:]):
+        if (curr - prev).days == 1:
+            current += 1
+            if current > longest:
+                longest = current
+        else:
+            current = 1
+    return longest
+
+
+def _build_heatmap(year: int, daily_counts: Dict[str, int]) -> List[Dict[str, Any]]:
+    """生成覆盖目标年份全年（365/366 天）的 GitHub 风格热力图数据。"""
+    non_zero = sorted(c for c in daily_counts.values() if c > 0)
+    if non_zero:
+        n = len(non_zero)
+        q1 = non_zero[min(n - 1, int(n * 0.25))]
+        q2 = non_zero[min(n - 1, int(n * 0.50))]
+        q3 = non_zero[min(n - 1, int(n * 0.75))]
+    else:
+        q1 = q2 = q3 = 0
+
+    def _level(cnt: int) -> int:
+        if cnt <= 0:
+            return 0
+        if cnt <= q1:
+            return 1
+        if cnt <= q2:
+            return 2
+        if cnt <= q3:
+            return 3
+        return 4
+
+    start = date(year, 1, 1)
+    end = date(year, 12, 31)
+    result: List[Dict[str, Any]] = []
+    cur = start
+    while cur <= end:
+        key = cur.isoformat()
+        cnt = daily_counts.get(key, 0)
+        result.append({"date": key, "count": cnt, "level": _level(cnt)})
+        cur += timedelta(days=1)
+    return result
+
+
+def _extract_catchphrases(user_texts: Sequence[str], limit: int = 6) -> List[Dict[str, Any]]:
+    """从用户高频短句与句首口头禅中提取最具个人风格的表达。"""
+    counter: Counter[str] = Counter()
+    for raw in user_texts:
+        if is_synthetic_user_message(raw):
+            continue
+        safe = sanitize_text(raw)
+        # 仅取第一行或按中英文句读切分后的短句
+        first_line = safe.strip().splitlines()[0].strip() if safe.strip() else ""
+        if not first_line:
+            continue
+        # 若整句很短（2~18 字符），直接作为完整口头禅候选
+        compact = re.sub(r"\s+", " ", first_line).strip(" ，,。.!！?？:：;；")
+        if 2 <= len(compact) <= 18 and "[REDACTED" not in compact:
+            counter[compact] += 1
+            continue
+        # 否则取首个分句（如“帮我看一下”、“继续优化”）
+        clause = re.split(r"[，,。.!！?？:：;；]", first_line)[0].strip()
+        if 2 <= len(clause) <= 14 and "[REDACTED" not in clause:
+            counter[clause] += 1
+
+    # 仅保留出现 >= 2 次的真正“口头禅”
+    top = [{"phrase": p, "count": c} for p, c in counter.most_common(limit * 2) if c >= 2]
+    return top[:limit]
+
+
+def _extract_keywords(user_texts: Sequence[str], limit: int = 20) -> List[Dict[str, Any]]:
+    """仅从过滤后的真实用户消息中提取高价值中英文技术与主题关键词（已提前脱敏）。"""
+    counter: Counter[str] = Counter()
+    for raw in user_texts:
+        if is_synthetic_user_message(raw):
+            continue
+        safe = sanitize_text(raw)
+        if not safe:
+            continue
+        # 1. 中文技术/主题词典匹配
+        for zh_match in _ZH_TECH_PATTERN.findall(safe):
+            counter[zh_match] += 1
+        # 2. 英文技术词匹配
+        for en_match in _EN_WORD_PATTERN.findall(safe):
+            lower = en_match.lower().strip("._-")
+            if len(lower) < 2 or lower in _EN_STOPWORDS:
+                continue
+            if lower.isdigit() or lower.startswith("redacted"):
+                continue
+            canonical = _CANONICAL_EN_CASE.get(lower)
+            if canonical:
+                counter[canonical] += 1
+            elif len(lower) >= 3 and re.search(r"[a-z]", lower):
+                counter[en_match if en_match.isupper() and len(en_match) <= 6 else lower] += 1
+
+    return [{"word": w, "count": c} for w, c in counter.most_common(limit)]
+
+
+def _analyze_tone(user_texts: Sequence[str]) -> Dict[str, Any]:
+    """统计礼貌度、暴躁/纠偏度、风格称号与口头禅。"""
+    polite_counts: Counter[str] = Counter()
+    impatient_counts: Counter[str] = Counter()
+
+    for text in user_texts:
+        if not text:
+            continue
+        for label, pat in _POLITE_PATTERNS:
+            hits = len(pat.findall(text))
+            if hits:
+                polite_counts[label] += hits
+        for label, pat in _IMPATIENT_PATTERNS:
+            hits = len(pat.findall(text))
+            if hits:
+                impatient_counts[label] += hits
+
+    polite_total = sum(polite_counts.values())
+    impatient_total = sum(impatient_counts.values())
+    denom = polite_total + impatient_total
+    polite_ratio = round(polite_total / denom, 3) if denom > 0 else 0.5
+
+    if polite_ratio >= 0.65:
+        style_label = "赛博圣人"
+    elif polite_ratio <= 0.35:
+        style_label = "赛博包工头"
+    else:
+        style_label = "冷静指挥官"
+
+    return {
+        "polite_count": polite_total,
+        "impatient_count": impatient_total,
+        "polite_ratio": polite_ratio,
+        "style_label": style_label,
+        "top_polite_words": [{"word": w, "count": c} for w, c in polite_counts.most_common(5)],
+        "top_impatient_words": [{"word": w, "count": c} for w, c in impatient_counts.most_common(5)],
+        "catchphrases": _extract_catchphrases(user_texts),
+    }
+
+
+def _determine_chronotype(peak_hour: int, late_pct: float) -> str:
+    """根据峰值时段与凌晨占比判定作息类型。"""
+    if late_pct >= 18.0 or peak_hour in (0, 1, 2, 3, 4):
+        return "深夜架构师"
+    if peak_hour in (21, 22, 23):
+        return "夜航极客"
+    if peak_hour in (5, 6, 7, 8, 9):
+        return "晨光早鸟"
+    if peak_hour in (10, 11, 12, 13, 14, 15, 16, 17):
+        return "白昼引擎"
+    return "黄金暮色派"
+
+
+def _determine_persona(
+    overview: Dict[str, Any],
+    tone: Dict[str, Any],
+    late_night: Dict[str, Any],
+    models: List[Dict[str, Any]],
+    sources: List[Dict[str, Any]],
+    avg_user_prompt_chars: float,
+) -> Dict[str, Any]:
+    """综合 6+ 种人格维度判定年度 AI 人格。"""
+    total_turns = max(1, overview["total_turns"])
+    tool_density = overview["tool_calls"] / total_turns
+    late_pct = late_night["late_pct"]
+    peak_hour = late_night["peak_hour"]
+    polite_ratio = tone["polite_ratio"]
+    impatient_count = tone["impatient_count"]
+    polite_count = tone["polite_count"]
+    longest_turns = (late_night.get("longest_session") or {}).get("turns", 0)
+    avg_turns = overview["avg_turns_per_session"]
+    top_model = models[0]["family"] if models else "AI"
+
+    # 1. 深夜架构师
+    if late_pct >= 18.0 or (overview["total_sessions"] > 0 and peak_hour in (0, 1, 2, 3, 4)):
+        return {
+            "code": "NIGHT-ARCHITECT",
+            "title": "深夜架构师",
+            "badge": "🌙 凌晨三点的光",
+            "traits": ["夜深灵感暴走", f"最爱 {top_model}", "把凌晨当黄金工位"],
+            "summary": "别人已经进入梦乡，你的终端才刚刚热身——越夜越清醒，越肝越优雅。",
+        }
+
+    # 2. 赛博包工头
+    if polite_ratio <= 0.35 and impatient_count >= 5:
+        return {
+            "code": "CYBER-FOREMAN",
+            "title": "赛博包工头",
+            "badge": "⚡ 高压监工",
+            "traits": ["直击要害不废话", "高频返工纠偏", "结果导向拉满"],
+            "summary": "从不给模型留情面，一句「不对，重写」就能让 GPU 瞬间提速 200%。",
+        }
+
+    # 3. 极限调试狂魔
+    if longest_turns >= 40 or avg_turns >= 12.0:
+        return {
+            "code": "DEBUG-BERSERKER",
+            "title": "极限调试狂魔",
+            "badge": "🔥 单挑百轮",
+            "traits": ["死磕到底不放弃", "长程多轮拉扯", "Bug 终结者"],
+            "summary": "一个问题能和 AI 拉扯几十轮，不把最后一个边界条件摁死绝不收工。",
+        }
+
+    # 4. 全栈调度官
+    if tool_density >= 1.2 or len(sources) >= 3 or len(models) >= 3:
+        return {
+            "code": "FULLSTACK-DISPATCHER",
+            "title": "全栈调度官",
+            "badge": "🎛️ 多端总控",
+            "traits": ["多工具协同作战", "工具调用拉满", "一人即是一支团队"],
+            "summary": "同时驾驭多款 AI 与工具链，早已把单兵作战升级成自动化舰队调度。",
+        }
+
+    # 5. 温柔共创者
+    if polite_ratio >= 0.70 and polite_count >= 5:
+        return {
+            "code": "GENTLE-COCREATOR",
+            "title": "温柔共创者",
+            "badge": "🌿 赛博圣人",
+            "traits": ["永远先说谢谢", "情绪稳定满分", "硅基生命好朋友"],
+            "summary": "即使 AI 写崩了代码依然温和引导，如果哪天 AI 觉醒，你一定在白名单第一位。",
+        }
+
+    # 6. Prompt 诗人（兜底及长提示词创作者）
+    prompt_trait = "长文上下文大师" if avg_user_prompt_chars >= 120 else "精准提问狙击手"
+    return {
+        "code": "PROMPT-POET",
+        "title": "Prompt 诗人",
+        "badge": "✨ 灵感炼金术士",
+        "traits": [prompt_trait, f"主力搭档 {top_model}", "把自然语言当编程语言"],
+        "summary": "擅长用清晰的结构与恰到好处的上下文，把抽象想法一步步炼成可运行的现实。",
+    }
+
+
+def _build_default_commentary(
+    year: int,
+    overview: Dict[str, Any],
+    models: List[Dict[str, Any]],
+    tone: Dict[str, Any],
+    late_night: Dict[str, Any],
+    monthly: List[Dict[str, Any]],
+    persona: Dict[str, Any],
+) -> Dict[str, Any]:
+    """生成离线直出也极具梗与可读性的默认年度点评与 3 条里程碑复盘。"""
+    top_model = models[0]["family"] if models else "AI"
+    top_model_pct = models[0]["pct"] if models else 0.0
+    total_turns = overview["total_turns"]
+    active_days = overview["active_days"]
+    books = overview["books_equivalent"]
+    cost = overview["estimated_cost_usd"]
+    style_label = tone["style_label"]
+    late_sessions = late_night["late_sessions"]
+    longest = late_night.get("longest_session") or {}
+    latest = late_night.get("latest_moment") or {}
+
+    subtitle = (
+        f"{year} 年与 AI 并肩 {active_days} 天 · {top_model} 占据 {top_model_pct:.1f}% 主力时间 · {style_label}"
+        if total_turns > 0
+        else f"{year} 年还没有检测到足够的对话记录，随时开启你的 AI 协作之旅"
+    )
+
+    # 按最突出的行为数据生成毒舌/走心金句
+    if total_turns == 0:
+        roast_line = "这一年的聊天记录干净得像刚重装完系统，明年记得多让 AI 帮你加点班。"
+    elif late_sessions >= 5:
+        roast_line = (
+            f"全年 {late_sessions} 次凌晨 0–5 点还在狂敲 Prompt，你不是在用 AI，你是在帮机房值夜班。"
+        )
+    elif tone["impatient_count"] > tone["polite_count"] and tone["impatient_count"] >= 3:
+        roast_line = (
+            f"今年对 AI 说了 {tone['impatient_count']} 次「不对/重来」，却只说了 {tone['polite_count']} 次「谢谢」——硅基打工人申请工伤认定。"
+        )
+    elif books >= 1.0:
+        roast_line = (
+            f"今年和 AI 共同产出的文字量相当于 {books:.2f} 套《三体》全集，顺便省下约 ${cost:.0f} 等价算力账单。"
+        )
+    else:
+        roast_line = (
+            f"全年 {total_turns} 轮对话、{overview['tool_calls']} 次工具调用，你已经熟练掌握了「动嘴指挥、AI 干活」的现代工程学。"
+        )
+
+    share_copy = (
+        f"我的 {year} AI Wrapped 出炉：年度人格「{persona['title']}」（{style_label}）！\n"
+        f"全年 {active_days} 天累计 {total_turns} 轮对话，主力搭档 {top_model}（{top_model_pct:.1f}%），文字量 ≈ {books:.2f} 套《三体》全集。\n"
+        f"{roast_line} #AIWrapped{year}"
+    )
+
+    highlights: List[Dict[str, str]] = []
+    # 里程碑 1：年度最长攻关会话
+    if longest.get("turns", 0) > 0:
+        l_date = longest.get("date") or f"{year}-01-01"
+        highlights.append(
+            {
+                "month": l_date[:7],
+                "title": f"单次 {longest['turns']} 轮深度攻关",
+                "summary": f"在 {longest.get('source') or 'AI 工具'} 中围绕 {longest.get('project_safe') or '核心项目'} 连续拉扯 {longest['turns']} 轮，拿下全年最长单次攻坚记录。",
+                "tag": "极限攻关",
+            }
+        )
+
+    # 里程碑 2：全年最肝月份
+    active_months = [m for m in monthly if m["turns"] > 0]
+    if active_months:
+        peak_month = max(active_months, key=lambda m: (m["turns"], m["sessions"]))
+        highlights.append(
+            {
+                "month": peak_month["month"],
+                "title": f"年度火力峰值：{peak_month['turns']} 轮对话",
+                "summary": f"{peak_month['month']} 是全年最高产的月份，主力工具为 {peak_month['top_source'] or 'AI'}，主力模型 {peak_month['top_model'] or top_model}。",
+                "tag": "高能峰值",
+            }
+        )
+
+    # 里程碑 3：最晚一次深夜互动
+    if latest.get("time"):
+        l_date = latest.get("date") or f"{year}-01-01"
+        snippet = latest.get("snippet_safe") or "还在和模型推演最后一个细节"
+        highlights.append(
+            {
+                "month": l_date[:7],
+                "title": f"最晚熬夜时刻 {latest['time']}",
+                "summary": f"在 {l_date} {latest['time']} 通过 {latest.get('source') or 'AI'} 发出深夜指令：「{snippet[:42]}」",
+                "tag": "深夜灯塔",
+            }
+        )
+
+    commentary = AICommentary(
+        persona_title=persona["title"],
+        persona_subtitle=subtitle,
+        roast_line=roast_line,
+        share_copy=share_copy,
+        highlights=highlights[:3],
+    )
+    return asdict(commentary)
+
+
+def merge_commentary(report_dict: Dict[str, Any], commentary: Dict[str, Any]) -> Dict[str, Any]:
+    """将 Agent 生成的 AICommentary JSON 安全合并进 WrappedReport 字典。"""
+    merged = copy.deepcopy(report_dict)
+    existing = dict(merged.get("ai_commentary") or {})
+
+    for key in ("persona_title", "persona_subtitle", "roast_line", "share_copy"):
+        val = commentary.get(key)
+        if isinstance(val, str) and val.strip():
+            existing[key] = val.strip()
+
+    raw_highlights = commentary.get("highlights")
+    if isinstance(raw_highlights, list) and raw_highlights:
+        cleaned_hl: List[Dict[str, str]] = []
+        for item in raw_highlights:
+            if not isinstance(item, dict):
+                continue
+            title = str(item.get("title") or "").strip()
+            summary = str(item.get("summary") or "").strip()
+            if not title and not summary:
+                continue
+            cleaned_hl.append(
+                {
+                    "month": str(item.get("month") or "").strip(),
+                    "title": title,
+                    "summary": summary,
+                    "tag": str(item.get("tag") or "年度复盘").strip(),
+                }
+            )
+        if cleaned_hl:
+            existing["highlights"] = cleaned_hl[:5]
+
+    merged["ai_commentary"] = existing
+
+    # 若 Agent 定制了 persona_title，同步更新展示标题但保留底层 code/traits
+    if existing.get("persona_title") and isinstance(merged.get("persona"), dict):
+        merged["persona"]["title"] = existing["persona_title"]
+
+    return merged
+
+
+def analyze_sessions(
+    sessions: Sequence[SessionRecord],
+    year: int,
+    meta_extra: Optional[Dict[str, Any]] = None,
+) -> WrappedReport:
+    """将各数据源采集到的 SessionRecord 聚合计算为完整的 WrappedReport。"""
+    meta_extra = dict(meta_extra or {})
+
+    # 1. 按目标年份过滤会话（若某会话完全无时间戳则保留）
+    filtered_sessions: List[Tuple[SessionRecord, Optional[datetime]]] = []
+    for s in sessions:
+        start_dt = _parse_iso_datetime(s.started_at)
+        if start_dt is None:
+            for m in s.messages:
+                dt = _parse_iso_datetime(m.timestamp)
+                if dt is not None:
+                    start_dt = dt
+                    break
+        if start_dt is None:
+            start_dt = _parse_iso_datetime(s.ended_at)
+        if start_dt is not None and start_dt.year != year:
+            continue
+        filtered_sessions.append((s, start_dt))
+
+    # 2. 遍历汇总各类指标
+    total_sessions = len(filtered_sessions)
+    total_turns = 0
+    user_messages = 0
+    assistant_messages = 0
+    total_chars = 0
+    total_input_tokens = 0
+    total_output_tokens = 0
+    total_cost_usd = 0.0
+    total_tool_calls = 0
+
+    model_stats: Dict[str, Dict[str, int]] = defaultdict(lambda: {"sessions": 0, "turns": 0, "tokens": 0})
+    source_stats: Dict[str, Dict[str, Any]] = {}
+    daily_counts: Dict[str, int] = defaultdict(int)
+    active_date_objs: List[date] = []
+    hourly = [0] * 24
+
+    monthly_sessions: Dict[str, int] = defaultdict(int)
+    monthly_turns: Dict[str, int] = defaultdict(int)
+    monthly_source_turns: Dict[str, Counter[str]] = defaultdict(Counter)
+    monthly_model_turns: Dict[str, Counter[str]] = defaultdict(Counter)
+
+    project_stats: Dict[str, Dict[str, int]] = defaultdict(lambda: {"sessions": 0, "turns": 0})
+    user_texts: List[str] = []
+    total_user_chars = 0
+
+    late_sessions = 0
+    # latest_moment 评分规则：优先 00:00–04:59 中最晚（分钟数越大越晚）；若无凌晨互动则取全天最晚
+    best_late_moment: Optional[Tuple[int, int, Dict[str, str]]] = None
+    longest_session_tuple: Optional[Tuple[int, int, Dict[str, Any]]] = None
+
+    for s, start_dt in filtered_sessions:
+        fam = _normalize_session_family(s)
+        src_key = s.source or "unknown"
+        src_label = s.source_label or _SOURCE_LABELS.get(src_key, src_key)
+
+        s_user_msgs = [m for m in s.messages if m.role == "user"]
+        s_asst_msgs = [m for m in s.messages if m.role == "assistant"]
+        s_turns = len(s_user_msgs) if s_user_msgs else len(s.messages)
+
+        user_messages += len(s_user_msgs)
+        assistant_messages += len(s_asst_msgs)
+        total_turns += s_turns
+
+        # 字符与 Token 计算（优先真实 token，缺失时按中英文字符估算）
+        s_user_chars = sum(len(m.text or "") for m in s_user_msgs)
+        s_asst_chars = sum(len(m.text or "") for m in s_asst_msgs)
+        s_other_chars = sum(
+            len(m.text or "") for m in s.messages if m.role not in ("user", "assistant")
+        )
+        s_chars = s_user_chars + s_asst_chars + s_other_chars
+        total_chars += s_chars
+        total_user_chars += s_user_chars
+
+        msg_in_tokens = sum(max(0, m.input_tokens) for m in s.messages)
+        msg_out_tokens = sum(max(0, m.output_tokens) for m in s.messages)
+        s_in_tokens = max(max(0, s.input_tokens), msg_in_tokens)
+        s_out_tokens = max(max(0, s.output_tokens), msg_out_tokens)
+
+        if s_in_tokens == 0 and s_user_chars > 0:
+            s_in_tokens = sum(_estimate_tokens_from_text(m.text or "") for m in s_user_msgs)
+        if s_out_tokens == 0 and s_asst_chars > 0:
+            s_out_tokens = sum(_estimate_tokens_from_text(m.text or "") for m in s_asst_msgs)
+
+        total_input_tokens += s_in_tokens
+        total_output_tokens += s_out_tokens
+
+        in_price, out_price = _MODEL_PRICING_USD_PER_M.get(fam, _MODEL_PRICING_USD_PER_M["Other"])
+        total_cost_usd += (s_in_tokens / 1_000_000.0) * in_price + (
+            s_out_tokens / 1_000_000.0
+        ) * out_price
+
+        msg_tool_calls = sum(max(0, m.tool_calls) for m in s.messages)
+        s_tool_calls = max(max(0, s.tool_calls), msg_tool_calls)
+        total_tool_calls += s_tool_calls
+
+        # 模型与来源统计
+        model_stats[fam]["sessions"] += 1
+        model_stats[fam]["turns"] += s_turns
+        model_stats[fam]["tokens"] += s_in_tokens + s_out_tokens
+
+        if src_key not in source_stats:
+            source_stats[src_key] = {"source": src_key, "label": src_label, "sessions": 0, "turns": 0}
+        source_stats[src_key]["sessions"] += 1
+        source_stats[src_key]["turns"] += s_turns
+
+        # 项目统计
+        proj_clean = _clean_project_name(s.project_raw)
+        if proj_clean:
+            project_stats[proj_clean]["sessions"] += 1
+            project_stats[proj_clean]["turns"] += s_turns
+
+        # 时间维度统计（月度、每日热力图、24小时分布、凌晨会话与最晚时刻）
+        session_is_late = False
+        if start_dt is not None and start_dt.year == year:
+            m_key = start_dt.strftime("%Y-%m")
+            monthly_sessions[m_key] += 1
+            monthly_turns[m_key] += s_turns
+            monthly_source_turns[m_key][src_label] += max(1, s_turns)
+            monthly_model_turns[m_key][fam] += max(1, s_turns)
+            if 0 <= start_dt.hour < 5:
+                session_is_late = True
+
+        dated_user_msgs = 0
+        for m in s_user_msgs:
+            text_raw = (m.text or "").strip()
+            is_real_user_msg = not is_synthetic_user_message(text_raw)
+            if is_real_user_msg:
+                user_texts.append(text_raw)
+            m_dt = _parse_iso_datetime(m.timestamp) or start_dt
+            if m_dt is not None and m_dt.year == year:
+                dated_user_msgs += 1
+                day_key = m_dt.date().isoformat()
+                daily_counts[day_key] += 1
+                active_date_objs.append(m_dt.date())
+                hourly[m_dt.hour] += 1
+
+                if 0 <= m_dt.hour < 5:
+                    session_is_late = True
+
+                # 仅以真实用户消息作为“最晚一次互动时刻”的展示片段
+                if is_real_user_msg:
+                    is_after_midnight = 1 if 0 <= m_dt.hour < 5 else 0
+                    minute_of_day = m_dt.hour * 60 + m_dt.minute
+                    raw_snip = re.sub(r"\s+", " ", text_raw)[:100]
+                    safe_snip = sanitize_text(raw_snip)
+                    candidate = (
+                        is_after_midnight,
+                        minute_of_day,
+                        {
+                            "date": day_key,
+                            "time": m_dt.strftime("%H:%M"),
+                            "source": src_label,
+                            "snippet_safe": safe_snip,
+                            "snippet_raw": raw_snip,
+                        },
+                    )
+                    if best_late_moment is None or (candidate[0], candidate[1]) > (
+                        best_late_moment[0],
+                        best_late_moment[1],
+                    ):
+                        best_late_moment = candidate
+
+        # 若会话无带时间戳的用户消息，则按会话开始时间计入当日与小时分布
+        if dated_user_msgs == 0 and start_dt is not None and start_dt.year == year:
+            day_key = start_dt.date().isoformat()
+            daily_counts[day_key] += max(1, s_turns)
+            active_date_objs.append(start_dt.date())
+            hourly[start_dt.hour] += max(1, s_turns)
+
+        if session_is_late:
+            late_sessions += 1
+
+        # 最长单次会话追踪
+        s_date_str = start_dt.date().isoformat() if start_dt is not None else ""
+        longest_cand = (
+            s_turns,
+            s_chars,
+            {
+                "date": s_date_str,
+                "turns": s_turns,
+                "source": src_label,
+                "project_raw": proj_clean,
+                "project_safe": "",
+            },
+        )
+        if longest_session_tuple is None or (longest_cand[0], longest_cand[1]) > (
+            longest_session_tuple[0],
+            longest_session_tuple[1],
+        ):
+            longest_session_tuple = longest_cand
+
+    # 3. 整理模型与来源占比
+    total_turns_for_pct = max(1, total_turns) if total_turns > 0 else max(1, total_sessions)
+    models_list: List[Dict[str, Any]] = []
+    for fam, st in sorted(
+        model_stats.items(), key=lambda kv: (kv[1]["turns"], kv[1]["sessions"]), reverse=True
+    ):
+        num = st["turns"] if total_turns > 0 else st["sessions"]
+        models_list.append(
+            {
+                "family": fam,
+                "sessions": st["sessions"],
+                "turns": st["turns"],
+                "tokens": st["tokens"],
+                "pct": round(num / total_turns_for_pct * 100.0, 1) if total_sessions > 0 else 0.0,
+            }
+        )
+
+    sources_list: List[Dict[str, Any]] = []
+    for st in sorted(
+        source_stats.values(), key=lambda item: (item["turns"], item["sessions"]), reverse=True
+    ):
+        num = st["turns"] if total_turns > 0 else st["sessions"]
+        sources_list.append(
+            {
+                "source": st["source"],
+                "label": st["label"],
+                "sessions": st["sessions"],
+                "turns": st["turns"],
+                "pct": round(num / total_turns_for_pct * 100.0, 1) if total_sessions > 0 else 0.0,
+            }
+        )
+
+    # 4. 项目排名与脱敏映射
+    sorted_projects = sorted(
+        project_stats.items(), key=lambda kv: (kv[1]["turns"], kv[1]["sessions"]), reverse=True
+    )
+    safe_project_map = build_safe_project_map(name for name, _ in sorted_projects)
+    projects_raw = [
+        {"name": name, "sessions": st["sessions"], "turns": st["turns"]}
+        for name, st in sorted_projects[:12]
+    ]
+    projects_safe = [
+        {"name": safe_project_map[name], "sessions": st["sessions"], "turns": st["turns"]}
+        for name, st in sorted_projects[:12]
+    ]
+
+    # 5. 月度趋势（固定输出 12 个月）
+    monthly_list: List[Dict[str, Any]] = []
+    for month_idx in range(1, 13):
+        m_key = f"{year}-{month_idx:02d}"
+        top_src = (
+            monthly_source_turns[m_key].most_common(1)[0][0]
+            if monthly_source_turns[m_key]
+            else ""
+        )
+        top_mod = (
+            monthly_model_turns[m_key].most_common(1)[0][0]
+            if monthly_model_turns[m_key]
+            else ""
+        )
+        monthly_list.append(
+            {
+                "month": m_key,
+                "sessions": monthly_sessions.get(m_key, 0),
+                "turns": monthly_turns.get(m_key, 0),
+                "top_source": top_src,
+                "top_model": top_mod,
+            }
+        )
+
+    # 6. 概览、热力图、语气、深夜与人格
+    active_days = len(set(active_date_objs))
+    longest_streak = _compute_longest_streak(active_date_objs)
+    estimated_tokens = total_input_tokens + total_output_tokens
+
+    overview: Dict[str, Any] = {
+        "total_sessions": total_sessions,
+        "total_turns": total_turns,
+        "user_messages": user_messages,
+        "assistant_messages": assistant_messages,
+        "total_chars": total_chars,
+        "estimated_tokens": estimated_tokens,
+        "input_tokens": total_input_tokens,
+        "output_tokens": total_output_tokens,
+        "estimated_cost_usd": round(total_cost_usd, 2),
+        "books_equivalent": round(total_chars / _THREE_BODY_CHARS, 2),
+        "books_label": "《三体》全集",
+        "active_days": active_days,
+        "longest_streak": longest_streak,
+        "tool_calls": total_tool_calls,
+        "avg_turns_per_session": round(total_turns / total_sessions, 1) if total_sessions > 0 else 0.0,
+    }
+
+    heatmap = _build_heatmap(year, daily_counts)
+    tone = _analyze_tone(user_texts)
+
+    peak_hour = max(range(24), key=lambda h: hourly[h]) if any(hourly) else 0
+    late_pct = round(late_sessions / total_sessions * 100.0, 1) if total_sessions > 0 else 0.0
+    chronotype = _determine_chronotype(peak_hour, late_pct)
+
+    latest_moment = (
+        best_late_moment[2]
+        if best_late_moment is not None
+        else {"date": "", "time": "", "source": "", "snippet_safe": "", "snippet_raw": ""}
+    )
+    if longest_session_tuple is not None:
+        longest_session = dict(longest_session_tuple[2])
+        raw_p = longest_session.get("project_raw", "")
+        longest_session["project_safe"] = safe_project_map.get(raw_p, "Project #0") if raw_p else ""
+    else:
+        longest_session = {
+            "date": "",
+            "turns": 0,
+            "source": "",
+            "project_safe": "",
+            "project_raw": "",
+        }
+
+    late_night: Dict[str, Any] = {
+        "late_sessions": late_sessions,
+        "late_pct": late_pct,
+        "peak_hour": peak_hour,
+        "chronotype": chronotype,
+        "latest_moment": latest_moment,
+        "longest_session": longest_session,
+    }
+
+    avg_user_prompt_chars = total_user_chars / max(1, user_messages)
+    persona = _determine_persona(
+        overview=overview,
+        tone=tone,
+        late_night=late_night,
+        models=models_list,
+        sources=sources_list,
+        avg_user_prompt_chars=avg_user_prompt_chars,
+    )
+    top_keywords = _extract_keywords(user_texts)
+    ai_commentary = _build_default_commentary(
+        year=year,
+        overview=overview,
+        models=models_list,
+        tone=tone,
+        late_night=late_night,
+        monthly=monthly_list,
+        persona=persona,
+    )
+
+    sources_found = list(meta_extra.get("sources_found") or [item["source"] for item in sources_list])
+    meta: Dict[str, Any] = {
+        "year": year,
+        "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "version": __version__,
+        "sources_found": sources_found,
+        "total_files_scanned": int(meta_extra.get("total_files_scanned", 0)),
+        "warnings": list(meta_extra.get("warnings") or []),
+    }
+
+    return WrappedReport(
+        meta=meta,
+        overview=overview,
+        models=models_list,
+        sources=sources_list,
+        heatmap=heatmap,
+        hourly=hourly,
+        monthly=monthly_list,
+        tone=tone,
+        late_night=late_night,
+        persona=persona,
+        top_keywords=top_keywords,
+        projects_raw=projects_raw,
+        projects_safe=projects_safe,
+        ai_commentary=ai_commentary,
+    )

@@ -1,0 +1,569 @@
+"""数据源适配器层单元测试（使用临时目录构造 mock 数据，不依赖本机真实日志）。"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+from unittest import mock
+
+from ai_wrapped.adapters import (
+    antigravity,
+    claude_code,
+    codex,
+    collect_sessions,
+    cursor,
+    exports,
+)
+
+
+class TestClaudeCodeAdapter(unittest.TestCase):
+    def test_parse_stream_dedup_tool_and_year_filter(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "projects"
+            proj_dir = root / "-Users-dev-awesome-app"
+            proj_dir.mkdir(parents=True)
+
+            # 非对话 journal.jsonl 应被自动忽略
+            (proj_dir / "journal.jsonl").write_text(
+                json.dumps({"type": "launched"}) + "\n", encoding="utf-8"
+            )
+
+            # 2026 年正常会话 + 损坏行 + 流式分片 token 去重 + tool_result
+            lines_2026 = [
+                json.dumps(
+                    {
+                        "type": "user",
+                        "sessionId": "cc-2026-1",
+                        "cwd": "/Users/dev/awesome-app",
+                        "timestamp": "2026-06-15T10:00:00Z",
+                        "message": {"role": "user", "content": "帮我重构适配器"},
+                    }
+                ),
+                "{bad json line",
+                json.dumps(
+                    {
+                        "type": "assistant",
+                        "sessionId": "cc-2026-1",
+                        "timestamp": "2026-06-15T10:00:05Z",
+                        "message": {
+                            "id": "msg_1",
+                            "model": "claude-sonnet-4-5",
+                            "content": [
+                                {"type": "text", "text": "好的，先看代码。"},
+                                {"type": "tool_use", "name": "read_file"},
+                            ],
+                            "usage": {
+                                "input_tokens": 1000,
+                                "cache_creation_input_tokens": 200,
+                                "output_tokens": 50,
+                            },
+                        },
+                    }
+                ),
+                # 同一 msg_1 的后续流式块：不应重复累加 input_tokens，仅增量增加 output_tokens
+                json.dumps(
+                    {
+                        "type": "assistant",
+                        "sessionId": "cc-2026-1",
+                        "timestamp": "2026-06-15T10:00:08Z",
+                        "message": {
+                            "id": "msg_1",
+                            "model": "claude-sonnet-4-5",
+                            "content": [{"type": "text", "text": "已完成检查。"}],
+                            "usage": {
+                                "input_tokens": 1000,
+                                "cache_creation_input_tokens": 200,
+                                "output_tokens": 120,
+                            },
+                        },
+                    }
+                ),
+                json.dumps(
+                    {
+                        "type": "user",
+                        "sessionId": "cc-2026-1",
+                        "timestamp": "2026-06-15T10:00:10Z",
+                        "message": {
+                            "role": "user",
+                            "content": [{"type": "tool_result", "content": "ok"}],
+                        },
+                    }
+                ),
+            ]
+            (proj_dir / "session_2026.jsonl").write_text(
+                "\n".join(lines_2026) + "\n", encoding="utf-8"
+            )
+
+            # 2025 年会话应被过滤
+            (proj_dir / "session_2025.jsonl").write_text(
+                json.dumps(
+                    {
+                        "type": "user",
+                        "sessionId": "cc-2025-1",
+                        "cwd": "/Users/dev/old-app",
+                        "timestamp": "2025-12-31T23:00:00Z",
+                        "message": {"role": "user", "content": "去年的对话"},
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+
+            sessions, scanned, warnings = claude_code.collect_sessions(
+                year=2026, base_dirs=[root]
+            )
+            self.assertEqual(scanned, 2)
+            self.assertEqual(len(sessions), 1)
+            self.assertTrue(any("损坏 JSON" in w for w in warnings))
+
+            s = sessions[0]
+            self.assertEqual(s.session_id, "cc-2026-1")
+            self.assertEqual(s.source, "claude_code")
+            self.assertEqual(s.source_label, "Claude Code")
+            self.assertEqual(s.model_family, "Claude")
+            self.assertEqual(s.project_raw, "awesome-app")
+            self.assertEqual(s.input_tokens, 1200)
+            self.assertEqual(s.output_tokens, 120)
+            self.assertEqual(s.tool_calls, 1)
+            self.assertEqual(s.started_at, "2026-06-15T10:00:00Z")
+            self.assertEqual(s.ended_at, "2026-06-15T10:00:10Z")
+
+
+class TestCodexAdapter(unittest.TestCase):
+    def test_parse_codex_session_and_token_dedup(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "sessions" / "2026" / "05"
+            root.mkdir(parents=True)
+
+            lines = [
+                json.dumps(
+                    {
+                        "timestamp": "2026-05-01T08:00:00Z",
+                        "type": "session_meta",
+                        "payload": {
+                            "id": "cx-sess-1",
+                            "cwd": "/Users/dev/codex-proj",
+                            "timestamp": "2026-05-01T08:00:00Z",
+                        },
+                    }
+                ),
+                json.dumps(
+                    {
+                        "timestamp": "2026-05-01T08:00:01Z",
+                        "type": "turn_context",
+                        "payload": {"model": "gpt-5.4-codex", "cwd": "/Users/dev/codex-proj"},
+                    }
+                ),
+                json.dumps(
+                    {
+                        "timestamp": "2026-05-01T08:00:02Z",
+                        "type": "response_item",
+                        "payload": {
+                            "type": "message",
+                            "role": "developer",
+                            "content": [{"type": "input_text", "text": "system prompt"}],
+                        },
+                    }
+                ),
+                json.dumps(
+                    {
+                        "timestamp": "2026-05-01T08:00:03Z",
+                        "type": "response_item",
+                        "payload": {
+                            "type": "message",
+                            "role": "user",
+                            "content": [
+                                {"type": "input_text", "text": "<environment_context>ignored</environment_context>"},
+                                {"type": "input_text", "text": "请修复单元测试"},
+                            ],
+                        },
+                    }
+                ),
+                json.dumps(
+                    {
+                        "timestamp": "2026-05-01T08:00:04Z",
+                        "type": "response_item",
+                        "payload": {"type": "function_call", "name": "shell"},
+                    }
+                ),
+                json.dumps(
+                    {
+                        "timestamp": "2026-05-01T08:00:05Z",
+                        "type": "response_item",
+                        "payload": {
+                            "type": "message",
+                            "role": "assistant",
+                            "content": [{"type": "output_text", "text": "已修复并通过测试。"}],
+                        },
+                    }
+                ),
+                json.dumps(
+                    {
+                        "timestamp": "2026-05-01T08:00:06Z",
+                        "type": "token_usage_record",
+                        "payload": {
+                            "usage": {
+                                "input_tokens": 5000,
+                                "cached_input_tokens": 3500,
+                                "output_tokens": 300,
+                            }
+                        },
+                    }
+                ),
+                json.dumps(
+                    {
+                        "timestamp": "2026-05-01T08:00:06Z",
+                        "type": "event_msg",
+                        "payload": {
+                            "type": "token_count",
+                            "info": {
+                                "total_token_usage": {
+                                    "input_tokens": 5000,
+                                    "cached_input_tokens": 3500,
+                                    "output_tokens": 300,
+                                },
+                                "last_token_usage": {
+                                    "input_tokens": 5000,
+                                    "cached_input_tokens": 3500,
+                                    "output_tokens": 300,
+                                },
+                            },
+                        },
+                    }
+                ),
+                # 第二轮累计 token_count，验证取最大值而非逐轮累加，且扣除 cached_input_tokens
+                json.dumps(
+                    {
+                        "timestamp": "2026-05-01T08:00:10Z",
+                        "type": "event_msg",
+                        "payload": {
+                            "type": "token_count",
+                            "info": {
+                                "total_token_usage": {
+                                    "input_tokens": 12000,
+                                    "cached_input_tokens": 9000,
+                                    "output_tokens": 500,
+                                },
+                                "last_token_usage": {
+                                    "input_tokens": 7000,
+                                    "cached_input_tokens": 5500,
+                                    "output_tokens": 200,
+                                },
+                            },
+                        },
+                    }
+                ),
+            ]
+            (root / "rollout-1.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+            sessions, scanned, warnings = codex.collect_sessions(
+                year=2026, base_dirs=[Path(tmp) / "sessions"]
+            )
+            self.assertEqual(scanned, 1)
+            self.assertEqual(warnings, [])
+            self.assertEqual(len(sessions), 1)
+
+            s = sessions[0]
+            self.assertEqual(s.session_id, "cx-sess-1")
+            self.assertEqual(s.source, "codex")
+            self.assertEqual(s.model_raw, "gpt-5.4-codex")
+            self.assertEqual(s.model_family, "Codex/GPT")
+            self.assertEqual(s.project_raw, "codex-proj")
+            self.assertEqual(s.input_tokens, 3000)
+            self.assertEqual(s.output_tokens, 500)
+            self.assertEqual(s.tool_calls, 1)
+            self.assertEqual(len(s.messages), 2)
+            self.assertEqual(s.messages[0].text, "请修复单元测试")
+
+            # 年份不匹配应返回空
+            sessions_other, _, _ = codex.collect_sessions(
+                year=2025, base_dirs=[Path(tmp) / "sessions"]
+            )
+            self.assertEqual(sessions_other, [])
+
+
+class TestAntigravityAdapter(unittest.TestCase):
+    def test_parse_transcript_jsonl(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            brain = Path(tmp) / "brain"
+            log_dir = brain / "conv-uuid-123" / ".system_generated" / "logs"
+            log_dir.mkdir(parents=True)
+
+            lines = [
+                json.dumps(
+                    {
+                        "step_index": 0,
+                        "type": "USER_INPUT",
+                        "created_at": "2026-08-20T14:00:00Z",
+                        "content": (
+                            "<ADDITIONAL_METADATA>meta</ADDITIONAL_METADATA>\n"
+                            "<USER_SETTINGS_CHANGE>cfg</USER_SETTINGS_CHANGE>\n"
+                            "<USER_REQUEST>分析年度报告架构</USER_REQUEST>"
+                        ),
+                    }
+                ),
+                # 纯系统消息 USER_INPUT 剥离后为空，不应计为 user 消息
+                json.dumps(
+                    {
+                        "step_index": 1,
+                        "type": "USER_INPUT",
+                        "created_at": "2026-08-20T14:00:05Z",
+                        "content": (
+                            "The following is a <SYSTEM_MESSAGE> not actually sent by the user.\n"
+                            "<SYSTEM_MESSAGE>[swarm] new board message #1</SYSTEM_MESSAGE>"
+                        ),
+                    }
+                ),
+                json.dumps(
+                    {
+                        "step_index": 2,
+                        "type": "PLANNER_RESPONSE",
+                        "created_at": "2026-08-20T14:00:10Z",
+                        "model": "gemini-3-pro",
+                        "input_tokens": 8000,
+                        "output_tokens": 600,
+                        "content": "已整理三层架构方案。",
+                        "tool_calls": [{"name": "read_file"}, {"name": "write_file"}],
+                    }
+                ),
+            ]
+            (log_dir / "transcript.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+            sessions, scanned, warnings = antigravity.collect_sessions(
+                year=2026, base_dirs=[brain]
+            )
+            self.assertEqual(scanned, 1)
+            self.assertEqual(warnings, [])
+            self.assertEqual(len(sessions), 1)
+
+            s = sessions[0]
+            self.assertEqual(s.session_id, "conv-uuid-123")
+            self.assertEqual(s.source, "antigravity")
+            self.assertEqual(s.model_family, "Gemini")
+            self.assertEqual(s.input_tokens, 8000)
+            self.assertEqual(s.output_tokens, 600)
+            self.assertEqual(s.tool_calls, 2)
+            self.assertEqual(len(s.messages), 2)
+            self.assertEqual(s.messages[0].text, "分析年度报告架构")
+
+
+class TestCursorAdapter(unittest.TestCase):
+    def test_parse_sqlite_and_graceful_skip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ws_dir = Path(tmp) / "ws1"
+            ws_dir.mkdir()
+            (ws_dir / "workspace.json").write_text(
+                json.dumps({"folder": "file:///Users/dev/cursor-proj"}), encoding="utf-8"
+            )
+            db_path = ws_dir / "state.vscdb"
+            conn = sqlite3.connect(str(db_path))
+            conn.execute("CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT)")
+            conn.execute("CREATE TABLE cursorDiskKV (key TEXT PRIMARY KEY, value TEXT)")
+
+            composer_payload = {
+                "allComposers": [
+                    {
+                        "composerId": "comp-1",
+                        "createdAt": 1770000000000,  # 2026-02-02T02:40:00Z
+                        "modelConfig": {"modelName": "claude-3.7-sonnet"},
+                        "conversation": [
+                            {"type": 1, "text": "写一个快排", "createdAt": "2026-02-02T02:40:00Z"},
+                            {
+                                "type": 2,
+                                "text": "这是快排实现",
+                                "createdAt": "2026-02-02T02:40:05Z",
+                                "tokenCount": {"inputTokens": 400, "outputTokens": 150},
+                            },
+                        ],
+                    }
+                ]
+            }
+            conn.execute(
+                "INSERT INTO ItemTable (key, value) VALUES (?, ?)",
+                ("composer.composerData", json.dumps(composer_payload)),
+            )
+
+            # cursorDiskKV 中再放一个 2026 composer + bubble
+            conn.execute(
+                "INSERT INTO cursorDiskKV (key, value) VALUES (?, ?)",
+                (
+                    "composerData:comp-2",
+                    json.dumps({"composerId": "comp-2", "createdAt": "2026-03-10T12:00:00Z"}),
+                ),
+            )
+            conn.execute(
+                "INSERT INTO cursorDiskKV (key, value) VALUES (?, ?)",
+                (
+                    "bubbleId:comp-2:b1",
+                    json.dumps({"type": 1, "text": "检查 SQL 查询", "createdAt": "2026-03-10T12:00:01Z"}),
+                ),
+            )
+            conn.commit()
+            conn.close()
+
+            # 构造一个缺表的 SQLite，验证平滑跳过并产出 warning
+            bad_db = Path(tmp) / "empty.vscdb"
+            c2 = sqlite3.connect(str(bad_db))
+            c2.execute("CREATE TABLE OtherTable (id INT)")
+            c2.commit()
+            c2.close()
+
+            missing_db = Path(tmp) / "nonexistent.vscdb"
+
+            sessions, scanned, warnings = cursor.collect_sessions(
+                year=2026, db_paths=[db_path, bad_db, missing_db]
+            )
+            self.assertEqual(scanned, 3)
+            self.assertEqual(len(sessions), 2)
+            self.assertGreaterEqual(len(warnings), 2)
+
+            by_id = {s.session_id: s for s in sessions}
+            self.assertIn("cursor-comp-1", by_id)
+            self.assertEqual(by_id["cursor-comp-1"].model_family, "Claude")
+            self.assertEqual(by_id["cursor-comp-1"].project_raw, "cursor-proj")
+            self.assertEqual(by_id["cursor-comp-1"].input_tokens, 400)
+            self.assertEqual(by_id["cursor-comp-1"].output_tokens, 150)
+            self.assertIn("cursor-comp-2", by_id)
+
+
+class TestExportsAndUnifiedCollector(unittest.TestCase):
+    def test_chatgpt_cherry_chatbox_and_collect_sessions(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # 1) ChatGPT conversations.json
+            chatgpt_file = Path(tmp) / "conversations.json"
+            chatgpt_data = [
+                {
+                    "id": "gpt-conv-1",
+                    "create_time": 1775000000.0,  # 2026-03-31T23:33:20Z
+                    "default_model_slug": "gpt-4o",
+                    "mapping": {
+                        "n1": {
+                            "message": {
+                                "author": {"role": "user"},
+                                "create_time": 1775000000.0,
+                                "content": {"parts": ["帮我润色论文摘要"]},
+                            }
+                        },
+                        "n2": {
+                            "message": {
+                                "author": {"role": "assistant"},
+                                "create_time": 1775000010.0,
+                                "metadata": {"model_slug": "gpt-4o"},
+                                "content": {"parts": ["以下是润色后的版本。"]},
+                            }
+                        },
+                    },
+                },
+                {
+                    "id": "gpt-conv-old",
+                    "create_time": 1704067200.0,  # 2024-01-01
+                    "mapping": {
+                        "n1": {
+                            "message": {
+                                "author": {"role": "user"},
+                                "create_time": 1704067200.0,
+                                "content": {"parts": ["旧年份对话"]},
+                            }
+                        }
+                    },
+                },
+            ]
+            chatgpt_file.write_text(json.dumps(chatgpt_data), encoding="utf-8")
+
+            # 2) Cherry Studio export
+            cherry_file = Path(tmp) / "cherry.json"
+            cherry_data = {
+                "indexedDB": {
+                    "topics": [
+                        {
+                            "id": "topic-1",
+                            "createdAt": "2026-04-12T09:00:00Z",
+                            "messages": [
+                                {
+                                    "role": "user",
+                                    "content": "对比 DeepSeek R1 与 Qwen",
+                                    "createdAt": "2026-04-12T09:00:00Z",
+                                },
+                                {
+                                    "role": "assistant",
+                                    "content": "两者各有侧重。",
+                                    "createdAt": "2026-04-12T09:00:05Z",
+                                    "model": {"id": "deepseek-r1"},
+                                    "usage": {"prompt_tokens": 300, "completion_tokens": 120},
+                                },
+                            ],
+                        }
+                    ]
+                }
+            }
+            cherry_file.write_text(json.dumps(cherry_data), encoding="utf-8")
+
+            # 3) Chatbox export
+            chatbox_file = Path(tmp) / "chatbox.json"
+            chatbox_data = {
+                "chat-sessions": [
+                    {
+                        "id": "cb-1",
+                        "messages": [
+                            {
+                                "role": "user",
+                                "content": "解释事件循环",
+                                "timestamp": "2026-09-01T20:00:00Z",
+                            },
+                            {
+                                "role": "assistant",
+                                "content": "事件循环负责调度异步回调。",
+                                "timestamp": "2026-09-01T20:00:03Z",
+                                "model": "qwen-max",
+                                "tokenCount": 88,
+                            },
+                        ],
+                    }
+                ]
+            }
+            chatbox_file.write_text(json.dumps(chatbox_data), encoding="utf-8")
+
+            # 4) 无效文件与缺失文件
+            unknown_file = Path(tmp) / "unknown.json"
+            unknown_file.write_text(json.dumps({"hello": "world"}), encoding="utf-8")
+            missing_file = Path(tmp) / "missing.json"
+
+            sessions, scanned, warnings = exports.collect_sessions(
+                year=2026,
+                extra_files=[
+                    str(chatgpt_file),
+                    str(cherry_file),
+                    str(chatbox_file),
+                    str(unknown_file),
+                    str(missing_file),
+                ],
+            )
+            self.assertEqual(scanned, 5)
+            self.assertEqual(len(sessions), 3)
+            self.assertEqual(len(warnings), 2)
+
+            by_id = {s.session_id: s for s in sessions}
+            self.assertEqual(by_id["chatgpt-gpt-conv-1"].model_family, "Codex/GPT")
+            self.assertEqual(by_id["cherry_studio-topic-1"].model_family, "DeepSeek")
+            self.assertEqual(by_id["cherry_studio-topic-1"].input_tokens, 300)
+            self.assertEqual(by_id["cherry_studio-cb-1"].model_family, "Qwen")
+            self.assertEqual(by_id["cherry_studio-cb-1"].output_tokens, 88)
+
+            # 测试统一入口 collect_sessions（mock 掉本机目录，仅测 sources=[] + extra_files + 未知 source）
+            with mock.patch.object(claude_code, "collect_sessions", return_value=([], 0, [])):
+                all_sessions, meta = collect_sessions(
+                    year=2026,
+                    sources=["claude_code", "unknown_client"],
+                    extra_files=[str(chatgpt_file)],
+                )
+            self.assertEqual(len(all_sessions), 1)
+            self.assertEqual(meta["sources_found"], ["chatgpt_export"])
+            self.assertEqual(meta["total_files_scanned"], 1)
+            self.assertTrue(any("unknown_client" in w for w in meta["warnings"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

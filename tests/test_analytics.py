@@ -1,0 +1,530 @@
+"""脱敏引擎、年度统计引擎与 CLI 入口单元测试。"""
+
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from ai_wrapped.analytics import analyze_sessions, merge_commentary
+from ai_wrapped.cli import main as cli_main
+from ai_wrapped.sanitizer import (
+    build_llm_digest,
+    build_safe_project_map,
+    is_synthetic_user_message,
+    sanitize_text,
+)
+from ai_wrapped.schema import MessageRecord, SessionRecord
+
+
+class TestSanitizer(unittest.TestCase):
+    def test_sanitize_text_redacts_secrets_and_pii(self) -> None:
+        raw = (
+            "key1=sk-proj-1234567890abcdef1234567890 "
+            "gh=ghp_abcdefghijklmnopqrstuvwxyz123456 "
+            "google=AIzaSyD1234567890abcdef1234567890 "
+            "auth=Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTYifQ.sig1234567890 "
+            "mail=alice.dev@example.com phone=13812345678 ip=192.168.10.42 "
+            "mac=/Users/alice/Documents/secret-repo/app.py "
+            r"win=C:\Users\bob\workspace\private.env "
+            "url=https://api.example.com/v1/data?token=secret999&api_key=abc123&ok=1"
+        )
+        safe = sanitize_text(raw)
+        for sensitive in (
+            "sk-proj-1234567890",
+            "ghp_abcdef",
+            "AIzaSyD",
+            "eyJhbGciOiJIUzI1NiJ9",
+            "alice.dev@example.com",
+            "13812345678",
+            "192.168.10.42",
+            "/Users/alice",
+            "secret-repo",
+            r"C:\Users\bob",
+            "secret999",
+            "abc123",
+        ):
+            self.assertNotIn(sensitive, safe, f"敏感信息未被脱敏: {sensitive}")
+
+        self.assertIn("[REDACTED_KEY]", safe)
+        self.assertIn("[REDACTED_EMAIL]", safe)
+        self.assertIn("[REDACTED_PHONE]", safe)
+        self.assertIn("[REDACTED_IP]", safe)
+        self.assertIn("[REDACTED_PATH]", safe)
+        self.assertIn("token=[REDACTED]", safe)
+        self.assertIn("api_key=[REDACTED]", safe)
+        self.assertIn("&ok=1", safe)
+
+    def test_build_safe_project_map(self) -> None:
+        mapping = build_safe_project_map(["alpha", "", "beta", "alpha", "  gamma  "])
+        self.assertEqual(
+            mapping,
+            {"alpha": "Project #1", "beta": "Project #2", "gamma": "Project #3"},
+        )
+
+    def test_build_llm_digest_size_and_privacy(self) -> None:
+        sessions = []
+        for idx in range(1, 13):
+            sessions.append(
+                SessionRecord(
+                    session_id=f"s-{idx}",
+                    source="claude_code",
+                    source_label="Claude Code",
+                    started_at=f"2026-{idx:02d}-10T02:15:00+08:00",
+                    model_raw="claude-3-7-sonnet",
+                    model_family="Claude",
+                    project_raw=f"secret-proj-{idx}",
+                    messages=[
+                        MessageRecord(
+                            role="user",
+                            text=(
+                                f"请帮我重构 /Users/alice/secret-proj-{idx}/main.py "
+                                "并使用 sk-proj-9999999999999999999999 调试 "
+                                + "详细上下文内容 " * 20
+                            ),
+                            timestamp=f"2026-{idx:02d}-10T02:15:00+08:00",
+                        ),
+                        MessageRecord(
+                            role="assistant",
+                            text="好的，我已经帮你完成了重构与测试。",
+                            timestamp=f"2026-{idx:02d}-10T02:16:00+08:00",
+                        ),
+                    ],
+                    tool_calls=5,
+                )
+            )
+        report = analyze_sessions(sessions, year=2026)
+        digest = build_llm_digest(sessions, report, max_bytes=7500)
+        encoded = json.dumps(digest, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+        self.assertLessEqual(len(encoded), 7500)
+        text_dump = encoded.decode("utf-8")
+        self.assertNotIn("secret-proj-", text_dump)
+        self.assertNotIn("sk-proj-99999999", text_dump)
+        self.assertNotIn("/Users/alice", text_dump)
+        self.assertTrue(digest["monthly_samples"])
+        self.assertTrue(digest["notable_sessions"])
+        self.assertNotIn("snippet_raw", digest["late_night"]["latest_moment"])
+
+
+    def test_synthetic_user_message_filtering_and_keyword_stopwords(self) -> None:
+        self.assertTrue(is_synthetic_user_message("<SYSTEM_MESSAGE>ping</SYSTEM_MESSAGE>"))
+        self.assertTrue(is_synthetic_user_message("[Orca] worker dispatched"))
+        self.assertTrue(is_synthetic_user_message("────────────"))
+        self.assertTrue(is_synthetic_user_message("# Diff comments\nfoo"))
+        self.assertTrue(is_synthetic_user_message("Look around: repo files"))
+        self.assertTrue(is_synthetic_user_message("prefix <external_codex_review> body"))
+        self.assertFalse(is_synthetic_user_message("帮我用 React 和 PostgreSQL 重构接口"))
+
+        sessions = [
+            SessionRecord(
+                session_id="syn-1",
+                source="antigravity",
+                source_label="Antigravity",
+                started_at="2026-06-10T02:10:00+08:00",
+                model_family="Gemini",
+                project_raw="my-app",
+                messages=[
+                    MessageRecord(
+                        role="user",
+                        text="<SYSTEM_MESSAGE>new board message</SYSTEM_MESSAGE>",
+                        timestamp="2026-06-10T02:30:00+08:00",
+                    ),
+                    MessageRecord(
+                        role="user",
+                        text="[Orca] task update",
+                        timestamp="2026-06-10T02:31:00+08:00",
+                    ),
+                    MessageRecord(
+                        role="user",
+                        text="[Orca] task update",
+                        timestamp="2026-06-10T02:32:00+08:00",
+                    ),
+                    MessageRecord(
+                        role="user",
+                        text="Look around: inspect const tool output await exec local json http data result string path action",
+                        timestamp="2026-06-10T02:33:00+08:00",
+                    ),
+                    MessageRecord(
+                        role="user",
+                        text="帮我用 FastAPI 和 PostgreSQL 写一个接口，const tool output await json http data",
+                        timestamp="2026-06-10T02:15:00+08:00",
+                    ),
+                    MessageRecord(
+                        role="assistant",
+                        text="const result = await exec(tool, output, path, action, json, string, local);",
+                        timestamp="2026-06-10T02:16:00+08:00",
+                    ),
+                ],
+            )
+        ]
+
+        report = analyze_sessions(sessions, year=2026)
+        digest = build_llm_digest(sessions, report)
+
+        # 口头禅、最晚互动、月度抽样、攻关片段均不应出现伪用户消息
+        catchphrases = [c["phrase"] for c in report.tone["catchphrases"]]
+        for bad in ("[Orca] task update", "<SYSTEM_MESSAGE>", "Look around:"):
+            self.assertFalse(any(bad in p for p in catchphrases))
+        self.assertIn("FastAPI", report.late_night["latest_moment"]["snippet_safe"])
+        self.assertNotIn("Orca", report.late_night["latest_moment"]["snippet_safe"])
+
+        for m in digest["monthly_samples"]:
+            for p in m["sample_prompts"]:
+                self.assertNotIn("SYSTEM_MESSAGE", p)
+                self.assertNotIn("[Orca]", p)
+                self.assertNotIn("Look around:", p)
+        for ns in digest["notable_sessions"]:
+            for p in ns["sample_user_snippets"]:
+                self.assertNotIn("SYSTEM_MESSAGE", p)
+                self.assertNotIn("[Orca]", p)
+
+        # 关键词仅来自真实用户消息且剔除通用噪点词
+        kw_words = {k["word"] for k in report.top_keywords}
+        self.assertIn("FastAPI", kw_words)
+        self.assertIn("PostgreSQL", kw_words)
+        for noise in ("const", "tool", "output", "await", "json", "http", "data", "exec", "local", "result", "string", "path", "action"):
+            self.assertNotIn(noise, {w.lower() for w in kw_words})
+
+
+class TestAnalytics(unittest.TestCase):
+    def _sample_sessions(self) -> list[SessionRecord]:
+        return [
+            SessionRecord(
+                session_id="s1",
+                source="claude_code",
+                source_label="Claude Code",
+                started_at="2026-03-01T10:00:00+08:00",
+                model_raw="claude-3-7-sonnet",
+                model_family="Claude",
+                project_raw="/Users/alice/dev/ai-wrapped",
+                input_tokens=1200,
+                output_tokens=2400,
+                tool_calls=4,
+                messages=[
+                    MessageRecord(
+                        role="user",
+                        text="谢谢，请帮我用 Python 写一个数据统计脚本",
+                        timestamp="2026-03-01T10:00:00+08:00",
+                    ),
+                    MessageRecord(
+                        role="assistant",
+                        text="没问题，以下是完整的 Python 统计实现。",
+                        timestamp="2026-03-01T10:01:00+08:00",
+                    ),
+                    MessageRecord(
+                        role="user",
+                        text="继续优化一下单元测试",
+                        timestamp="2026-03-01T10:05:00+08:00",
+                    ),
+                    MessageRecord(
+                        role="assistant",
+                        text="已补充 unittest 测试用例。",
+                        timestamp="2026-03-01T10:06:00+08:00",
+                    ),
+                ],
+            ),
+            SessionRecord(
+                session_id="s2",
+                source="codex",
+                source_label="Codex CLI",
+                started_at="2026-03-02T03:42:00+08:00",
+                model_raw="gpt-5-codex",
+                model_family="Codex/GPT",
+                project_raw="ai-wrapped",
+                # 故意留 0 触发中英文字符 token 估算
+                input_tokens=0,
+                output_tokens=0,
+                tool_calls=3,
+                messages=[
+                    MessageRecord(
+                        role="user",
+                        text="不对，重写这个 Docker 部署脚本，token=secret123 别写死在 /Users/alice/app.py",
+                        timestamp="2026-03-02T03:42:00+08:00",
+                    ),
+                    MessageRecord(
+                        role="assistant",
+                        text="抱歉，我来重新编写并改为环境变量读取。",
+                        timestamp="2026-03-02T03:43:00+08:00",
+                    ),
+                    MessageRecord(
+                        role="user",
+                        text="继续优化一下",
+                        timestamp="2026-03-02T03:45:00+08:00",
+                    ),
+                    MessageRecord(
+                        role="assistant",
+                        text="已优化完成。",
+                        timestamp="2026-03-02T03:46:00+08:00",
+                    ),
+                    MessageRecord(
+                        role="user",
+                        text="继续优化一下",
+                        timestamp="2026-03-02T03:48:00+08:00",
+                    ),
+                ],
+            ),
+            # 跨年会话应被 2026 过滤
+            SessionRecord(
+                session_id="s-old",
+                source="cursor",
+                source_label="Cursor",
+                started_at="2025-12-31T23:50:00+08:00",
+                model_raw="gemini-2.5-pro",
+                model_family="Gemini",
+                project_raw="legacy",
+                messages=[
+                    MessageRecord(
+                        role="user",
+                        text="这是去年年底的对话",
+                        timestamp="2025-12-31T23:50:00+08:00",
+                    )
+                ],
+            ),
+        ]
+
+    def test_analyze_sessions_core_metrics(self) -> None:
+        report = analyze_sessions(
+            self._sample_sessions(),
+            year=2026,
+            meta_extra={"total_files_scanned": 7, "warnings": ["cursor db missing"]},
+        )
+        data = report.to_dict()
+
+        self.assertEqual(data["meta"]["year"], 2026)
+        self.assertEqual(data["meta"]["total_files_scanned"], 7)
+        self.assertEqual(data["meta"]["warnings"], ["cursor db missing"])
+
+        ov = data["overview"]
+        self.assertEqual(ov["total_sessions"], 2)
+        self.assertEqual(ov["user_messages"], 5)
+        self.assertEqual(ov["assistant_messages"], 4)
+        self.assertEqual(ov["total_turns"], 5)
+        self.assertEqual(ov["active_days"], 2)
+        self.assertEqual(ov["longest_streak"], 2)
+        self.assertEqual(ov["tool_calls"], 7)
+        self.assertGreater(ov["estimated_tokens"], 3600)
+        self.assertGreater(ov["estimated_cost_usd"], 0.0)
+        self.assertEqual(ov["books_label"], "《三体》全集")
+
+        # 热力图覆盖 2026 全年 365 天
+        self.assertEqual(len(data["heatmap"]), 365)
+        mar1 = next(d for d in data["heatmap"] if d["date"] == "2026-03-01")
+        mar2 = next(d for d in data["heatmap"] if d["date"] == "2026-03-02")
+        self.assertEqual(mar1["count"], 2)
+        self.assertEqual(mar2["count"], 3)
+        self.assertGreaterEqual(mar2["level"], 1)
+
+        # 24 小时与 12 个月结构完整
+        self.assertEqual(len(data["hourly"]), 24)
+        self.assertEqual(len(data["monthly"]), 12)
+        mar_month = data["monthly"][2]
+        self.assertEqual(mar_month["month"], "2026-03")
+        self.assertEqual(mar_month["sessions"], 2)
+        self.assertEqual(mar_month["turns"], 5)
+
+        # 深夜统计与脱敏
+        ln = data["late_night"]
+        self.assertEqual(ln["late_sessions"], 1)
+        self.assertEqual(ln["late_pct"], 50.0)
+        self.assertEqual(ln["latest_moment"]["time"], "03:48")
+        self.assertEqual(ln["longest_session"]["turns"], 3)
+        self.assertEqual(ln["longest_session"]["project_raw"], "ai-wrapped")
+        self.assertEqual(ln["longest_session"]["project_safe"], "Project #1")
+
+        # 口头禅、礼貌/纠偏词、关键词与默认点评
+        self.assertGreaterEqual(data["tone"]["polite_count"], 2)
+        self.assertGreaterEqual(data["tone"]["impatient_count"], 2)
+        catchphrases = {c["phrase"] for c in data["tone"]["catchphrases"]}
+        self.assertIn("继续优化一下", catchphrases)
+
+        kw_words = {k["word"] for k in data["top_keywords"]}
+        self.assertIn("Python", kw_words)
+        self.assertIn("Docker", kw_words)
+
+        self.assertEqual(data["projects_raw"][0]["name"], "ai-wrapped")
+        self.assertEqual(data["projects_safe"][0]["name"], "Project #1")
+        self.assertTrue(data["ai_commentary"]["roast_line"])
+        self.assertTrue(data["ai_commentary"]["share_copy"])
+        self.assertGreaterEqual(len(data["ai_commentary"]["highlights"]), 1)
+
+    def test_leap_year_heatmap_and_empty_sessions(self) -> None:
+        report = analyze_sessions([], year=2024)
+        self.assertEqual(len(report.heatmap), 366)
+        self.assertEqual(report.overview["total_sessions"], 0)
+        self.assertEqual(report.hourly, [0] * 24)
+        self.assertEqual(len(report.monthly), 12)
+        self.assertEqual(report.persona["code"], "PROMPT-POET")
+
+    def test_persona_variants(self) -> None:
+        # 1. 深夜架构师
+        night_sessions = [
+            SessionRecord(
+                session_id="n1",
+                source="claude_code",
+                source_label="Claude Code",
+                started_at="2026-05-01T02:30:00+08:00",
+                model_family="Claude",
+                messages=[MessageRecord(role="user", text="写个路由", timestamp="2026-05-01T02:30:00+08:00")],
+            )
+        ]
+        self.assertEqual(analyze_sessions(night_sessions, 2026).persona["code"], "NIGHT-ARCHITECT")
+
+        # 2. 赛博包工头
+        foreman_sessions = [
+            SessionRecord(
+                session_id="f1",
+                source="codex",
+                source_label="Codex CLI",
+                started_at="2026-05-02T14:00:00+08:00",
+                model_family="Codex/GPT",
+                messages=[
+                    MessageRecord(
+                        role="user",
+                        text="不对，错了，重来，别瞎编，还是不行，wrong again",
+                        timestamp="2026-05-02T14:00:00+08:00",
+                    )
+                ],
+            )
+        ]
+        self.assertEqual(analyze_sessions(foreman_sessions, 2026).persona["code"], "CYBER-FOREMAN")
+
+        # 3. 极限调试狂魔
+        debug_msgs = [
+            MessageRecord(role="user", text=f"排查第 {i} 个问题", timestamp="2026-05-03T15:00:00+08:00")
+            for i in range(15)
+        ]
+        debug_sessions = [
+            SessionRecord(
+                session_id="d1",
+                source="claude_code",
+                source_label="Claude Code",
+                started_at="2026-05-03T15:00:00+08:00",
+                model_family="Claude",
+                messages=debug_msgs,
+            )
+        ]
+        self.assertEqual(analyze_sessions(debug_sessions, 2026).persona["code"], "DEBUG-BERSERKER")
+
+        # 4. 全栈调度官
+        dispatch_sessions = [
+            SessionRecord(
+                session_id="p1",
+                source="claude_code",
+                source_label="Claude Code",
+                started_at="2026-05-04T11:00:00+08:00",
+                model_family="Claude",
+                tool_calls=6,
+                messages=[MessageRecord(role="user", text="执行流水线", timestamp="2026-05-04T11:00:00+08:00")],
+            )
+        ]
+        self.assertEqual(
+            analyze_sessions(dispatch_sessions, 2026).persona["code"], "FULLSTACK-DISPATCHER"
+        )
+
+        # 5. 温柔共创者
+        gentle_sessions = [
+            SessionRecord(
+                session_id="g1",
+                source="claude_code",
+                source_label="Claude Code",
+                started_at="2026-05-05T10:00:00+08:00",
+                model_family="Claude",
+                messages=[
+                    MessageRecord(
+                        role="user",
+                        text="谢谢，请麻烦帮忙看一下，辛苦了，拜托 thanks please",
+                        timestamp="2026-05-05T10:00:00+08:00",
+                    )
+                ],
+            )
+        ]
+        self.assertEqual(
+            analyze_sessions(gentle_sessions, 2026).persona["code"], "GENTLE-COCREATOR"
+        )
+
+    def test_merge_commentary(self) -> None:
+        base = analyze_sessions([], year=2026).to_dict()
+        custom = {
+            "persona_title": "赛博炼丹宗师",
+            "persona_subtitle": "全年与三大模型深度共舞",
+            "roast_line": "凌晨两点还在给 AI 发「辛苦了」，你真的很温柔。",
+            "share_copy": "Line 1\nLine 2\nLine 3 #AIWrapped2026",
+            "highlights": [
+                {
+                    "month": "2026-08",
+                    "title": "通宵拿下发布",
+                    "summary": "连续 42 轮把所有边界测试跑绿。",
+                    "tag": "高光时刻",
+                }
+            ],
+        }
+        merged = merge_commentary(base, custom)
+        self.assertEqual(merged["ai_commentary"]["persona_title"], "赛博炼丹宗师")
+        self.assertEqual(merged["persona"]["title"], "赛博炼丹宗师")
+        self.assertEqual(merged["ai_commentary"]["roast_line"], custom["roast_line"])
+        self.assertEqual(len(merged["ai_commentary"]["highlights"]), 1)
+        self.assertEqual(merged["ai_commentary"]["highlights"][0]["month"], "2026-08")
+
+
+class TestCLI(unittest.TestCase):
+    def test_cli_from_json_with_commentary_and_outputs(self) -> None:
+        report = analyze_sessions([], year=2026).to_dict()
+        commentary = {
+            "persona_title": "测试注入人格",
+            "roast_line": "这是一句来自 Agent Skill 的定制毒舌点评。",
+        }
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            in_json = tmp / "wrapped-data.json"
+            comm_json = tmp / "commentary.json"
+            out_json = tmp / "merged.json"
+            out_digest = tmp / "digest.json"
+            out_html = tmp / "report.html"
+
+            in_json.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
+            comm_json.write_text(json.dumps(commentary, ensure_ascii=False), encoding="utf-8")
+
+            # 注入轻量化 mock renderer，验证 CLI 延迟导入与端到端落盘
+            fake_renderer = types.ModuleType("ai_wrapped.renderer")
+
+            def _fake_render_html(report_dict: dict, output_path: str | None = None) -> str:
+                html = f"<html><body>{report_dict['ai_commentary']['roast_line']}</body></html>"
+                if output_path:
+                    Path(output_path).write_text(html, encoding="utf-8")
+                return html
+
+            fake_renderer.render_html = _fake_render_html  # type: ignore[attr-defined]
+
+            with mock.patch.dict(sys.modules, {"ai_wrapped.renderer": fake_renderer}):
+                rc = cli_main(
+                    [
+                        "--from-json",
+                        str(in_json),
+                        "--commentary",
+                        str(comm_json),
+                        "--json-out",
+                        str(out_json),
+                        "--digest-out",
+                        str(out_digest),
+                        "--output",
+                        str(out_html),
+                        "--no-open",
+                    ]
+                )
+
+            self.assertEqual(rc, 0)
+            self.assertTrue(out_html.is_file())
+            self.assertIn("定制毒舌点评", out_html.read_text(encoding="utf-8"))
+            merged_data = json.loads(out_json.read_text(encoding="utf-8"))
+            self.assertEqual(merged_data["ai_commentary"]["persona_title"], "测试注入人格")
+            self.assertTrue(out_digest.is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()

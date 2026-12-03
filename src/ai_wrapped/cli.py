@@ -1,0 +1,186 @@
+"""AI Wrapped 命令行入口（纯标准库，支持本地扫描、摘要导出与点评二次注入渲染）。"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import webbrowser
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence
+
+from ai_wrapped import __version__
+from ai_wrapped.analytics import analyze_sessions, merge_commentary
+from ai_wrapped.sanitizer import build_llm_digest
+from ai_wrapped.schema import SessionRecord
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """构建命令行参数解析器。"""
+    parser = argparse.ArgumentParser(
+        prog="ai-wrapped",
+        description="本地优先的 AI 使用记录年度总结生成器（零第三方依赖、不上传原始日志）。",
+    )
+    parser.add_argument(
+        "--year",
+        type=int,
+        default=datetime.now().year,
+        help="统计的目标年份（默认当前年份）",
+    )
+    parser.add_argument(
+        "--output",
+        type=str,
+        default=None,
+        help="输出单文件交互式 HTML 路径（默认 ai-wrapped-<year>.html）",
+    )
+    parser.add_argument(
+        "--json-out",
+        type=str,
+        default=None,
+        help="可选：导出完整 WrappedReport JSON 的文件路径",
+    )
+    parser.add_argument(
+        "--digest-out",
+        type=str,
+        default=None,
+        help="可选：导出面向 Agent Skill 的轻量脱敏摘要 JSON 路径",
+    )
+    parser.add_argument(
+        "--commentary",
+        type=str,
+        default=None,
+        help="可选：读取 Agent 生成的 AICommentary JSON 并合并进报告",
+    )
+    parser.add_argument(
+        "--from-json",
+        type=str,
+        default=None,
+        help="可选：直接从已有 WrappedReport JSON 加载数据（配合 --commentary 秒级重渲染）",
+    )
+    parser.add_argument(
+        "--extra-file",
+        action="append",
+        default=None,
+        help="可选：额外导入的 ChatGPT / Cherry Studio 等导出 JSON 文件（可多次指定）",
+    )
+    parser.add_argument(
+        "--sources",
+        type=str,
+        default=None,
+        help="可选：限定扫描的数据源，逗号分隔（如 claude_code,codex,antigravity,cursor）",
+    )
+    parser.add_argument(
+        "--no-open",
+        action="store_true",
+        help="生成 HTML 后不自动在浏览器中打开",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+    )
+    return parser
+
+
+def _write_json(path_str: str, payload: Dict[str, Any]) -> Path:
+    path = Path(path_str).expanduser()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return path
+
+
+def _load_json(path_str: str, label: str) -> Dict[str, Any]:
+    path = Path(path_str).expanduser()
+    if not path.is_file():
+        raise FileNotFoundError(f"{label} 文件不存在: {path}")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{label} JSON 格式无效 ({path}): {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"{label} JSON 顶层必须是对象: {path}")
+    return data
+
+
+def _parse_sources(raw: Optional[str]) -> Optional[List[str]]:
+    if not raw:
+        return None
+    items = [part.strip() for part in raw.split(",") if part.strip()]
+    return items or None
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    """CLI 主入口，返回进程退出码。"""
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    sessions: List[SessionRecord] = []
+    report_dict: Dict[str, Any]
+
+    try:
+        if args.from_json:
+            report_dict = _load_json(args.from_json, "--from-json")
+        else:
+            # 延迟导入适配器层，避免在独立测试统计/脱敏模块时产生强耦合
+            from ai_wrapped.adapters import collect_sessions
+
+            sources = _parse_sources(args.sources)
+            sessions, meta_extra = collect_sessions(
+                year=args.year,
+                sources=sources,
+                extra_files=args.extra_file,
+            )
+            report = analyze_sessions(sessions=sessions, year=args.year, meta_extra=meta_extra)
+            report_dict = report.to_dict()
+
+        if args.commentary:
+            commentary_data = _load_json(args.commentary, "--commentary")
+            report_dict = merge_commentary(report_dict, commentary_data)
+
+        if args.json_out:
+            json_path = _write_json(args.json_out, report_dict)
+            print(f"[ai-wrapped] 已导出完整报告 JSON: {json_path}")
+
+        if args.digest_out:
+            digest = build_llm_digest(sessions=sessions, report=report_dict)
+            digest_path = _write_json(args.digest_out, digest)
+            print(f"[ai-wrapped] 已导出脱敏摘要 JSON: {digest_path}")
+
+        output_str = args.output
+        if output_str is None:
+            year_val = (report_dict.get("meta") or {}).get("year", args.year)
+            output_str = f"ai-wrapped-{year_val}.html"
+
+        # 延迟导入前端渲染器
+        from ai_wrapped.renderer import render_html
+
+        output_path = Path(output_str).expanduser()
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        render_html(report_dict, output_path=str(output_path))
+        print(f"[ai-wrapped] 已生成年度报告 HTML: {output_path.resolve()}")
+
+        overview = report_dict.get("overview") or {}
+        print(
+            f"[ai-wrapped] 统计完成：{overview.get('total_sessions', 0)} 次会话 / "
+            f"{overview.get('total_turns', 0)} 轮对话 / {overview.get('active_days', 0)} 活跃天"
+        )
+
+        warnings = (report_dict.get("meta") or {}).get("warnings") or []
+        for warn in warnings:
+            print(f"[ai-wrapped] warning: {warn}", file=sys.stderr)
+
+        if not args.no_open:
+            try:
+                webbrowser.open(output_path.resolve().as_uri())
+            except Exception:
+                pass
+
+        return 0
+    except (FileNotFoundError, ValueError, ImportError) as exc:
+        print(f"[ai-wrapped] error: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

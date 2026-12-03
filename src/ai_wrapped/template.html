@@ -1,0 +1,2492 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="cyber">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Wrapped · 年度 AI 协作报告</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", "Fira Code", Menlo, Monaco, Consolas, monospace;
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+    --radius-pill: 999px;
+    --transition: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Model family colors (distinct across all themes) */
+    --c-claude: #e07a5f;
+    --c-gpt: #10b981;
+    --c-gemini: #4f8cff;
+    --c-deepseek: #38bdf8;
+    --c-qwen: #a855f7;
+    --c-other: #64748b;
+  }
+
+  /* ===== Theme 1: Cyber Dark (Default) ===== */
+  [data-theme="cyber"] {
+    --bg: #06080f;
+    --bg-glow-1: rgba(124, 58, 237, 0.24);
+    --bg-glow-2: rgba(6, 182, 212, 0.18);
+    --bg-glow-3: rgba(236, 72, 153, 0.12);
+    --grid-line: rgba(255, 255, 255, 0.03);
+    --surface: rgba(15, 19, 34, 0.78);
+    --surface-solid: #0f1322;
+    --surface-hover: rgba(22, 28, 48, 0.88);
+    --surface-sub: rgba(255, 255, 255, 0.04);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(139, 92, 246, 0.38);
+    --text-primary: #f8fafc;
+    --text-secondary: #a5b4cf;
+    --text-muted: #64748b;
+    --accent-1: #8b5cf6;
+    --accent-2: #06b6d4;
+    --accent-3: #ec4899;
+    --hero-grad: linear-gradient(135deg, #f8fafc 0%, #c4b5fd 48%, #22d3ee 100%);
+    --card-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --hm-0: rgba(255, 255, 255, 0.06);
+    --hm-1: #312e81;
+    --hm-2: #6d28d9;
+    --hm-3: #0891b2;
+    --hm-4: #22d3ee;
+    --polite-color: #22d3ee;
+    --impatient-color: #f43f5e;
+    --control-bg: rgba(8, 11, 20, 0.82);
+    --btn-bg: rgba(255, 255, 255, 0.06);
+    --btn-hover: rgba(255, 255, 255, 0.13);
+    --btn-active-bg: linear-gradient(135deg, #7c3aed, #06b6d4);
+    --btn-active-text: #ffffff;
+    --scanline: none;
+  }
+
+  /* ===== Theme 2: Minimal Light (Apple) ===== */
+  [data-theme="light"] {
+    --bg: #f5f5f7;
+    --bg-glow-1: rgba(99, 102, 241, 0.09);
+    --bg-glow-2: rgba(14, 165, 233, 0.08);
+    --bg-glow-3: rgba(236, 72, 153, 0.06);
+    --grid-line: rgba(15, 23, 42, 0.025);
+    --surface: rgba(255, 255, 255, 0.88);
+    --surface-solid: #ffffff;
+    --surface-hover: rgba(255, 255, 255, 0.98);
+    --surface-sub: rgba(15, 23, 42, 0.035);
+    --border: rgba(15, 23, 42, 0.08);
+    --border-strong: rgba(79, 70, 229, 0.25);
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --text-muted: #6b7280;
+    --accent-1: #4f46e5;
+    --accent-2: #0284c7;
+    --accent-3: #db2777;
+    --hero-grad: linear-gradient(135deg, #111827 0%, #4338ca 55%, #0284c7 100%);
+    --card-shadow: 0 4px 24px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --hm-0: #e5e7eb;
+    --hm-1: #c7d2fe;
+    --hm-2: #818cf8;
+    --hm-3: #4f46e5;
+    --hm-4: #312e81;
+    --polite-color: #059669;
+    --impatient-color: #e11d48;
+    --control-bg: rgba(255, 255, 255, 0.86);
+    --btn-bg: rgba(15, 23, 42, 0.05);
+    --btn-hover: rgba(15, 23, 42, 0.1);
+    --btn-active-bg: #111827;
+    --btn-active-text: #ffffff;
+    --scanline: none;
+  }
+
+  /* ===== Theme 3: Retro Terminal ===== */
+  [data-theme="terminal"] {
+    --font-sans: "JetBrains Mono", "SF Mono", "Fira Code", Menlo, Monaco, Consolas, monospace;
+    --radius-lg: 8px;
+    --radius-md: 6px;
+    --radius-sm: 4px;
+    --bg: #020803;
+    --bg-glow-1: rgba(34, 197, 94, 0.14);
+    --bg-glow-2: rgba(16, 185, 129, 0.09);
+    --bg-glow-3: rgba(52, 211, 153, 0.05);
+    --grid-line: rgba(51, 255, 102, 0.045);
+    --surface: rgba(4, 16, 7, 0.9);
+    --surface-solid: #041007;
+    --surface-hover: rgba(8, 28, 13, 0.95);
+    --surface-sub: rgba(51, 255, 102, 0.06);
+    --border: rgba(51, 255, 102, 0.28);
+    --border-strong: rgba(51, 255, 102, 0.65);
+    --text-primary: #39ff14;
+    --text-secondary: #22c55e;
+    --text-muted: #15803d;
+    --accent-1: #39ff14;
+    --accent-2: #00e676;
+    --accent-3: #a3e635;
+    --hero-grad: linear-gradient(135deg, #86efac 0%, #39ff14 60%, #00e676 100%);
+    --card-shadow: 0 0 24px rgba(51, 255, 102, 0.08), inset 0 0 12px rgba(51, 255, 102, 0.03);
+    --hm-0: #091c0e;
+    --hm-1: #0e4429;
+    --hm-2: #006d32;
+    --hm-3: #26a641;
+    --hm-4: #39ff14;
+    --polite-color: #39ff14;
+    --impatient-color: #facc15;
+    --control-bg: rgba(2, 10, 4, 0.92);
+    --btn-bg: rgba(51, 255, 102, 0.08);
+    --btn-hover: rgba(51, 255, 102, 0.18);
+    --btn-active-bg: #39ff14;
+    --btn-active-text: #020803;
+    --scanline: repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.16) 0px,
+      rgba(0, 0, 0, 0.16) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    min-height: 100%;
+    background-color: var(--bg);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color var(--transition), color var(--transition);
+    overflow-x: hidden;
+  }
+
+  /* Ambient Background Layer */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(circle at 12% 10%, var(--bg-glow-1), transparent 42%),
+      radial-gradient(circle at 88% 18%, var(--bg-glow-2), transparent 40%),
+      radial-gradient(circle at 52% 88%, var(--bg-glow-3), transparent 45%),
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+  }
+
+  /* CRT Scanline Layer (active only in terminal theme) */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 999;
+    background-image: var(--scanline);
+  }
+
+  [data-theme="terminal"] .big-num,
+  [data-theme="terminal"] .hero-title {
+    text-shadow: 0 0 14px rgba(57, 255, 20, 0.42);
+  }
+
+  /* ===== Top Control Bar (Excluded from PNG Export) ===== */
+  .control-bar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    background: var(--control-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+  }
+
+  .control-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    font-size: 15px;
+  }
+
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent-1);
+    box-shadow: 0 0 12px var(--accent-1);
+  }
+
+  .brand-year {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+
+  .controls-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .segmented {
+    display: inline-flex;
+    background: var(--btn-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .ctrl-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition: all var(--transition);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .ctrl-btn:hover {
+    color: var(--text-primary);
+    background: var(--btn-hover);
+  }
+
+  .ctrl-btn.active {
+    background: var(--btn-active-bg);
+    color: var(--btn-active-text);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  }
+
+  .ctrl-pill {
+    border: 1px solid var(--border);
+    background: var(--btn-bg);
+    color: var(--text-primary);
+  }
+
+  .ctrl-pill.safe-on {
+    border-color: var(--accent-2);
+    color: var(--accent-2);
+  }
+
+  .ctrl-pill.safe-off {
+    border-color: var(--impatient-color);
+    color: var(--impatient-color);
+  }
+
+  .export-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--btn-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    padding: 3px 6px 3px 10px;
+  }
+
+  .export-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-right: 2px;
+  }
+
+  .btn-copy {
+    background: var(--btn-active-bg);
+    color: var(--btn-active-text);
+    border: none;
+  }
+
+  .btn-copy:hover {
+    opacity: 0.92;
+    background: var(--btn-active-bg);
+    color: var(--btn-active-text);
+  }
+
+  /* ===== Main Layout Container ===== */
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 28px 20px 64px;
+  }
+
+  /* ===== Card Base ===== */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px 24px;
+    box-shadow: var(--card-shadow);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    transition: transform var(--transition), border-color var(--transition), background var(--transition);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card:hover {
+    border-color: var(--border-strong);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  /* ===== Screen 1: Bento Grid ===== */
+  .bento-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .span-12 { grid-column: span 12; }
+  .span-8 { grid-column: span 8; }
+  .span-7 { grid-column: span 7; }
+  .span-6 { grid-column: span 6; }
+  .span-5 { grid-column: span 5; }
+  .span-4 { grid-column: span 4; }
+
+  /* Hero Persona Card */
+  .hero-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background:
+      radial-gradient(circle at 92% 12%, var(--bg-glow-1), transparent 52%),
+      radial-gradient(circle at 10% 90%, var(--bg-glow-2), transparent 48%),
+      var(--surface);
+    border-color: var(--border-strong);
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--btn-active-bg);
+    color: var(--btn-active-text);
+  }
+
+  .code-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    letter-spacing: 0.06em;
+  }
+
+  .hero-title {
+    font-size: clamp(30px, 4.2vw, 46px);
+    font-weight: 900;
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+    background: var(--hero-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 8px;
+  }
+
+  .hero-subtitle {
+    font-size: 15px;
+    color: var(--text-secondary);
+    margin-bottom: 18px;
+    max-width: 640px;
+  }
+
+  .roast-box {
+    background: var(--surface-sub);
+    border-left: 3px solid var(--accent-1);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    padding: 13px 16px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 18px;
+    line-height: 1.55;
+  }
+
+  .traits-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .trait-chip {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+  }
+
+  /* Core KPI Column */
+  .kpi-stack {
+    display: grid;
+    grid-template-rows: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .kpi-card {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .big-num {
+    font-family: var(--font-mono);
+    font-size: clamp(26px, 2.8vw, 34px);
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+
+  .kpi-foot {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .kpi-accent {
+    color: var(--accent-2);
+    font-weight: 600;
+  }
+
+  /* Model Preference Stacked Bar */
+  .stacked-bar {
+    height: 18px;
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    display: flex;
+    background: var(--surface-sub);
+    margin-bottom: 18px;
+    gap: 2px;
+  }
+
+  .stacked-seg {
+    height: 100%;
+    transition: width 500ms ease;
+    min-width: 3px;
+  }
+
+  .model-legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+
+  .model-item {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .model-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .model-name {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .model-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .model-pct {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .model-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* Tone Bipolar Card */
+  .tone-header-badge {
+    font-size: 13px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-sub);
+    border: 1px solid var(--border-strong);
+    color: var(--accent-1);
+  }
+
+  .bipolar-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .bipolar-bar {
+    height: 14px;
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    display: flex;
+    background: var(--surface-sub);
+    margin-bottom: 14px;
+  }
+
+  .bipolar-polite {
+    background: var(--polite-color);
+    height: 100%;
+    transition: width 400ms ease;
+  }
+
+  .bipolar-impatient {
+    background: var(--impatient-color);
+    height: 100%;
+    transition: width 400ms ease;
+  }
+
+  .word-groups {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .word-col-title {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .mini-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mini-chip {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    padding: 3px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+
+  /* GitHub Heatmap */
+  .heatmap-scroll {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .heatmap-wrap {
+    min-width: 720px;
+  }
+
+  .heatmap-months {
+    display: grid;
+    grid-template-columns: 28px repeat(53, 1fr);
+    gap: 3px;
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    margin-bottom: 6px;
+  }
+
+  .heatmap-body {
+    display: flex;
+    gap: 6px;
+    align-items: stretch;
+  }
+
+  .heatmap-days {
+    width: 22px;
+    display: grid;
+    grid-template-rows: repeat(7, 1fr);
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    align-items: center;
+  }
+
+  .heatmap-grid {
+    flex: 1;
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(7, 13px);
+    grid-auto-columns: minmax(11px, 1fr);
+    gap: 3px;
+  }
+
+  .hm-cell {
+    border-radius: 3px;
+    background: var(--hm-0);
+    transition: transform 120ms ease, outline 120ms ease;
+    cursor: pointer;
+  }
+
+  .hm-cell:hover {
+    transform: scale(1.28);
+    outline: 1.5px solid var(--text-primary);
+    z-index: 2;
+  }
+
+  .hm-cell[data-level="1"] { background: var(--hm-1); }
+  .hm-cell[data-level="2"] { background: var(--hm-2); }
+  .hm-cell[data-level="3"] { background: var(--hm-3); }
+  .hm-cell[data-level="4"] { background: var(--hm-4); }
+  .hm-cell.hm-pad { background: transparent; pointer-events: none; }
+
+  .heatmap-legend {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  .hm-swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 2px;
+  }
+
+  /* Late Night & Longest Session */
+  .moment-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .moment-box {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .moment-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .moment-stat {
+    font-family: var(--font-mono);
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .moment-meta {
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+  }
+
+  .moment-snippet {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    line-height: 1.45;
+    word-break: break-word;
+  }
+
+  /* Keywords Cloud */
+  .keyword-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .kw-tag {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font-weight: 600;
+    transition: transform var(--transition), border-color var(--transition);
+  }
+
+  .kw-tag:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-2);
+  }
+
+  .kw-count {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  /* Watermark Footer for Screen 1 */
+  .watermark {
+    text-align: center;
+    margin-top: 18px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+  }
+
+  /* ===== Screen 2: Deep Story Flow ===== */
+  .section-divider {
+    margin: 48px 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .section-divider::before,
+  .section-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .section-divider-label {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    padding: 6px 16px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .story-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  /* SVG Charts */
+  .svg-chart {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+  }
+
+  .hourly-bar {
+    transition: opacity 150ms ease;
+    cursor: pointer;
+  }
+
+  .hourly-bar:hover {
+    opacity: 0.85;
+  }
+
+  /* Monthly Migration Timeline */
+  .migration-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .mig-item {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .mig-month {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .mig-model {
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .mig-source {
+    font-size: 11px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Highlights Cards */
+  .highlights-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+
+  .hl-card {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hl-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .hl-month {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent-2);
+    font-weight: 700;
+  }
+
+  .hl-tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+
+  .hl-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .hl-summary {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+  }
+
+  /* Projects & Sources Horizontal Bars */
+  .bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .bar-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 13px;
+  }
+
+  .bar-name {
+    font-weight: 700;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bar-val {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+
+  .bar-track {
+    height: 9px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-sub);
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+    transition: width 400ms ease;
+  }
+
+  /* Floating Tooltip */
+  .tooltip {
+    position: fixed;
+    z-index: 500;
+    pointer-events: none;
+    background: var(--surface-solid);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 6px 10px;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    transform: translate(-50%, -115%);
+    transition: opacity 120ms ease;
+    white-space: nowrap;
+  }
+
+  .tooltip.show {
+    opacity: 1;
+  }
+
+  /* Toast Notification */
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    z-index: 600;
+    background: var(--surface-solid);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    padding: 10px 18px;
+    border-radius: var(--radius-pill);
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Responsive */
+  @media (max-width: 960px) {
+    .span-8, .span-7, .span-6, .span-5, .span-4 {
+      grid-column: span 12;
+    }
+    .kpi-stack {
+      grid-template-rows: auto;
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  @media (max-width: 680px) {
+    .kpi-stack, .moment-grid, .word-groups {
+      grid-template-columns: 1fr;
+    }
+    .page {
+      padding: 18px 12px 48px;
+    }
+    .card {
+      padding: 18px 16px;
+    }
+  }
+
+  @media print {
+    .control-bar, .toast, .tooltip { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Top Control Bar (excluded from exported share PNGs) -->
+  <header class="control-bar" id="controlBar">
+    <div class="control-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>AI WRAPPED</span>
+        <span class="brand-year" id="navYear">2026</span>
+      </div>
+
+      <div class="controls-group">
+        <!-- 3 Themes Switcher -->
+        <div class="segmented" role="group" aria-label="皮肤切换">
+          <button class="ctrl-btn active" data-theme-btn="cyber" type="button">暗黑赛博</button>
+          <button class="ctrl-btn" data-theme-btn="light" type="button">极简苹果白</button>
+          <button class="ctrl-btn" data-theme-btn="terminal" type="button">复古终端绿</button>
+        </div>
+
+        <!-- Safe Share Mode Toggle -->
+        <button class="ctrl-btn ctrl-pill safe-on" id="safeToggleBtn" type="button" aria-pressed="true" title="开启时隐藏真实项目名与原始对话片段">
+          <span id="safeIcon">🛡️</span>
+          <span id="safeLabel">防社死打码: 开</span>
+        </button>
+
+        <!-- Canvas 2D HD PNG Export Group -->
+        <div class="export-group" role="group" aria-label="导出高清分享图">
+          <span class="export-label">导出 PNG</span>
+          <button class="ctrl-btn" data-export="3:4" type="button" title="小红书/即刻 3:4 竖卡 (1800×2400)">3:4 竖卡</button>
+          <button class="ctrl-btn" data-export="9:16" type="button" title="朋友圈 9:16 长卡 (1800×3200)">9:16 长卡</button>
+          <button class="ctrl-btn" data-export="16:9" type="button" title="X/GitHub 16:9 横卡 (2880×1620)">16:9 横卡</button>
+        </div>
+
+        <!-- Copy Share Copy -->
+        <button class="ctrl-btn btn-copy" id="copyShareBtn" type="button">
+          📋 复制发圈文案
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <!-- ===== Screen 1: Core Bento Grid Share Card ===== -->
+    <section class="bento-section" aria-label="核心年度分享卡">
+      <div class="bento-grid">
+        <!-- Visual C-Position: Hero Persona Card -->
+        <article class="card hero-card span-8">
+          <div>
+            <div class="hero-meta">
+              <span class="badge-pill" id="heroBadge">⚡ 年度人格</span>
+              <span class="code-pill" id="heroCode">AI-ARCHITECT</span>
+              <span class="code-pill" id="heroSources">Local-First</span>
+            </div>
+            <h1 class="hero-title" id="heroTitle">深夜架构师</h1>
+            <p class="hero-subtitle" id="heroSubtitle"></p>
+            <div class="roast-box" id="heroRoast"></div>
+          </div>
+          <div class="traits-row" id="heroTraits"></div>
+        </article>
+
+        <!-- Core KPI Big Numbers -->
+        <div class="kpi-stack span-4">
+          <article class="card kpi-card">
+            <div class="kpi-label">总对话轮数 · Total Turns</div>
+            <div class="big-num" id="kpiTurns">0</div>
+            <div class="kpi-foot" id="kpiTurnsFoot"></div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-label">总消耗 Token · Estimated Tokens</div>
+            <div class="big-num" id="kpiTokens">0</div>
+            <div class="kpi-foot" id="kpiTokensFoot"></div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-label">活跃天数 & 最长连续 · Active & Streak</div>
+            <div class="big-num" id="kpiActive">0 天</div>
+            <div class="kpi-foot" id="kpiActiveFoot"></div>
+          </article>
+        </div>
+
+        <!-- Annual Model Preference -->
+        <article class="card span-7">
+          <div class="card-header">
+            <h2 class="card-title">年度模型宠幸榜 · Model Preference</h2>
+            <span class="card-sub" id="modelSummarySub"></span>
+          </div>
+          <div class="stacked-bar" id="modelStackedBar"></div>
+          <div class="model-legend" id="modelLegend"></div>
+        </article>
+
+        <!-- Politeness vs Impatience Bipolar Bar -->
+        <article class="card span-5">
+          <div class="card-header">
+            <h2 class="card-title">礼貌度 vs 暴躁度 · Tone Spectrum</h2>
+            <span class="tone-header-badge" id="toneBadge">冷静指挥官</span>
+          </div>
+          <div class="bipolar-labels">
+            <span style="color: var(--polite-color)" id="politeLabel">礼貌 50%</span>
+            <span style="color: var(--impatient-color)" id="impatientLabel">纠偏/暴躁 50%</span>
+          </div>
+          <div class="bipolar-bar">
+            <div class="bipolar-polite" id="politeBar" style="width: 50%"></div>
+            <div class="bipolar-impatient" id="impatientBar" style="width: 50%"></div>
+          </div>
+          <div class="word-groups">
+            <div>
+              <div class="word-col-title">高频礼貌词</div>
+              <div class="mini-chips" id="politeWords"></div>
+            </div>
+            <div>
+              <div class="word-col-title">高频纠偏词</div>
+              <div class="mini-chips" id="impatientWords"></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- GitHub-style Annual Heatmap -->
+        <article class="card span-12">
+          <div class="card-header">
+            <h2 class="card-title">年度协作热力图 · Activity Heatmap</h2>
+            <div class="heatmap-legend">
+              <span>Less</span>
+              <span class="hm-swatch" style="background: var(--hm-0)"></span>
+              <span class="hm-swatch" style="background: var(--hm-1)"></span>
+              <span class="hm-swatch" style="background: var(--hm-2)"></span>
+              <span class="hm-swatch" style="background: var(--hm-3)"></span>
+              <span class="hm-swatch" style="background: var(--hm-4)"></span>
+              <span>More</span>
+            </div>
+          </div>
+          <div class="heatmap-scroll">
+            <div class="heatmap-wrap">
+              <div class="heatmap-months" id="heatmapMonths"></div>
+              <div class="heatmap-body">
+                <div class="heatmap-days">
+                  <span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span>
+                </div>
+                <div class="heatmap-grid" id="heatmapGrid"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Late-Night & Longest Grind Card -->
+        <article class="card span-7">
+          <div class="card-header">
+            <h2 class="card-title">最肝时刻 & 最长攻关 · Peak Grind</h2>
+            <span class="card-sub" id="chronotypeSub"></span>
+          </div>
+          <div class="moment-grid">
+            <div class="moment-box">
+              <div class="moment-kicker">🌙 年度最晚深夜时刻</div>
+              <div class="moment-stat" id="latestTime">--:--</div>
+              <div class="moment-meta" id="latestMeta"></div>
+              <div class="moment-snippet" id="latestSnippet"></div>
+            </div>
+            <div class="moment-box">
+              <div class="moment-kicker">🔥 单次最长攻关会话</div>
+              <div class="moment-stat" id="longestTurns">0 轮</div>
+              <div class="moment-meta" id="longestMeta"></div>
+              <div class="moment-snippet" id="longestProject"></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Top Keywords Tag Cloud -->
+        <article class="card span-5">
+          <div class="card-header">
+            <h2 class="card-title">年度高频关键词 · Top Keywords</h2>
+            <span class="card-sub" id="kwSub"></span>
+          </div>
+          <div class="keyword-cloud" id="keywordCloud"></div>
+        </article>
+      </div>
+
+      <div class="watermark" id="watermarkText">
+        Generated locally with AI Wrapped 2026 · Zero data uploaded
+      </div>
+    </section>
+
+    <!-- ===== Screen 2: Deep Story Flow ===== -->
+    <div class="section-divider">
+      <span class="section-divider-label">深度故事流 · Deep Dive</span>
+    </div>
+
+    <section class="story-section" aria-label="深度故事流">
+      <div class="story-grid">
+        <!-- 24-Hour Distribution SVG Bar Chart -->
+        <article class="card span-6">
+          <div class="card-header">
+            <h2 class="card-title">24 小时作息分布 · Hourly Rhythm</h2>
+            <span class="card-sub" id="hourlyPeakSub"></span>
+          </div>
+          <div id="hourlyChartWrap"></div>
+        </article>
+
+        <!-- Monthly Trend & Tool Migration -->
+        <article class="card span-6">
+          <div class="card-header">
+            <h2 class="card-title">月度活跃趋势 · Monthly Trend</h2>
+            <span class="card-sub" id="monthlySub"></span>
+          </div>
+          <div id="monthlyChartWrap"></div>
+        </article>
+
+        <!-- Tool & Model Migration Timeline -->
+        <article class="card span-12">
+          <div class="card-header">
+            <h2 class="card-title">主力工具与模型迁徙时间轴 · Stack Migration</h2>
+            <span class="card-sub">按月统计主力模型 & 客户端</span>
+          </div>
+          <div class="migration-strip" id="migrationStrip"></div>
+        </article>
+
+        <!-- Representative Highlights Review Cards -->
+        <article class="card span-12">
+          <div class="card-header">
+            <h2 class="card-title">年度代表性攻关复盘 · Year Highlights</h2>
+            <span class="card-sub" id="highlightsSub"></span>
+          </div>
+          <div class="highlights-grid" id="highlightsGrid"></div>
+        </article>
+
+        <!-- Top Projects Distribution (Safe/Raw dynamic) -->
+        <article class="card span-7">
+          <div class="card-header">
+            <h2 class="card-title">Top 项目分布 · Project Focus</h2>
+            <span class="card-sub" id="projectsModeSub">Safe Share 已脱敏</span>
+          </div>
+          <div class="bar-list" id="projectsList"></div>
+        </article>
+
+        <!-- Sources Breakdown -->
+        <article class="card span-5">
+          <div class="card-header">
+            <h2 class="card-title">数据源客户端分布 · Sources</h2>
+            <span class="card-sub" id="sourcesSub"></span>
+          </div>
+          <div class="bar-list" id="sourcesList"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div class="tooltip" id="tooltip"></div>
+  <div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ===== Injected Report Data =====
+  const REPORT = /*__WRAPPED_DATA__*/;
+
+  // ===== Constants & Helpers =====
+  const MODEL_COLORS = {
+    "Claude": "#e07a5f",
+    "Codex/GPT": "#10b981",
+    "Gemini": "#4f8cff",
+    "DeepSeek": "#38bdf8",
+    "Qwen": "#a855f7",
+    "Other": "#64748b"
+  };
+
+  function getModelColor(family) {
+    return MODEL_COLORS[family] || MODEL_COLORS.Other;
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function fmtInt(n) {
+    const v = Number(n) || 0;
+    return v.toLocaleString("en-US");
+  }
+
+  function fmtCompact(n) {
+    const v = Number(n) || 0;
+    if (v >= 1e9) return (v / 1e9).toFixed(2) + "B";
+    if (v >= 1e6) return (v / 1e6).toFixed(2) + "M";
+    if (v >= 1e3) return (v / 1e3).toFixed(1) + "K";
+    return String(Math.round(v));
+  }
+
+  function fmtUsd(n) {
+    const v = Number(n) || 0;
+    return "$" + v.toFixed(v >= 100 ? 0 : 2);
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  // ===== App State =====
+  const state = {
+    theme: "cyber",
+    safeMode: true
+  };
+
+  const meta = REPORT.meta || {};
+  const overview = REPORT.overview || {};
+  const models = Array.isArray(REPORT.models) ? REPORT.models : [];
+  const sources = Array.isArray(REPORT.sources) ? REPORT.sources : [];
+  const heatmap = Array.isArray(REPORT.heatmap) ? REPORT.heatmap : [];
+  const hourly = Array.isArray(REPORT.hourly) && REPORT.hourly.length === 24 ? REPORT.hourly : new Array(24).fill(0);
+  const monthly = Array.isArray(REPORT.monthly) ? REPORT.monthly : [];
+  const tone = REPORT.tone || {};
+  const lateNight = REPORT.late_night || {};
+  const persona = REPORT.persona || {};
+  const topKeywords = Array.isArray(REPORT.top_keywords) ? REPORT.top_keywords : [];
+  const projectsRaw = Array.isArray(REPORT.projects_raw) ? REPORT.projects_raw : [];
+  const projectsSafe = Array.isArray(REPORT.projects_safe) ? REPORT.projects_safe : [];
+  const commentary = REPORT.ai_commentary || {};
+  const year = meta.year || new Date().getFullYear();
+
+  // ===== Toast & Tooltip =====
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  const tooltipEl = document.getElementById("tooltip");
+  function showTooltip(text, x, y) {
+    tooltipEl.textContent = text;
+    tooltipEl.style.left = x + "px";
+    tooltipEl.style.top = y + "px";
+    tooltipEl.classList.add("show");
+  }
+  function hideTooltip() {
+    tooltipEl.classList.remove("show");
+  }
+
+  // ===== Render Static & Dynamic Sections =====
+  function renderHeaderAndHero() {
+    document.title = `AI Wrapped ${year} · 年度 AI 协作报告`;
+    document.getElementById("navYear").textContent = String(year);
+    document.getElementById("watermarkText").textContent =
+      `Generated locally with AI Wrapped ${year} · Zero data uploaded`;
+
+    const badge = persona.badge || "✨ AI 年度人格";
+    const code = persona.code || "AI-BUILDER";
+    const title = commentary.persona_title || persona.title || "赛博协作者";
+    const subtitle = commentary.persona_subtitle || persona.summary || "与 AI 并肩作战的一年";
+    const roast = commentary.roast_line || "你和 AI 的对话记录，已经比今年写下的注释还长。";
+    const traits = Array.isArray(persona.traits) && persona.traits.length ? persona.traits : ["效率驱动", "深度协作", "本地优先"];
+    const found = Array.isArray(meta.sources_found) && meta.sources_found.length
+      ? meta.sources_found.join(" · ")
+      : "Local Logs";
+
+    document.getElementById("heroBadge").textContent = badge;
+    document.getElementById("heroCode").textContent = code;
+    document.getElementById("heroSources").textContent = found;
+    document.getElementById("heroTitle").textContent = title;
+    document.getElementById("heroSubtitle").textContent = subtitle;
+    document.getElementById("heroRoast").textContent = `“${roast}”`;
+    document.getElementById("heroTraits").innerHTML = traits
+      .slice(0, 5)
+      .map(t => `<span class="trait-chip"># ${escapeHtml(t)}</span>`)
+      .join("");
+  }
+
+  function renderKPIs() {
+    document.getElementById("kpiTurns").textContent = fmtInt(overview.total_turns);
+    document.getElementById("kpiTurnsFoot").innerHTML =
+      `<span>共 <b>${fmtInt(overview.total_sessions)}</b> 次会话</span>` +
+      `<span>均长 <b>${Number(overview.avg_turns_per_session || 0).toFixed(1)}</b> 轮</span>`;
+
+    document.getElementById("kpiTokens").textContent = fmtCompact(overview.estimated_tokens);
+    const booksEq = Number(overview.books_equivalent || 0).toFixed(1);
+    const booksLabel = escapeHtml(overview.books_label || "《三体》全集");
+    const costUsd = fmtUsd(overview.estimated_cost_usd);
+    document.getElementById("kpiTokensFoot").innerHTML =
+      `<span class="kpi-accent">≈ ${booksEq} 套${booksLabel}</span>` +
+      `<span>估算账单 <b>${costUsd}</b></span>`;
+
+    document.getElementById("kpiActive").textContent = `${fmtInt(overview.active_days)} 天`;
+    document.getElementById("kpiActiveFoot").innerHTML =
+      `<span>最长连续 <b class="kpi-accent">${fmtInt(overview.longest_streak)} 天</b></span>` +
+      `<span>工具调用 <b>${fmtInt(overview.tool_calls)}</b> 次</span>`;
+  }
+
+  function renderModels() {
+    const barEl = document.getElementById("modelStackedBar");
+    const legendEl = document.getElementById("modelLegend");
+    const subEl = document.getElementById("modelSummarySub");
+
+    if (!models.length) {
+      barEl.innerHTML = `<div class="stacked-seg" style="width:100%;background:var(--surface-sub)"></div>`;
+      legendEl.innerHTML = `<div class="card-sub">暂无模型统计数据</div>`;
+      return;
+    }
+
+    const sorted = [...models].sort((a, b) => (b.pct || 0) - (a.pct || 0));
+    subEl.textContent = `Top 1: ${sorted[0].family} (${Number(sorted[0].pct || 0).toFixed(1)}%)`;
+
+    barEl.innerHTML = sorted
+      .filter(m => (m.pct || 0) > 0)
+      .map(m => {
+        const col = getModelColor(m.family);
+        const pct = Math.max(1, Number(m.pct || 0));
+        return `<div class="stacked-seg" style="width:${pct}%;background:${col}" title="${escapeHtml(m.family)}: ${pct.toFixed(1)}%"></div>`;
+      })
+      .join("");
+
+    legendEl.innerHTML = sorted
+      .map(m => {
+        const col = getModelColor(m.family);
+        return `
+          <div class="model-item">
+            <div class="model-item-top">
+              <span class="model-name"><span class="model-dot" style="background:${col}"></span>${escapeHtml(m.family)}</span>
+              <span class="model-pct">${Number(m.pct || 0).toFixed(1)}%</span>
+            </div>
+            <div class="model-meta">${fmtInt(m.turns)} 轮 · ${fmtCompact(m.tokens)} tok</div>
+          </div>`;
+      })
+      .join("");
+  }
+
+  function renderTone() {
+    const politeRatio = Math.max(0, Math.min(1, Number(tone.polite_ratio != null ? tone.polite_ratio : 0.5)));
+    const politePct = Math.round(politeRatio * 100);
+    const impatientPct = 100 - politePct;
+
+    document.getElementById("toneBadge").textContent = tone.style_label || "冷静指挥官";
+    document.getElementById("politeLabel").textContent = `礼貌 ${politePct}% (${fmtInt(tone.polite_count)})`;
+    document.getElementById("impatientLabel").textContent = `纠偏/暴躁 ${impatientPct}% (${fmtInt(tone.impatient_count)})`;
+    document.getElementById("politeBar").style.width = politePct + "%";
+    document.getElementById("impatientBar").style.width = impatientPct + "%";
+
+    const politeWords = Array.isArray(tone.top_polite_words) ? tone.top_polite_words : [];
+    const impatientWords = Array.isArray(tone.top_impatient_words) ? tone.top_impatient_words : [];
+
+    document.getElementById("politeWords").innerHTML = politeWords.length
+      ? politeWords.slice(0, 6).map(w => `<span class="mini-chip">${escapeHtml(w.word)} ×${fmtInt(w.count)}</span>`).join("")
+      : `<span class="mini-chip">暂无统计</span>`;
+
+    document.getElementById("impatientWords").innerHTML = impatientWords.length
+      ? impatientWords.slice(0, 6).map(w => `<span class="mini-chip">${escapeHtml(w.word)} ×${fmtInt(w.count)}</span>`).join("")
+      : `<span class="mini-chip">情绪稳定</span>`;
+  }
+
+  function renderHeatmap() {
+    const gridEl = document.getElementById("heatmapGrid");
+    const monthsEl = document.getElementById("heatmapMonths");
+    if (!heatmap.length) {
+      gridEl.innerHTML = `<div class="card-sub">暂无全年热力图数据</div>`;
+      return;
+    }
+
+    // Align first day to its weekday (0=Sun..6=Sat)
+    const firstDate = new Date(heatmap[0].date + "T00:00:00");
+    const startPad = isNaN(firstDate.getTime()) ? 0 : firstDate.getDay();
+
+    const cellsHtml = [];
+    for (let i = 0; i < startPad; i++) {
+      cellsHtml.push(`<div class="hm-cell hm-pad"></div>`);
+    }
+
+    const monthPositions = {};
+    heatmap.forEach((d, idx) => {
+      const col = Math.floor((startPad + idx) / 7);
+      const mStr = String(d.date || "").slice(5, 7);
+      if (mStr && monthPositions[mStr] == null) {
+        monthPositions[mStr] = col;
+      }
+      const lv = Math.max(0, Math.min(4, Number(d.level) || 0));
+      cellsHtml.push(
+        `<div class="hm-cell" data-level="${lv}" data-date="${escapeHtml(d.date)}" data-count="${fmtInt(d.count)}"></div>`
+      );
+    });
+    gridEl.innerHTML = cellsHtml.join("");
+
+    // Render month headers across 53 week columns
+    const totalCols = Math.ceil((startPad + heatmap.length) / 7);
+    const colLabels = new Array(totalCols).fill("");
+    Object.keys(monthPositions).forEach(m => {
+      const col = monthPositions[m];
+      if (col < totalCols) colLabels[col] = Number(m) + "月";
+    });
+    monthsEl.style.gridTemplateColumns = `28px repeat(${totalCols}, minmax(11px, 1fr))`;
+    monthsEl.innerHTML = `<span></span>` + colLabels.map(l => `<span>${l}</span>`).join("");
+
+    // Delegate hover tooltip
+    gridEl.addEventListener("mousemove", e => {
+      const cell = e.target.closest(".hm-cell:not(.hm-pad)");
+      if (!cell) { hideTooltip(); return; }
+      showTooltip(`${cell.dataset.date} · ${cell.dataset.count} 次互动`, e.clientX, e.clientY);
+    });
+    gridEl.addEventListener("mouseleave", hideTooltip);
+  }
+
+  function renderSensitiveSections() {
+    // 1. Late-night & longest session
+    const chronotype = lateNight.chronotype || "全天候协作者";
+    const latePct = Number(lateNight.late_pct || 0).toFixed(1);
+    document.getElementById("chronotypeSub").textContent =
+      `${chronotype} · 深夜占比 ${latePct}% (${fmtInt(lateNight.late_sessions)} 次)`;
+
+    const latest = lateNight.latest_moment || {};
+    document.getElementById("latestTime").textContent = latest.time || "--:--";
+    document.getElementById("latestMeta").textContent =
+      [latest.date, latest.source].filter(Boolean).join(" · ") || "暂无记录";
+    const snippet = state.safeMode
+      ? (latest.snippet_safe || "（已开启防社死打码，隐藏原始深夜片段）")
+      : (latest.snippet_raw || latest.snippet_safe || "暂无片段");
+    document.getElementById("latestSnippet").textContent = snippet;
+
+    const longest = lateNight.longest_session || {};
+    document.getElementById("longestTurns").textContent = `${fmtInt(longest.turns)} 轮`;
+    document.getElementById("longestMeta").textContent =
+      [longest.date, longest.source].filter(Boolean).join(" · ") || "暂无记录";
+    const projName = state.safeMode
+      ? (longest.project_safe || "Project #1")
+      : (longest.project_raw || longest.project_safe || "未知项目");
+    document.getElementById("longestProject").textContent =
+      `攻关项目：${projName}${state.safeMode ? "  [已脱敏]" : ""}`;
+
+    // 2. Top Projects Distribution
+    const list = state.safeMode ? projectsSafe : projectsRaw;
+    document.getElementById("projectsModeSub").textContent =
+      state.safeMode ? "🛡️ Safe Share 已脱敏" : "🔓 原始项目名 (Raw)";
+    const projEl = document.getElementById("projectsList");
+    if (!list.length) {
+      projEl.innerHTML = `<div class="card-sub">暂无项目分布数据</div>`;
+    } else {
+      const maxTurns = Math.max(1, ...list.map(p => Number(p.turns) || Number(p.sessions) || 1));
+      projEl.innerHTML = list.slice(0, 8).map(p => {
+        const val = Number(p.turns) || 0;
+        const pct = Math.max(4, Math.round((val / maxTurns) * 100));
+        return `
+          <div class="bar-row">
+            <div class="bar-row-top">
+              <span class="bar-name">${escapeHtml(p.name)}</span>
+              <span class="bar-val">${fmtInt(p.turns)} 轮 · ${fmtInt(p.sessions)} 会话</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join("");
+    }
+  }
+
+  function renderKeywords() {
+    const cloudEl = document.getElementById("keywordCloud");
+    document.getElementById("kwSub").textContent = `Top ${Math.min(topKeywords.length, 18)}`;
+    if (!topKeywords.length) {
+      cloudEl.innerHTML = `<div class="card-sub">暂无高频词数据</div>`;
+      return;
+    }
+    const items = topKeywords.slice(0, 18);
+    const maxC = Math.max(1, ...items.map(k => Number(k.count) || 1));
+    const minC = Math.min(...items.map(k => Number(k.count) || 1));
+    cloudEl.innerHTML = items.map(k => {
+      const ratio = maxC === minC ? 0.5 : (k.count - minC) / (maxC - minC);
+      const size = (12 + ratio * 8).toFixed(1);
+      return `<span class="kw-tag" style="font-size:${size}px" title="${escapeHtml(k.word)}: ${fmtInt(k.count)} 次">` +
+        `${escapeHtml(k.word)}<span class="kw-count">${fmtInt(k.count)}</span></span>`;
+    }).join("");
+  }
+
+  function renderHourlyChart() {
+    const wrap = document.getElementById("hourlyChartWrap");
+    const maxVal = Math.max(1, ...hourly);
+    const peakHour = lateNight.peak_hour != null ? Number(lateNight.peak_hour) : hourly.indexOf(maxVal);
+    document.getElementById("hourlyPeakSub").textContent =
+      `峰值时段 ${pad2(peakHour)}:00 (${fmtInt(hourly[peakHour] || 0)} 次)`;
+
+    const W = 540, H = 210, padL = 12, padR = 12, padT = 28, padB = 28;
+    const innerW = W - padL - padR;
+    const innerH = H - padT - padB;
+    const step = innerW / 24;
+    const barW = Math.max(8, step * 0.68);
+
+    const bars = hourly.map((val, h) => {
+      const bh = Math.max(3, (val / maxVal) * innerH);
+      const x = padL + h * step + (step - barW) / 2;
+      const y = padT + innerH - bh;
+      const isPeak = h === peakHour;
+      const isLate = h <= 5 || h === 23;
+      const fill = isPeak ? "var(--accent-3)" : (isLate ? "var(--accent-1)" : "var(--accent-2)");
+      const label = (h % 3 === 0)
+        ? `<text x="${x + barW / 2}" y="${H - 8}" text-anchor="middle" fill="var(--text-muted)" font-size="10" font-family="var(--font-mono)">${pad2(h)}</text>`
+        : "";
+      const peakBadge = isPeak
+        ? `<text x="${x + barW / 2}" y="${y - 8}" text-anchor="middle" fill="var(--accent-3)" font-size="10" font-weight="700" font-family="var(--font-mono)">PEAK</text>`
+        : "";
+      return `
+        <g>
+          <rect class="hourly-bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${fill}" opacity="${isPeak ? 1 : 0.85}" data-hour="${pad2(h)}:00" data-val="${fmtInt(val)}"></rect>
+          ${peakBadge}
+          ${label}
+        </g>`;
+    }).join("");
+
+    wrap.innerHTML = `<svg class="svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="24小时作息分布图">${bars}</svg>`;
+    wrap.addEventListener("mousemove", e => {
+      const bar = e.target.closest(".hourly-bar");
+      if (!bar) { hideTooltip(); return; }
+      showTooltip(`${bar.dataset.hour} · ${bar.dataset.val} 次互动`, e.clientX, e.clientY);
+    });
+    wrap.addEventListener("mouseleave", hideTooltip);
+  }
+
+  function renderMonthlyAndMigration() {
+    const wrap = document.getElementById("monthlyChartWrap");
+    const strip = document.getElementById("migrationStrip");
+    if (!monthly.length) {
+      wrap.innerHTML = `<div class="card-sub">暂无月度趋势数据</div>`;
+      strip.innerHTML = `<div class="card-sub">暂无迁徙数据</div>`;
+      return;
+    }
+
+    const maxTurns = Math.max(1, ...monthly.map(m => Number(m.turns) || 0));
+    const peakM = monthly.reduce((a, b) => ((b.turns || 0) > (a.turns || 0) ? b : a), monthly[0]);
+    document.getElementById("monthlySub").textContent =
+      `最忙月份 ${peakM.month} (${fmtInt(peakM.turns)} 轮)`;
+
+    const W = 540, H = 210, padL = 22, padR = 16, padT = 26, padB = 28;
+    const innerW = W - padL - padR;
+    const innerH = H - padT - padB;
+    const n = monthly.length;
+    const pts = monthly.map((m, i) => {
+      const x = padL + (n === 1 ? innerW / 2 : (i / (n - 1)) * innerW);
+      const y = padT + innerH - ((Number(m.turns) || 0) / maxTurns) * innerH;
+      return { x, y, m };
+    });
+
+    const lineD = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+    const areaD = `${lineD} L${pts[pts.length - 1].x.toFixed(1)},${padT + innerH} L${pts[0].x.toFixed(1)},${padT + innerH} Z`;
+
+    const dots = pts.map(p => {
+      const col = getModelColor(p.m.top_model);
+      const shortM = String(p.m.month || "").slice(5, 7) || p.m.month;
+      return `
+        <g>
+          <circle class="monthly-dot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${col}" stroke="var(--surface-solid)" stroke-width="2"
+            data-tip="${escapeHtml(p.m.month)} · ${fmtInt(p.m.turns)} 轮 · 主力 ${escapeHtml(p.m.top_model || '-')} (${escapeHtml(p.m.top_source || '-')})" style="cursor:pointer"></circle>
+          <text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--text-muted)" font-size="10" font-family="var(--font-mono)">${escapeHtml(shortM)}月</text>
+        </g>`;
+    }).join("");
+
+    wrap.innerHTML = `
+      <svg class="svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="月度活跃趋势图">
+        <defs>
+          <linearGradient id="mAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--accent-1)" stop-opacity="0.38" />
+            <stop offset="100%" stop-color="var(--accent-1)" stop-opacity="0.02" />
+          </linearGradient>
+        </defs>
+        <path d="${areaD}" fill="url(#mAreaGrad)"></path>
+        <path d="${lineD}" fill="none" stroke="var(--accent-2)" stroke-width="2.5" stroke-linejoin="round"></path>
+        ${dots}
+      </svg>`;
+
+    wrap.addEventListener("mousemove", e => {
+      const dot = e.target.closest(".monthly-dot");
+      if (!dot) { hideTooltip(); return; }
+      showTooltip(dot.dataset.tip, e.clientX, e.clientY);
+    });
+    wrap.addEventListener("mouseleave", hideTooltip);
+
+    strip.innerHTML = monthly.map(m => {
+      const col = getModelColor(m.top_model);
+      return `
+        <div class="mig-item">
+          <div class="mig-month">${escapeHtml(m.month)} · ${fmtInt(m.turns)}轮</div>
+          <div class="mig-model"><span class="model-dot" style="background:${col}"></span>${escapeHtml(m.top_model || "Other")}</div>
+          <div class="mig-source">${escapeHtml(m.top_source || "—")}</div>
+        </div>`;
+    }).join("");
+  }
+
+  function renderHighlights() {
+    const grid = document.getElementById("highlightsGrid");
+    const list = Array.isArray(commentary.highlights) ? commentary.highlights : [];
+    document.getElementById("highlightsSub").textContent = `${list.length} 个年度高光时刻`;
+    if (!list.length) {
+      grid.innerHTML = `<div class="card-sub">暂无代表性攻关复盘，可通过 AI Commentary Skill 注入深度复盘。</div>`;
+      return;
+    }
+    grid.innerHTML = list.map(h => `
+      <div class="hl-card">
+        <div class="hl-top">
+          <span class="hl-month">${escapeHtml(h.month || "")}</span>
+          <span class="hl-tag">${escapeHtml(h.tag || "Highlight")}</span>
+        </div>
+        <div class="hl-title">${escapeHtml(h.title || "")}</div>
+        <div class="hl-summary">${escapeHtml(h.summary || "")}</div>
+      </div>`).join("");
+  }
+
+  function renderSources() {
+    const listEl = document.getElementById("sourcesList");
+    document.getElementById("sourcesSub").textContent = `${sources.length} 个客户端`;
+    if (!sources.length) {
+      listEl.innerHTML = `<div class="card-sub">暂无客户端来源统计</div>`;
+      return;
+    }
+    const sorted = [...sources].sort((a, b) => (b.turns || 0) - (a.turns || 0));
+    listEl.innerHTML = sorted.map(s => {
+      const pct = Math.max(3, Math.min(100, Number(s.pct || 0)));
+      return `
+        <div class="bar-row">
+          <div class="bar-row-top">
+            <span class="bar-name">${escapeHtml(s.label || s.source)}</span>
+            <span class="bar-val">${pct.toFixed(1)}% · ${fmtInt(s.turns)} 轮</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        </div>`;
+    }).join("");
+  }
+
+  // ===== Controls Wiring =====
+  function setTheme(themeName) {
+    state.theme = themeName;
+    document.documentElement.setAttribute("data-theme", themeName);
+    document.querySelectorAll("[data-theme-btn]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.themeBtn === themeName);
+    });
+  }
+
+  document.querySelectorAll("[data-theme-btn]").forEach(btn => {
+    btn.addEventListener("click", () => setTheme(btn.dataset.themeBtn));
+  });
+
+  const safeBtn = document.getElementById("safeToggleBtn");
+  safeBtn.addEventListener("click", () => {
+    state.safeMode = !state.safeMode;
+    safeBtn.setAttribute("aria-pressed", String(state.safeMode));
+    safeBtn.classList.toggle("safe-on", state.safeMode);
+    safeBtn.classList.toggle("safe-off", !state.safeMode);
+    document.getElementById("safeIcon").textContent = state.safeMode ? "🛡️" : "🔓";
+    document.getElementById("safeLabel").textContent = state.safeMode ? "防社死打码: 开" : "防社死打码: 关";
+    renderSensitiveSections();
+    showToast(state.safeMode ? "已开启防社死打码模式" : "已切换为原始项目名与对话片段");
+  });
+
+  // ===== Copy Share Copy (with offline file:// fallback) =====
+  function getShareCopy() {
+    if (commentary.share_copy && String(commentary.share_copy).trim()) {
+      return String(commentary.share_copy).trim();
+    }
+    const title = commentary.persona_title || persona.title || "AI 协作者";
+    const roast = commentary.roast_line || "";
+    return [
+      `我的 ${year} AI Wrapped 年度人格：【${title}】`,
+      `全年 ${fmtInt(overview.total_turns)} 轮对话 · ${fmtCompact(overview.estimated_tokens)} Tokens（≈ ${Number(overview.books_equivalent || 0).toFixed(1)} 套${overview.books_label || "《三体》全集"}）`,
+      roast || "#AIWrapped"
+    ].join("\n");
+  }
+
+  document.getElementById("copyShareBtn").addEventListener("click", async () => {
+    const text = getShareCopy();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast("已复制发圈文案，快去分享吧！");
+        return;
+      }
+    } catch (_) {
+      // Fallback below for file:// origins
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showToast("已复制发圈文案，快去分享吧！");
+    } catch (_) {
+      showToast("复制失败，请手动复制");
+    } finally {
+      document.body.removeChild(ta);
+    }
+  });
+
+  // ===== Pure Native Canvas 2D High-Resolution (2x Retina) Poster Exporter =====
+  const CANVAS_PALETTES = {
+    cyber: {
+      bg: "#06080f",
+      glow1: "rgba(124, 58, 237, 0.34)",
+      glow2: "rgba(6, 182, 212, 0.24)",
+      card: "rgba(17, 22, 39, 0.92)",
+      cardSub: "rgba(255, 255, 255, 0.05)",
+      border: "rgba(255, 255, 255, 0.12)",
+      borderAccent: "rgba(139, 92, 246, 0.55)",
+      text: "#f8fafc",
+      sub: "#a5b4cf",
+      muted: "#64748b",
+      accent1: "#8b5cf6",
+      accent2: "#22d3ee",
+      accent3: "#ec4899",
+      polite: "#22d3ee",
+      impatient: "#f43f5e",
+      hm: ["rgba(255,255,255,0.07)", "#312e81", "#6d28d9", "#0891b2", "#22d3ee"],
+      font: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif',
+      mono: '"SF Mono", Menlo, Consolas, monospace',
+      radius: 20,
+      scanlines: false
+    },
+    light: {
+      bg: "#f5f5f7",
+      glow1: "rgba(99, 102, 241, 0.14)",
+      glow2: "rgba(14, 165, 233, 0.12)",
+      card: "#ffffff",
+      cardSub: "#f3f4f6",
+      border: "rgba(15, 23, 42, 0.10)",
+      borderAccent: "rgba(79, 70, 229, 0.32)",
+      text: "#111827",
+      sub: "#4b5563",
+      muted: "#6b7280",
+      accent1: "#4f46e5",
+      accent2: "#0284c7",
+      accent3: "#db2777",
+      polite: "#059669",
+      impatient: "#e11d48",
+      hm: ["#e5e7eb", "#c7d2fe", "#818cf8", "#4f46e5", "#312e81"],
+      font: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif',
+      mono: '"SF Mono", Menlo, Consolas, monospace',
+      radius: 20,
+      scanlines: false
+    },
+    terminal: {
+      bg: "#020803",
+      glow1: "rgba(57, 255, 20, 0.14)",
+      glow2: "rgba(0, 230, 118, 0.10)",
+      card: "#051409",
+      cardSub: "rgba(57, 255, 20, 0.08)",
+      border: "rgba(57, 255, 20, 0.36)",
+      borderAccent: "#39ff14",
+      text: "#39ff14",
+      sub: "#22c55e",
+      muted: "#15803d",
+      accent1: "#39ff14",
+      accent2: "#00e676",
+      accent3: "#a3e635",
+      polite: "#39ff14",
+      impatient: "#facc15",
+      hm: ["#0a1d0f", "#0e4429", "#006d32", "#26a641", "#39ff14"],
+      font: '"SF Mono", Menlo, Consolas, "PingFang SC", monospace',
+      mono: '"SF Mono", Menlo, Consolas, monospace',
+      radius: 8,
+      scanlines: true
+    }
+  };
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function fillCard(ctx, x, y, w, h, pal, highlight) {
+    ctx.save();
+    roundRectPath(ctx, x, y, w, h, pal.radius);
+    ctx.fillStyle = pal.card;
+    ctx.fill();
+    ctx.lineWidth = highlight ? 1.5 : 1;
+    ctx.strokeStyle = highlight ? pal.borderAccent : pal.border;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function wrapLines(ctx, text, maxWidth, maxLines) {
+    const str = String(text || "").replace(/\s+/g, " ").trim();
+    if (!str) return [];
+    const lines = [];
+    let current = "";
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      const test = current + ch;
+      if (ctx.measureText(test).width > maxWidth && current) {
+        lines.push(current);
+        current = ch;
+        if (maxLines && lines.length === maxLines) {
+          let last = lines[maxLines - 1];
+          while (last.length > 1 && ctx.measureText(last + "…").width > maxWidth) {
+            last = last.slice(0, -1);
+          }
+          lines[maxLines - 1] = last + "…";
+          return lines;
+        }
+      } else {
+        current = test;
+      }
+    }
+    if (current) lines.push(current);
+    return maxLines ? lines.slice(0, maxLines) : lines;
+  }
+
+  function drawPosterBg(ctx, W, H, pal) {
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const g1 = ctx.createRadialGradient(W * 0.14, H * 0.1, 10, W * 0.14, H * 0.1, W * 0.65);
+    g1.addColorStop(0, pal.glow1);
+    g1.addColorStop(1, "transparent");
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, W, H);
+
+    const g2 = ctx.createRadialGradient(W * 0.88, H * 0.82, 10, W * 0.88, H * 0.82, W * 0.65);
+    g2.addColorStop(0, pal.glow2);
+    g2.addColorStop(1, "transparent");
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, W, H);
+
+    if (pal.scanlines) {
+      ctx.fillStyle = "rgba(0,0,0,0.18)";
+      for (let y = 0; y < H; y += 4) {
+        ctx.fillRect(0, y, W, 1.5);
+      }
+    }
+  }
+
+  function drawCanvasHeatmap(ctx, x, y, w, h, pal) {
+    if (!heatmap.length) return;
+    const firstDate = new Date(heatmap[0].date + "T00:00:00");
+    const pad = isNaN(firstDate.getTime()) ? 0 : firstDate.getDay();
+    const totalCols = Math.max(1, Math.ceil((pad + heatmap.length) / 7));
+    const gap = 2.5;
+    const cellW = Math.min((w - gap * (totalCols - 1)) / totalCols, (h - gap * 6) / 7);
+    const actualW = totalCols * cellW + (totalCols - 1) * gap;
+    const startX = x + (w - actualW) / 2;
+
+    heatmap.forEach((d, idx) => {
+      const pos = pad + idx;
+      const col = Math.floor(pos / 7);
+      const row = pos % 7;
+      const lv = Math.max(0, Math.min(4, Number(d.level) || 0));
+      ctx.fillStyle = pal.hm[lv];
+      roundRectPath(ctx, startX + col * (cellW + gap), y + row * (cellW + gap), cellW, cellW, 2);
+      ctx.fill();
+    });
+  }
+
+  function drawCanvasModels(ctx, x, y, w, pal) {
+    const sorted = [...models].sort((a, b) => (b.pct || 0) - (a.pct || 0));
+    const barH = 14;
+    let cx = x;
+    const totalPct = sorted.reduce((s, m) => s + (Number(m.pct) || 0), 0) || 100;
+    sorted.forEach(m => {
+      const pct = Number(m.pct) || 0;
+      if (pct <= 0) return;
+      const segW = Math.max(4, (pct / totalPct) * w - 2);
+      ctx.fillStyle = getModelColor(m.family);
+      roundRectPath(ctx, cx, y, segW, barH, 4);
+      ctx.fill();
+      cx += segW + 2;
+    });
+
+    // Legend row
+    let lx = x, ly = y + 32;
+    ctx.font = `600 13px ${pal.font}`;
+    sorted.slice(0, 5).forEach(m => {
+      const label = `${m.family} ${Number(m.pct || 0).toFixed(1)}%`;
+      const tw = ctx.measureText(label).width + 26;
+      if (lx + tw > x + w) {
+        lx = x;
+        ly += 22;
+      }
+      ctx.fillStyle = getModelColor(m.family);
+      roundRectPath(ctx, lx, ly - 10, 10, 10, 3);
+      ctx.fill();
+      ctx.fillStyle = pal.sub;
+      ctx.fillText(label, lx + 15, ly);
+      lx += tw + 8;
+    });
+  }
+
+  function drawCanvasTone(ctx, x, y, w, pal) {
+    const ratio = Math.max(0, Math.min(1, Number(tone.polite_ratio != null ? tone.polite_ratio : 0.5)));
+    const pPct = Math.round(ratio * 100);
+    const iPct = 100 - pPct;
+
+    ctx.font = `700 13px ${pal.font}`;
+    ctx.fillStyle = pal.polite;
+    ctx.fillText(`礼貌 ${pPct}%`, x, y);
+    const rightTxt = `纠偏/暴躁 ${iPct}%`;
+    ctx.fillStyle = pal.impatient;
+    ctx.fillText(rightTxt, x + w - ctx.measureText(rightTxt).width, y);
+
+    const by = y + 10, bh = 12;
+    const pw = Math.max(6, w * ratio);
+    ctx.fillStyle = pal.polite;
+    roundRectPath(ctx, x, by, pw - 1, bh, 6);
+    ctx.fill();
+    ctx.fillStyle = pal.impatient;
+    roundRectPath(ctx, x + pw + 1, by, Math.max(6, w - pw - 1), bh, 6);
+    ctx.fill();
+  }
+
+  function exportPosterPNG(ratio) {
+    const dims = {
+      "3:4":  { w: 900,  h: 1200, key: "3x4" },
+      "9:16": { w: 900,  h: 1600, key: "9x16" },
+      "16:9": { w: 1440, h: 810,  key: "16x9" }
+    }[ratio] || { w: 900, h: 1200, key: "3x4" };
+
+    const scale = 2; // 2x Retina
+    const canvas = document.createElement("canvas");
+    canvas.width = dims.w * scale;
+    canvas.height = dims.h * scale;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+
+    const pal = CANVAS_PALETTES[state.theme] || CANVAS_PALETTES.cyber;
+    const W = dims.w, H = dims.h;
+    drawPosterBg(ctx, W, H, pal);
+
+    const title = commentary.persona_title || persona.title || "赛博协作者";
+    const subtitle = commentary.persona_subtitle || persona.summary || "";
+    const roast = commentary.roast_line || "";
+    const badge = persona.badge || "✨ AI 年度人格";
+    const traits = Array.isArray(persona.traits) ? persona.traits.slice(0, 3) : [];
+    const booksEq = Number(overview.books_equivalent || 0).toFixed(1);
+    const booksLabel = overview.books_label || "《三体》全集";
+    const latest = lateNight.latest_moment || {};
+    const longest = lateNight.longest_session || {};
+    const longestProj = state.safeMode
+      ? (longest.project_safe || "Project #1")
+      : (longest.project_raw || longest.project_safe || "未知项目");
+    const watermark = `Generated locally with AI Wrapped ${year} · Zero data uploaded`;
+
+    if (ratio === "16:9") {
+      // ===== Landscape 16:9 Layout (1440 x 810) =====
+      const pad = 42, gap = 18;
+      // Header
+      ctx.font = `800 18px ${pal.mono}`;
+      ctx.fillStyle = pal.accent2;
+      ctx.fillText(`AI WRAPPED ${year}`, pad, 44);
+      ctx.font = `600 14px ${pal.mono}`;
+      ctx.fillStyle = pal.muted;
+      const rightHdr = `${persona.code || "LOCAL-FIRST"} · ${state.safeMode ? "SAFE SHARE" : "RAW MODE"}`;
+      ctx.fillText(rightHdr, W - pad - ctx.measureText(rightHdr).width, 44);
+
+      const topY = 66;
+      const leftW = 790;
+      const rightX = pad + leftW + gap;
+      const rightW = W - pad - rightX;
+
+      // Left Top: Hero Card
+      const heroH = 310;
+      fillCard(ctx, pad, topY, leftW, heroH, pal, true);
+      ctx.font = `700 14px ${pal.font}`;
+      ctx.fillStyle = pal.accent1;
+      ctx.fillText(badge, pad + 28, topY + 38);
+
+      ctx.font = `900 46px ${pal.font}`;
+      ctx.fillStyle = pal.text;
+      ctx.fillText(title, pad + 28, topY + 96);
+
+      ctx.font = `500 16px ${pal.font}`;
+      ctx.fillStyle = pal.sub;
+      wrapLines(ctx, subtitle, leftW - 56, 2).forEach((ln, idx) => {
+        ctx.fillText(ln, pad + 28, topY + 132 + idx * 24);
+      });
+
+      // Roast Box
+      roundRectPath(ctx, pad + 28, topY + 186, leftW - 56, 62, 10);
+      ctx.fillStyle = pal.cardSub;
+      ctx.fill();
+      ctx.fillStyle = pal.accent1;
+      ctx.fillRect(pad + 28, topY + 186, 4, 62);
+      ctx.font = `600 15px ${pal.font}`;
+      ctx.fillStyle = pal.text;
+      wrapLines(ctx, `“${roast}”`, leftW - 84, 2).forEach((ln, idx) => {
+        ctx.fillText(ln, pad + 44, topY + 212 + idx * 22);
+      });
+
+      // Traits
+      let tx = pad + 28;
+      ctx.font = `600 13px ${pal.font}`;
+      traits.forEach(tr => {
+        const txt = `# ${tr}`;
+        const tw = ctx.measureText(txt).width + 22;
+        roundRectPath(ctx, tx, topY + 264, tw, 28, 14);
+        ctx.fillStyle = pal.cardSub;
+        ctx.fill();
+        ctx.fillStyle = pal.accent2;
+        ctx.fillText(txt, tx + 11, topY + 283);
+        tx += tw + 10;
+      });
+
+      // Left Middle: Heatmap Card
+      const hmY = topY + heroH + gap;
+      const hmH = 190;
+      fillCard(ctx, pad, hmY, leftW, hmH, pal, false);
+      ctx.font = `700 13px ${pal.font}`;
+      ctx.fillStyle = pal.sub;
+      ctx.fillText("年度协作热力图 · ACTIVITY HEATMAP", pad + 24, hmY + 30);
+      drawCanvasHeatmap(ctx, pad + 24, hmY + 46, leftW - 48, 122, pal);
+
+      // Left Bottom: Models Card
+      const modY = hmY + hmH + gap;
+      const modH = 148;
+      fillCard(ctx, pad, modY, leftW, modH, pal, false);
+      ctx.font = `700 13px ${pal.font}`;
+      ctx.fillStyle = pal.sub;
+      ctx.fillText("年度模型宠幸榜 · MODEL PREFERENCE", pad + 24, modY + 30);
+      drawCanvasModels(ctx, pad + 24, modY + 48, leftW - 48, pal);
+
+      // Right Column: 3 KPIs + Tone + Peak Grind
+      const kpiH = 112;
+      const kpis = [
+        { k: "总对话轮数 · TURNS", v: fmtInt(overview.total_turns), s: `${fmtInt(overview.total_sessions)} 次会话 · 均长 ${Number(overview.avg_turns_per_session || 0).toFixed(1)} 轮` },
+        { k: "总消耗 TOKEN", v: fmtCompact(overview.estimated_tokens), s: `≈ ${booksEq} 套${booksLabel} · 估算 ${fmtUsd(overview.estimated_cost_usd)}` },
+        { k: "活跃天数 & 最长连续", v: `${fmtInt(overview.active_days)} 天`, s: `最长连续 ${fmtInt(overview.longest_streak)} 天 · 工具调用 ${fmtInt(overview.tool_calls)} 次` }
+      ];
+      kpis.forEach((item, idx) => {
+        const ky = topY + idx * (kpiH + 14);
+        fillCard(ctx, rightX, ky, rightW, kpiH, pal, false);
+        ctx.font = `700 12px ${pal.mono}`;
+        ctx.fillStyle = pal.muted;
+        ctx.fillText(item.k, rightX + 22, ky + 28);
+        ctx.font = `800 34px ${pal.mono}`;
+        ctx.fillStyle = pal.text;
+        ctx.fillText(item.v, rightX + 22, ky + 70);
+        ctx.font = `500 13px ${pal.font}`;
+        ctx.fillStyle = pal.sub;
+        ctx.fillText(item.s, rightX + 22, ky + 96);
+      });
+
+      // Right Tone Card
+      const toneY = topY + 3 * (kpiH + 14);
+      const toneH = 128;
+      fillCard(ctx, rightX, toneY, rightW, toneH, pal, false);
+      ctx.font = `700 13px ${pal.font}`;
+      ctx.fillStyle = pal.sub;
+      ctx.fillText(`沟通风格 · ${tone.style_label || "冷静指挥官"}`, rightX + 22, toneY + 30);
+      drawCanvasTone(ctx, rightX + 22, toneY + 64, rightW - 44, pal);
+
+      // Right Peak Grind Card
+      const peakY = toneY + toneH + 14;
+      const peakH = (modY + modH) - peakY;
+      fillCard(ctx, rightX, peakY, rightW, peakH, pal, false);
+      ctx.font = `700 13px ${pal.font}`;
+      ctx.fillStyle = pal.sub;
+      ctx.fillText(`最肝时刻 & 最长攻关 · ${lateNight.chronotype || ""}`, rightX + 22, peakY + 30);
+      ctx.font = `800 26px ${pal.mono}`;
+      ctx.fillStyle = pal.accent2;
+      ctx.fillText(`🌙 ${latest.time || "--:--"}`, rightX + 22, peakY + 74);
+      ctx.fillStyle = pal.accent1;
+      ctx.fillText(`🔥 ${fmtInt(longest.turns)} 轮`, rightX + rightW / 2, peakY + 74);
+      ctx.font = `500 13px ${pal.font}`;
+      ctx.fillStyle = pal.sub;
+      ctx.fillText(latest.date || "", rightX + 22, peakY + 102);
+      ctx.fillText(longestProj.slice(0, 18), rightX + rightW / 2, peakY + 102);
+
+      // Footer Watermark
+      ctx.font = `600 13px ${pal.mono}`;
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(watermark, (W - ctx.measureText(watermark).width) / 2, H - 22);
+    } else {
+      // ===== Vertical Layout: 3:4 (900x1200) or 9:16 (900x1600) =====
+      const isTall = ratio === "9:16";
+      const pad = 42, gap = isTall ? 22 : 16;
+      const cw = W - pad * 2;
+      let y = 44;
+
+      // Top Header
+      ctx.font = `800 18px ${pal.mono}`;
+      ctx.fillStyle = pal.accent2;
+      ctx.fillText(`AI WRAPPED ${year}`, pad, y);
+      ctx.font = `600 13px ${pal.mono}`;
+      ctx.fillStyle = pal.muted;
+      const tagRight = `${persona.code || "LOCAL-FIRST"} · ${state.safeMode ? "SAFE SHARE" : "RAW"}`;
+      ctx.fillText(tagRight, W - pad - ctx.measureText(tagRight).width, y);
+      y += 22;
+
+      // 1. Hero Persona Card
+      const heroH = isTall ? 310 : 268;
+      fillCard(ctx, pad, y, cw, heroH, pal, true);
+      ctx.font = `700 14px ${pal.font}`;
+      ctx.fillStyle = pal.accent1;
+      ctx.fillText(badge, pad + 28, y + 38);
+
+      ctx.font = `900 ${isTall ? 46 : 42}px ${pal.font}`;
+      ctx.fillStyle = pal.text;
+      ctx.fillText(title, pad + 28, y + 92);
+
+      ctx.font = `500 16px ${pal.font}`;
+      ctx.fillStyle = pal.sub;
+      wrapLines(ctx, subtitle, cw - 56, 2).forEach((ln, idx) => {
+        ctx.fillText(ln, pad + 28, y + 126 + idx * 23);
+      });
+
+      const rY = y + (isTall ? 174 : 160);
+      roundRectPath(ctx, pad + 28, rY, cw - 56, 56, 10);
+      ctx.fillStyle = pal.cardSub;
+      ctx.fill();
+      ctx.fillStyle = pal.accent1;
+      ctx.fillRect(pad + 28, rY, 4, 56);
+      ctx.font = `600 15px ${pal.font}`;
+      ctx.fillStyle = pal.text;
+      wrapLines(ctx, `“${roast}”`, cw - 84, 2).forEach((ln, idx) => {
+        ctx.fillText(ln, pad + 44, rY + 24 + idx * 21);
+      });
+
+      let tx = pad + 28;
+      const trY = rY + 68;
+      ctx.font = `600 13px ${pal.font}`;
+      traits.forEach(tr => {
+        const txt = `# ${tr}`;
+        const tw = ctx.measureText(txt).width + 22;
+        roundRectPath(ctx, tx, trY, tw, 26, 13);
+        ctx.fillStyle = pal.cardSub;
+        ctx.fill();
+        ctx.fillStyle = pal.accent2;
+        ctx.fillText(txt, tx + 11, trY + 18);
+        tx += tw + 10;
+      });
+      y += heroH + gap;
+
+      // 2. 3-Col KPI Row
+      const kpiH = isTall ? 142 : 124;
+      const colW = (cw - gap * 2) / 3;
+      const kpis = [
+        { k: "总对话轮数", v: fmtInt(overview.total_turns), s: `${fmtInt(overview.total_sessions)} 次会话` },
+        { k: "总消耗 TOKEN", v: fmtCompact(overview.estimated_tokens), s: `≈ ${booksEq} 套${booksLabel}` },
+        { k: "活跃 & 最长连续", v: `${fmtInt(overview.active_days)} 天`, s: `连击 ${fmtInt(overview.longest_streak)} 天 · ${fmtUsd(overview.estimated_cost_usd)}` }
+      ];
+      kpis.forEach((item, idx) => {
+        const kx = pad + idx * (colW + gap);
+        fillCard(ctx, kx, y, colW, kpiH, pal, false);
+        ctx.font = `700 12px ${pal.font}`;
+        ctx.fillStyle = pal.muted;
+        ctx.fillText(item.k, kx + 18, y + 30);
+        ctx.font = `800 30px ${pal.mono}`;
+        ctx.fillStyle = pal.text;
+        ctx.fillText(item.v, kx + 18, y + 72);
+        ctx.font = `500 12px ${pal.font}`;
+        ctx.fillStyle = pal.sub;
+        wrapLines(ctx, item.s, colW - 32, 2).forEach((ln, li) => {
+          ctx.fillText(ln, kx + 18, y + 98 + li * 17);
+        });
+      });
+      y += kpiH + gap;
+
+      // 3. Model Preference Card
+      const modH = isTall ? 156 : 138;
+      fillCard(ctx, pad, y, cw, modH, pal, false);
+      ctx.font = `700 13px ${pal.font}`;
+      ctx.fillStyle = pal.sub;
+      ctx.fillText("年度模型宠幸榜 · MODEL PREFERENCE", pad + 24, y + 30);
+      drawCanvasModels(ctx, pad + 24, y + 48, cw - 48, pal);
+      y += modH + gap;
+
+      // 4. GitHub Heatmap Card
+      const hmH = isTall ? 198 : 178;
+      fillCard(ctx, pad, y, cw, hmH, pal, false);
+      ctx.font = `700 13px ${pal.font}`;
+      ctx.fillStyle = pal.sub;
+      ctx.fillText("年度协作热力图 · ACTIVITY HEATMAP", pad + 24, y + 30);
+      drawCanvasHeatmap(ctx, pad + 24, y + 46, cw - 48, hmH - 64, pal);
+      y += hmH + gap;
+
+      // 5. Tone + Peak Grind Split Row
+      const splitH = isTall ? 200 : 178;
+      const halfW = (cw - gap) / 2;
+      fillCard(ctx, pad, y, halfW, splitH, pal, false);
+      ctx.font = `700 13px ${pal.font}`;
+      ctx.fillStyle = pal.sub;
+      ctx.fillText("礼貌度 vs 暴躁度", pad + 22, y + 30);
+      ctx.font = `800 20px ${pal.font}`;
+      ctx.fillStyle = pal.accent1;
+      ctx.fillText(tone.style_label || "冷静指挥官", pad + 22, y + 62);
+      drawCanvasTone(ctx, pad + 22, y + 98, halfW - 44, pal);
+
+      const rx = pad + halfW + gap;
+      fillCard(ctx, rx, y, halfW, splitH, pal, false);
+      ctx.font = `700 13px ${pal.font}`;
+      ctx.fillStyle = pal.sub;
+      ctx.fillText(`最肝时刻 · ${lateNight.chronotype || ""}`, rx + 22, y + 30);
+      ctx.font = `800 28px ${pal.mono}`;
+      ctx.fillStyle = pal.accent2;
+      ctx.fillText(`🌙 ${latest.time || "--:--"}`, rx + 22, y + 74);
+      ctx.font = `600 13px ${pal.font}`;
+      ctx.fillStyle = pal.sub;
+      ctx.fillText(`🔥 最长攻关 ${fmtInt(longest.turns)} 轮 · ${longestProj.slice(0, 14)}`, rx + 22, y + 114);
+      ctx.font = `500 12px ${pal.mono}`;
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(`深夜占比 ${Number(lateNight.late_pct || 0).toFixed(1)}% · 峰值 ${pad2(lateNight.peak_hour || 0)}:00`, rx + 22, y + 144);
+      y += splitH + gap;
+
+      // 6. Keywords Card (extra room in 9:16, compact in 3:4)
+      const kwH = H - y - 54;
+      if (kwH >= 96) {
+        fillCard(ctx, pad, y, cw, kwH, pal, false);
+        ctx.font = `700 13px ${pal.font}`;
+        ctx.fillStyle = pal.sub;
+        ctx.fillText("年度高频关键词 · TOP KEYWORDS", pad + 24, y + 30);
+        let kx = pad + 24, ky = y + 58;
+        ctx.font = `600 14px ${pal.font}`;
+        topKeywords.slice(0, isTall ? 18 : 10).forEach(kw => {
+          const label = `${kw.word} ×${kw.count}`;
+          const tw = ctx.measureText(label).width + 22;
+          if (kx + tw > pad + cw - 24) {
+            kx = pad + 24;
+            ky += 36;
+          }
+          if (ky + 24 > y + kwH - 12) return;
+          roundRectPath(ctx, kx, ky - 18, tw, 28, 14);
+          ctx.fillStyle = pal.cardSub;
+          ctx.fill();
+          ctx.fillStyle = pal.text;
+          ctx.fillText(label, kx + 11, ky + 1);
+          kx += tw + 10;
+        });
+      }
+
+      // Footer Watermark
+      ctx.font = `600 13px ${pal.mono}`;
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(watermark, (W - ctx.measureText(watermark).width) / 2, H - 22);
+    }
+
+    const filename = `ai-wrapped-${year}-${dims.key}-${state.theme}.png`;
+    const triggerDownload = (url) => {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast(`已导出高清分享图 ${filename}`);
+    };
+
+    if (canvas.toBlob) {
+      canvas.toBlob(blob => {
+        if (!blob) {
+          triggerDownload(canvas.toDataURL("image/png"));
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      }, "image/png");
+    } else {
+      triggerDownload(canvas.toDataURL("image/png"));
+    }
+  }
+
+  document.querySelectorAll("[data-export]").forEach(btn => {
+    btn.addEventListener("click", () => exportPosterPNG(btn.dataset.export));
+  });
+
+  // ===== Boot Render =====
+  renderHeaderAndHero();
+  renderKPIs();
+  renderModels();
+  renderTone();
+  renderHeatmap();
+  renderSensitiveSections();
+  renderKeywords();
+  renderHourlyChart();
+  renderMonthlyAndMigration();
+  renderHighlights();
+  renderSources();
+})();
+</script>
+</body>
+</html>

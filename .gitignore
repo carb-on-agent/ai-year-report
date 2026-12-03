@@ -1,0 +1,18 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.venv/
+venv/
+.DS_Store
+.env
+*.local.*
+
+# 禁止提交任何个人生成的年度报告或脱敏中间文件
+ai-wrapped-*.html
+wrapped-*.html
+wrapped-*.json
+output/
+*.log
