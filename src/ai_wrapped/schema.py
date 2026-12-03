@@ -124,6 +124,15 @@ class WrappedReport:
     projects_safe: List[Dict[str, Any]]
     # [{"name": "Project #1", "sessions": int, "turns": int}]
     ai_commentary: Dict[str, Any] = field(default_factory=lambda: asdict(AICommentary()))
+    fun_stats: Dict[str, Any] = field(default_factory=dict)
+    # {
+    #   "weekend_pct": float, "weekend_label": "周末也在卷" | ...,
+    #   "avg_user_chars": int, "prompt_style": "惜字如金派" | ...,
+    #   "ai_reply_ratio": float, "saved_hours": float, "saved_workdays": float,
+    #   "busiest_day": {"date": "...", "turns": int, "tokens": int}
+    # }
+    milestones: List[Dict[str, Any]] = field(default_factory=list)
+    # [{"date": "2026-11-18", "tag": "初次相遇", "headline": "...", "detail": "..."}]
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)

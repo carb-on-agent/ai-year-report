@@ -990,6 +990,17 @@ def analyze_sessions(
         "warnings": list(meta_extra.get("warnings") or []),
     }
 
+    fun_stats, milestones = _build_fun_stats_and_milestones(
+        sessions=sessions,
+        year=year,
+        daily_counts=daily_counts,
+        overview=overview,
+        late_night=late_night,
+        user_texts=user_texts,
+        total_chars=total_chars,
+        total_user_chars=total_user_chars,
+    )
+
     return WrappedReport(
         meta=meta,
         overview=overview,
@@ -1005,4 +1016,176 @@ def analyze_sessions(
         projects_raw=projects_raw,
         projects_safe=projects_safe,
         ai_commentary=ai_commentary,
+        fun_stats=fun_stats,
+        milestones=milestones,
     )
+
+
+_SPECIAL_HOLIDAYS = (
+    ("01-01", "元旦", "新年的第一天，你已经和 AI 开工了"),
+    ("02-14", "情人节", "别人都在过节，你选择和 AI 促膝长谈"),
+    ("05-01", "劳动节", "劳动节真劳动，赛博工位不停歇"),
+    ("10-01", "国庆节", "假期第一天，依然没忘打开终端"),
+    ("11-11", "双十一", "别人在清空购物车，你在和 AI 清空 Bug"),
+    ("12-25", "圣诞节", "圣诞夜的礼物，是 AI 帮你跑通的那行代码"),
+)
+
+
+def _build_fun_stats_and_milestones(
+    sessions: Sequence[SessionRecord],
+    year: int,
+    daily_counts: Dict[str, int],
+    overview: Dict[str, Any],
+    late_night: Dict[str, Any],
+    user_texts: Sequence[str],
+    total_chars: int,
+    total_user_chars: int,
+) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    """计算零隐私泄露的趣味反差统计与年度关键节点时间轴。"""
+    weekend_turns = 0
+    total_dated_turns = 0
+    day_sessions: Dict[str, int] = defaultdict(int)
+    day_tools: Dict[str, int] = defaultdict(int)
+    first_session: Optional[Tuple[str, str]] = None  # (date_iso, source_label)
+
+    for s in sessions:
+        dt = _parse_iso_datetime(s.started_at)
+        if dt is None or dt.year != year:
+            continue
+        d_iso = dt.date().isoformat()
+        day_sessions[d_iso] += 1
+        day_tools[d_iso] += max(0, int(s.tool_calls or 0))
+        if first_session is None or d_iso < first_session[0]:
+            first_session = (d_iso, s.source_label or s.source)
+
+    for d_iso, cnt in daily_counts.items():
+        try:
+            d_obj = date.fromisoformat(d_iso)
+        except ValueError:
+            continue
+        total_dated_turns += cnt
+        if d_obj.weekday() >= 5:
+            weekend_turns += cnt
+
+    weekend_pct = round(weekend_turns / total_dated_turns * 100.0, 1) if total_dated_turns > 0 else 0.0
+    if weekend_pct >= 35.0:
+        weekend_label = "周末也在卷"
+    elif weekend_pct >= 20.0:
+        weekend_label = "偶尔加班党"
+    else:
+        weekend_label = "严格双休党"
+
+    # 用真实用户发言的中位数反映“手打提问字数”，避免偶尔大段粘贴日志拉偏均值
+    real_lens = sorted(len(t.strip()) for t in user_texts if t.strip())
+    if real_lens:
+        mid = len(real_lens) // 2
+        avg_chars_int = real_lens[mid]
+        real_typed_chars = sum(min(l, 500) for l in real_lens)
+    else:
+        avg_chars_int = 0
+        real_typed_chars = 0
+
+    if avg_chars_int < 25:
+        prompt_style = "惜字如金派"
+    elif avg_chars_int <= 80:
+        prompt_style = "精准指令官"
+    else:
+        prompt_style = "小作文大师"
+
+    ai_chars = max(0, total_chars - total_user_chars)
+    ai_reply_ratio = round(ai_chars / max(1, real_typed_chars), 1) if real_typed_chars > 0 else 0.0
+    # 按人类每小时约 2500 字/代码字符折算 AI 替你省下的纯打字时间
+    saved_hours = round(ai_chars / 2500.0, 1)
+    saved_workdays = round(saved_hours / 8.0, 1)
+
+    busiest_date = max(daily_counts, key=lambda k: daily_counts[k]) if daily_counts else ""
+    busiest_day = {
+        "date": busiest_date,
+        "turns": int(daily_counts.get(busiest_date, 0)),
+        "sessions": int(day_sessions.get(busiest_date, 0)),
+        "tool_calls": int(day_tools.get(busiest_date, 0)),
+    }
+
+    fun_stats: Dict[str, Any] = {
+        "weekend_pct": weekend_pct,
+        "weekend_label": weekend_label,
+        "avg_user_chars": avg_chars_int,
+        "prompt_style": prompt_style,
+        "ai_reply_ratio": ai_reply_ratio,
+        "saved_hours": saved_hours,
+        "saved_workdays": saved_workdays,
+        "busiest_day": busiest_day,
+    }
+
+    # 组装年度高光节点（严格零隐私泄露，仅时间 + 量化指标 + 客户端名）
+    milestones: List[Dict[str, Any]] = []
+
+    if first_session is not None:
+        milestones.append(
+            {
+                "date": first_session[0],
+                "tag": "初次相遇",
+                "headline": f"打开了 {first_session[1]}",
+                "detail": f"开启了你 {year} 年的第一段 AI 协作旅程",
+            }
+        )
+
+    if busiest_date:
+        milestones.append(
+            {
+                "date": busiest_date,
+                "tag": "最疯狂的一天",
+                "headline": f"单日暴聊 {busiest_day['turns']:,} 轮",
+                "detail": f"共 {busiest_day['sessions']} 次会话 · 触发 {busiest_day['tool_calls']:,} 次工具调用",
+            }
+        )
+
+    peak_tool_date = max(day_tools, key=lambda k: day_tools[k]) if day_tools else ""
+    if peak_tool_date and day_tools[peak_tool_date] > 0 and peak_tool_date != busiest_date:
+        milestones.append(
+            {
+                "date": peak_tool_date,
+                "tag": "算力狂飙日",
+                "headline": f"单日 {day_tools[peak_tool_date]:,} 次工具调用",
+                "detail": "AI 像你的专属工程团队一样全速运转",
+            }
+        )
+
+    latest = late_night.get("latest_moment") or {}
+    if latest.get("date") and latest.get("time"):
+        milestones.append(
+            {
+                "date": latest["date"],
+                "tag": "最晚不眠夜",
+                "headline": f"凌晨 {latest['time']} 还在敲回车",
+                "detail": f"和 {latest.get('source') or 'AI'} 一起守到城市睡去",
+            }
+        )
+
+    longest = late_night.get("longest_session") or {}
+    if longest.get("date") and int(longest.get("turns") or 0) > 0:
+        milestones.append(
+            {
+                "date": longest["date"],
+                "tag": "最长死磕纪录",
+                "headline": f"单次连战 {int(longest['turns']):,} 轮",
+                "detail": f"在 {longest.get('source') or 'AI'} 里死磕到底，绝不轻易放手",
+            }
+        )
+
+    # 检测特殊节日彩蛋（最多取 1 个）
+    for mmdd, h_name, h_desc in _SPECIAL_HOLIDAYS:
+        h_date = f"{year}-{mmdd}"
+        if daily_counts.get(h_date, 0) > 0:
+            milestones.append(
+                {
+                    "date": h_date,
+                    "tag": f"{h_name}彩蛋",
+                    "headline": f"节日当天聊了 {daily_counts[h_date]:,} 轮",
+                    "detail": h_desc,
+                }
+            )
+            break
+
+    milestones.sort(key=lambda item: item["date"])
+    return fun_stats, milestones

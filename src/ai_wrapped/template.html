@@ -375,6 +375,80 @@
     margin-bottom: 16px;
   }
 
+  /* 趣味反差四小卡 */
+  .quad-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .quad-grid .card {
+    padding: 16px 18px;
+  }
+
+  .quad-grid .big-val {
+    font-size: clamp(24px, 3vw, 30px);
+  }
+
+  /* 年度高光节点时间轴（网易云回忆节点风） */
+  .timeline-card {
+    margin-bottom: 16px;
+  }
+
+  .timeline {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .node {
+    position: relative;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--pill-bg);
+    border: 1px solid var(--card-border);
+  }
+
+  .node-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .node-tag {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--btn-active);
+    color: var(--btn-active-text);
+  }
+
+  .node-date {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .node-head {
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .node-detail {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-top: 5px;
+  }
+
   /* 第四排：热力图 */
   .hm-head {
     display: flex;
@@ -454,6 +528,7 @@
   @media (max-width: 760px) {
     .poster { padding: 18px; }
     .hero-grid, .mid-grid, .tri-grid, .trends { grid-template-columns: 1fr; }
+    .quad-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
 </head>
@@ -529,6 +604,37 @@
       </div>
     </section>
 
+    <section class="quad-grid">
+      <div class="card">
+        <div class="card-kicker">人机字数比</div>
+        <div class="big-val" id="ratioVal">1 : 0</div>
+        <div class="sub-val" id="ratioSub">你敲 1 字，AI 写 0 字</div>
+      </div>
+      <div class="card">
+        <div class="card-kicker">周末加班率</div>
+        <div class="big-val" id="weekendVal">0%</div>
+        <div class="sub-val" id="weekendSub">-</div>
+      </div>
+      <div class="card">
+        <div class="card-kicker">提问字数</div>
+        <div class="big-val" id="promptLenVal">0 字</div>
+        <div class="sub-val" id="promptStyleSub">-</div>
+      </div>
+      <div class="card">
+        <div class="card-kicker">AI 替你省下</div>
+        <div class="big-val" id="savedDaysVal">0 天</div>
+        <div class="sub-val" id="savedHoursSub">约 0 小时</div>
+      </div>
+    </section>
+
+    <section class="card timeline-card" id="timelineSection">
+      <div class="hm-head" style="margin-bottom:0">
+        <span class="card-kicker" style="margin:0" id="tlTitle">年度高光节点</span>
+        <span class="sub-val" style="margin:0" id="busiestSub"></span>
+      </div>
+      <div class="timeline" id="timelineGrid"></div>
+    </section>
+
     <section class="card">
       <div class="hm-head">
         <span class="card-kicker" style="margin:0" id="hmTitle">活跃轨迹</span>
@@ -592,6 +698,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
   const late = REPORT.late_night || {};
   const persona = REPORT.persona || {};
   const comm = REPORT.ai_commentary || {};
+  const fun = REPORT.fun_stats || {};
+  const milestones = Array.isArray(REPORT.milestones) ? REPORT.milestones : [];
 
   function esc(s) {
     return String(s == null ? "" : s)
@@ -696,6 +804,38 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const otherPhrases = (tone.catchphrases || []).slice(1, 3).map(p => `「${p.phrase}」`).join(" ");
     document.getElementById("catchphraseSub").textContent =
       d.topPhrase.count ? `说了 ${fmtNum(d.topPhrase.count)} 次${otherPhrases ? " · " + otherPhrases : ""}` : "极简风格";
+
+    // 5.5 趣味反差四小卡
+    const ratio = Number(fun.ai_reply_ratio || 0);
+    document.getElementById("ratioVal").textContent = `1 : ${ratio.toFixed(1)}`;
+    document.getElementById("ratioSub").textContent = `你敲 1 字，AI 写 ${ratio.toFixed(1)} 字`;
+
+    document.getElementById("weekendVal").textContent = `${Number(fun.weekend_pct || 0).toFixed(1)}%`;
+    document.getElementById("weekendSub").textContent = fun.weekend_label || "均衡作息";
+
+    document.getElementById("promptLenVal").textContent = `均 ${fmtNum(fun.avg_user_chars || 0)} 字`;
+    document.getElementById("promptStyleSub").textContent = fun.prompt_style || "精准指令官";
+
+    document.getElementById("savedDaysVal").textContent = `${Number(fun.saved_workdays || 0).toFixed(1)} 天`;
+    document.getElementById("savedHoursSub").textContent = `约 ${fmtNum(Math.round(Number(fun.saved_hours || 0)))} 小时`;
+
+    // 5.8 年度高光节点
+    const tlSection = document.getElementById("timelineSection");
+    if (milestones.length > 0) {
+      tlSection.style.display = "";
+      document.getElementById("tlTitle").textContent = `${year} 年度高光节点`;
+      const bd = fun.busiest_day || {};
+      document.getElementById("busiestSub").textContent = bd.date ? `最狂日 ${fmtDateShort(bd.date)} · ${fmtNum(bd.turns)} 轮` : "";
+      document.getElementById("timelineGrid").innerHTML = milestones.map(ms =>
+        `<div class="node">` +
+          `<div class="node-top"><span class="node-tag">${esc(ms.tag)}</span><span class="node-date">${esc(fmtDateShort(ms.date))}</span></div>` +
+          `<div class="node-head">${esc(ms.headline)}</div>` +
+          `<div class="node-detail">${esc(ms.detail)}</div>` +
+        `</div>`
+      ).join("");
+    } else {
+      tlSection.style.display = "none";
+    }
 
     // 6. 热力图
     document.getElementById("hmTitle").textContent = `${year} 活跃轨迹`;
@@ -965,25 +1105,26 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillStyle = P.sub; ctx.font = `700 28px ${font}`;
       ctx.fillText(models.slice(0, 4).map(m => `${m.family} ${Number(m.pct || 0).toFixed(1)}%`).join("    "), pad + 36, y2 + hMod - 32);
 
-      // 礼貌度卡
+      // 礼貌度 + 趣味反差卡
       const y3 = y2 + hMod + gap;
-      const hTone = isTall ? 270 : 225;
+      const hTone = isTall ? 260 : 215;
       box(pad, y3, innerW, hTone, P.card);
       ctx.fillStyle = P.sub; ctx.font = `700 28px ${font}`;
-      ctx.fillText("对 AI 的态度", pad + 36, y3 + 56);
-      ctx.fillStyle = P.text; ctx.font = `900 58px ${font}`;
-      ctx.fillText(`${tone.style_label || "冷静指挥官"} · ${d.politePct}% 礼貌`, pad + 36, y3 + 132);
-      ctx.fillStyle = P.sub; ctx.font = `700 28px ${font}`;
-      ctx.fillText(`说了 ${fmtNum(d.topPolite.count)} 次「${d.topPolite.word}」   vs   ${fmtNum(d.topImp.count)} 次「${d.topImp.word}」`, pad + 36, y3 + hTone - 36);
+      ctx.fillText("对 AI 的态度 · 趣味反差", pad + 36, y3 + 54);
+      ctx.fillStyle = P.text; ctx.font = `900 54px ${font}`;
+      ctx.fillText(`${tone.style_label || "冷静指挥官"} · ${d.politePct}% 礼貌`, pad + 36, y3 + 128);
+      ctx.fillStyle = P.sub; ctx.font = `700 27px ${font}`;
+      ctx.fillText(`人机字数比 1:${Number(fun.ai_reply_ratio || 0).toFixed(1)}   ·   周末加班 ${Number(fun.weekend_pct || 0).toFixed(1)}% (${fun.weekend_label || ""})`, pad + 36, y3 + hTone - 32);
 
       // 三联卡
       const y4 = y3 + hTone + gap;
-      const hTri = isTall ? 310 : 255;
+      const hTri = isTall ? 280 : 235;
       const cw = Math.floor((innerW - gap * 2) / 3);
+      const bd = fun.busiest_day || {};
       const triItems = [
         ["单次最狠死磕", `${fmtNum(d.longest.turns || 0)} 轮`, `${fmtNum(ov.total_sessions)} 次会话`],
-        ["工具调用", `${fmtNum(ov.tool_calls || 0)}`, `连击 ${fmtNum(ov.longest_streak)} 天`],
-        ["年度口头禅", `「${d.topPhrase.phrase}」`, `${fmtNum(d.topPhrase.count)} 次`]
+        ["最疯狂的一天", bd.date ? fmtDateShort(bd.date) : `${fmtNum(ov.active_days)} 天`, bd.turns ? `单日 ${fmtNum(bd.turns)} 轮` : `连击 ${fmtNum(ov.longest_streak)} 天`],
+        ["年度口头禅", `「${d.topPhrase.phrase}」`, `省下 ${Number(fun.saved_workdays || 0).toFixed(1)} 天`]
       ];
       triItems.forEach((it, i) => {
         const cx = pad + i * (cw + gap);
