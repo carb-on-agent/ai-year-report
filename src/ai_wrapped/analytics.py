@@ -1076,16 +1076,26 @@ def _build_fun_stats_and_milestones(
     day_sessions: Dict[str, int] = defaultdict(int)
     day_tools: Dict[str, int] = defaultdict(int)
     first_session: Optional[Tuple[str, str]] = None  # (date_iso, source_label)
+    peak_tool_session: Optional[Dict[str, Any]] = None
 
     for s in sessions:
         dt = _parse_iso_datetime(s.started_at)
         if dt is None or dt.year != year:
             continue
         d_iso = dt.date().isoformat()
+        s_tools = max(0, int(s.tool_calls or 0))
         day_sessions[d_iso] += 1
-        day_tools[d_iso] += max(0, int(s.tool_calls or 0))
+        day_tools[d_iso] += s_tools
         if first_session is None or d_iso < first_session[0]:
             first_session = (d_iso, s.source_label or s.source)
+        if s_tools > 0 and (peak_tool_session is None or s_tools > peak_tool_session["tool_calls"]):
+            u_turns = sum(1 for m in s.messages if m.role == "user")
+            peak_tool_session = {
+                "date": d_iso,
+                "tool_calls": s_tools,
+                "turns": u_turns or len(s.messages),
+                "source": s.source_label or s.source,
+            }
 
     for d_iso, cnt in daily_counts.items():
         try:
@@ -1251,7 +1261,9 @@ def _build_fun_stats_and_milestones(
         "exclamation_count": exclamation_count,
         "ai_reply_ratio": ai_reply_ratio,
         "ai_output_chars": ai_chars,
+        "user_typed_chars": real_typed_chars,
         "active_span_days": active_span_days,
+        "peak_tool_session": peak_tool_session or {},
         "saved_hours": saved_hours,
         "saved_workdays": saved_workdays,
         "coffee_cups": coffee_cups,
@@ -1261,75 +1273,89 @@ def _build_fun_stats_and_milestones(
         "busiest_day": busiest_day,
     }
 
-    # 组装年度高光节点（严格零隐私泄露，仅时间 + 量化指标 + 客户端名）
-    milestones: List[Dict[str, Any]] = []
+    # 组装年度客观数据节点（零抽象煽情词、优先选取不同日期的真实极值）
+    candidates: List[Dict[str, Any]] = []
 
     if first_session is not None:
-        milestones.append(
+        candidates.append(
             {
                 "date": first_session[0],
-                "tag": "初次相遇",
-                "headline": f"打开了 {first_session[1]}",
-                "detail": f"开启了你 {year} 年的第一段 AI 协作旅程",
+                "tag": "首次记录",
+                "headline": f"启用 {first_session[1]}",
+                "detail": f"{year} 年首条本地 AI 会话记录",
+            }
+        )
+
+    if peak_tool_session is not None and peak_tool_session["tool_calls"] >= 20:
+        candidates.append(
+            {
+                "date": peak_tool_session["date"],
+                "tag": "单次最多工具调用",
+                "headline": f"{peak_tool_session['tool_calls']:,} 次工具调用",
+                "detail": f"单次 {peak_tool_session['turns']:,} 轮对话 · {peak_tool_session['source']}",
             }
         )
 
     if busiest_date:
-        milestones.append(
+        candidates.append(
             {
                 "date": busiest_date,
-                "tag": "最疯狂的一天",
-                "headline": f"单日暴聊 {busiest_day['turns']:,} 轮",
-                "detail": f"共 {busiest_day['sessions']} 次会话 · 触发 {busiest_day['tool_calls']:,} 次工具调用",
-            }
-        )
-
-    peak_tool_date = max(day_tools, key=lambda k: day_tools[k]) if day_tools else ""
-    if peak_tool_date and day_tools[peak_tool_date] > 0 and peak_tool_date != busiest_date:
-        milestones.append(
-            {
-                "date": peak_tool_date,
-                "tag": "算力狂飙日",
-                "headline": f"单日 {day_tools[peak_tool_date]:,} 次工具调用",
-                "detail": "AI 像你的专属工程团队一样全速运转",
+                "tag": "单日最高峰",
+                "headline": f"单日 {busiest_day['turns']:,} 轮对话",
+                "detail": f"{busiest_day['sessions']} 次会话 · {busiest_day['tool_calls']:,} 次工具调用",
             }
         )
 
     latest = late_night.get("latest_moment") or {}
     if latest.get("date") and latest.get("time"):
-        milestones.append(
+        candidates.append(
             {
                 "date": latest["date"],
-                "tag": "最晚不眠夜",
-                "headline": f"凌晨 {latest['time']} 还在敲回车",
-                "detail": f"和 {latest.get('source') or 'AI'} 一起守到城市睡去",
+                "tag": "最晚使用记录",
+                "headline": f"凌晨 {latest['time']} 发出指令",
+                "detail": f"客户端：{latest.get('source') or 'AI'}",
             }
         )
 
     longest = late_night.get("longest_session") or {}
     if longest.get("date") and int(longest.get("turns") or 0) > 0:
-        milestones.append(
+        candidates.append(
             {
                 "date": longest["date"],
-                "tag": "最长死磕纪录",
-                "headline": f"单次连战 {int(longest['turns']):,} 轮",
-                "detail": f"在 {longest.get('source') or 'AI'} 里死磕到底，绝不轻易放手",
+                "tag": "单次最长会话",
+                "headline": f"连续 {int(longest['turns']):,} 轮对话",
+                "detail": f"客户端：{longest.get('source') or 'AI'}",
             }
         )
 
-    # 检测特殊节日彩蛋（最多取 1 个）
-    for mmdd, h_name, h_desc in _SPECIAL_HOLIDAYS:
+    # 检测特殊节日记录（若当天有使用，作为客观日期节点补充）
+    for mmdd, h_name, _ in _SPECIAL_HOLIDAYS:
         h_date = f"{year}-{mmdd}"
         if daily_counts.get(h_date, 0) > 0:
-            milestones.append(
+            candidates.append(
                 {
                     "date": h_date,
                     "tag": f"{h_name}彩蛋",
-                    "headline": f"节日当天聊了 {daily_counts[h_date]:,} 轮",
-                    "detail": h_desc,
+                    "headline": f"{h_name}对话 {daily_counts[h_date]:,} 轮",
+                    "detail": f"{h_date} 节日当天本地 AI 使用记录",
                 }
             )
             break
+
+    # 优先保留不同日期的节点，避免 3 张卡片里重复出现同一天
+    milestones: List[Dict[str, Any]] = []
+    seen_dates = set()
+    for item in candidates:
+        if item["date"] not in seen_dates or item["tag"].endswith("彩蛋"):
+            milestones.append(item)
+            seen_dates.add(item["date"])
+    # 若去重后不足 3 条，再按原顺序补齐
+    if len(milestones) < 3:
+        for item in candidates:
+            if item not in milestones:
+                milestones.append(item)
+            if len(milestones) >= 3:
+                break
 
     milestones.sort(key=lambda item: item["date"])
     return fun_stats, milestones
