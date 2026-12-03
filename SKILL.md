@@ -96,15 +96,19 @@ PYTHONPATH=<skill_dir>/src python3 -m ai_wrapped.cli \
 
 ---
 
-### Step 3：注入点评并生成最终交互式 HTML
+### Step 3：注入点评并直接生成高清 PNG 海报与一图流工作台
 
-运行以下命令，直接复用 Step 1 的统计 JSON 秒级重新渲染，无需重扫日志：
+运行以下命令，复用 Step 1 的统计 JSON 秒级渲染，并自动调用本机无头 Chrome/Edge 静默直接导出高清 PNG 成图（默认 `3:4` 竖图，可通过 `--ratio 9:16|16:9` 与 `--theme cyber|netease|light|terminal` 切换）：
 
 ```bash
 PYTHONPATH=<skill_dir>/src python3 -m ai_wrapped.cli \
   --from-json /tmp/ai-wrapped-data.json \
   --commentary /tmp/ai-wrapped-commentary.json \
-  --output ./ai-wrapped-2026.html
+  --ratio 3:4 \
+  --theme cyber \
+  --output ./ai-wrapped-2026.html \
+  --png-out ./ai-wrapped-2026.png \
+  --no-open
 ```
 
 ---
@@ -112,9 +116,6 @@ PYTHONPATH=<skill_dir>/src python3 -m ai_wrapped.cli \
 ## 交付给用户
 
 执行完成后，在回复中向用户提供：
-1. **核心亮点速览**（3–5 行）：总会话/轮数、主力模型、年度人格标题与 `roast_line` 金句。
-2. **报告文件路径**：明确给出 `./ai-wrapped-2026.html` 的位置（若未自动打开，提示用户在浏览器中双击打开）。
-3. **分享玩法提示**：
-   - 顶部可切换 **3 套皮肤**（暗黑赛博 / 极简苹果白 / 复古终端绿）。
-   - 默认开启 **防社死打码模式（Safe Share Mode）**，隐藏真实项目名与敏感片段，可随时切换。
-   - 点击顶部按钮可**一键导出 2x 高清分享图**（3:4 小红书/即刻、9:16 朋友圈、16:9 X/GitHub）及**一键复制发圈文案**。
+1. **核心亮点速览**（3–5 行）：总 Token 量、最晚时刻、主力模型、年度人格标题与 `roast_line` 金句。
+2. **直接可发图的 PNG 路径**：明确给出 `./ai-wrapped-2026.png`（无需打开网页滑动，可直接发微信群、小红书、评论区或朋友圈）。
+3. **一图流海报工作台**：给出 `./ai-wrapped-2026.html`，打开后一屏所见即所得，可切换 **4 套皮肤**（暗黑霓虹 / 网易红黑 / 极简杂志白 / 复古终端）与 **3 种比例**（3:4 / 9:16 / 16:9），右键直接复制图片或一键复制发圈文案。

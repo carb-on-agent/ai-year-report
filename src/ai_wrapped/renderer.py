@@ -3,11 +3,22 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
+import subprocess
+import sys
 from pathlib import Path
-from typing import Any, Mapping, Optional, Union
+from typing import Any, Mapping, Optional, Tuple, Union
+from urllib.parse import urlencode
 
 DATA_PLACEHOLDER = "/*__WRAPPED_DATA__*/"
 TEMPLATE_PATH = Path(__file__).with_name("template.html")
+
+POSTER_DIMENSIONS = {
+    "3:4": (1500, 2000),
+    "9:16": (1440, 2560),
+    "16:9": (2400, 1350),
+}
 
 
 def _serialize_json_for_script(data: Mapping[str, Any]) -> str:
@@ -50,3 +61,91 @@ def render_html(
         dest.write_text(rendered, encoding="utf-8")
 
     return rendered
+
+
+def _find_headless_browser() -> Optional[str]:
+    """按常见安装位置查找本机 Chromium 内核浏览器，用于纯后台静默导出 PNG。"""
+    candidates = []
+    if sys.platform == "darwin":
+        candidates.extend(
+            [
+                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+                "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+                "/Applications/Chromium.app/Contents/MacOS/Chromium",
+            ]
+        )
+    elif os.name == "nt":
+        for root in (os.environ.get("PROGRAMFILES", ""), os.environ.get("PROGRAMFILES(X86)", ""), os.environ.get("LOCALAPPDATA", "")):
+            if not root:
+                continue
+            candidates.extend(
+                [
+                    os.path.join(root, "Google", "Chrome", "Application", "chrome.exe"),
+                    os.path.join(root, "Microsoft", "Edge", "Application", "msedge.exe"),
+                ]
+            )
+    else:
+        for name in ("google-chrome", "chromium", "chromium-browser", "microsoft-edge"):
+            found = shutil.which(name)
+            if found:
+                candidates.append(found)
+
+    for path in candidates:
+        if path and os.path.isfile(path) and os.access(path, os.X_OK):
+            return path
+    return None
+
+
+def export_png_headless(
+    html_path: Union[str, Path],
+    png_path: Union[str, Path],
+    ratio: str = "3:4",
+    theme: str = "cyber",
+    timeout: int = 25,
+) -> Tuple[bool, str]:
+    """调用本机无头 Chrome/Edge 静默将海报 HTML 导出为无损高清 PNG（不弹窗、不抢焦点）。"""
+    browser = _find_headless_browser()
+    if not browser:
+        return False, "未检测到本机 Chrome/Edge，已保留交互式 HTML 供浏览器一键导出 PNG"
+
+    html_resolved = Path(html_path).expanduser().resolve()
+    if not html_resolved.is_file():
+        return False, f"HTML 文件不存在: {html_resolved}"
+
+    png_dest = Path(png_path).expanduser().resolve()
+    png_dest.parent.mkdir(parents=True, exist_ok=True)
+
+    ratio_key = ratio if ratio in POSTER_DIMENSIONS else "3:4"
+    width, height = POSTER_DIMENSIONS[ratio_key]
+    query = urlencode({"poster-only": "1", "ratio": ratio_key, "theme": theme})
+    target_url = f"{html_resolved.as_uri()}?{query}"
+
+    cmd = [
+        browser,
+        "--headless=new",
+        "--disable-gpu",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--hide-scrollbars",
+        "--force-device-scale-factor=1",
+        f"--window-size={width},{height}",
+        f"--screenshot={png_dest}",
+        target_url,
+    ]
+    try:
+        proc = subprocess.run(
+            cmd,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            timeout=timeout,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, f"无头导出超时或失败: {exc}"
+
+    if proc.returncode == 0 and png_dest.is_file() and png_dest.stat().st_size > 1024:
+        return True, str(png_dest)
+
+    err_tail = proc.stderr.decode("utf-8", errors="ignore").strip()[-160:]
+    return False, f"无头浏览器退出码 {proc.returncode}: {err_tail}"

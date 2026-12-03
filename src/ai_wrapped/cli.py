@@ -81,6 +81,31 @@ def build_parser() -> argparse.ArgumentParser:
         help="可选：在 HTML 中保留原始项目名与原文片段（默认严格脱敏，不写入任何原始隐私字段）",
     )
     parser.add_argument(
+        "--png-out",
+        type=str,
+        default=None,
+        help="可选：指定高清 PNG 海报输出路径（默认自动导出与 HTML 同名的 .png 文件）",
+    )
+    parser.add_argument(
+        "--ratio",
+        type=str,
+        choices=("3:4", "9:16", "16:9"),
+        default="3:4",
+        help="PNG 海报比例：3:4（小红书/评论区，默认）、9:16（朋友圈）、16:9（横图）",
+    )
+    parser.add_argument(
+        "--theme",
+        type=str,
+        choices=("cyber", "netease", "light", "terminal"),
+        default="cyber",
+        help="PNG 海报皮肤：cyber（暗黑霓虹）、netease（网易红黑）、light（极简杂志白）、terminal（复古终端）",
+    )
+    parser.add_argument(
+        "--no-png",
+        action="store_true",
+        help="仅生成 HTML，不调用无头浏览器直接导出 PNG",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"%(prog)s {__version__}",
@@ -173,13 +198,28 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             output_str = f"ai-wrapped-{year_val}.html"
 
         # 延迟导入前端渲染器
-        from ai_wrapped.renderer import render_html
+        import ai_wrapped.renderer as renderer_mod
 
         output_path = Path(output_str).expanduser()
         output_path.parent.mkdir(parents=True, exist_ok=True)
         render_payload = report_dict if args.include_raw else _strip_raw_fields(report_dict)
-        render_html(render_payload, output_path=str(output_path))
-        print(f"[ai-wrapped] 已生成年度报告 HTML: {output_path.resolve()}")
+        renderer_mod.render_html(render_payload, output_path=str(output_path))
+        print(f"[ai-wrapped] 已生成海报工作台 HTML: {output_path.resolve()}")
+
+        if not args.no_png:
+            export_fn = getattr(renderer_mod, "export_png_headless", None)
+            if callable(export_fn):
+                png_target = Path(args.png_out).expanduser() if args.png_out else output_path.with_suffix(".png")
+                ok, info = export_fn(
+                    html_path=output_path,
+                    png_path=png_target,
+                    ratio=args.ratio,
+                    theme=args.theme,
+                )
+                if ok:
+                    print(f"[ai-wrapped] 已直接导出高清 PNG 海报 ({args.ratio}/{args.theme}): {info}")
+                else:
+                    print(f"[ai-wrapped] 跳过直出 PNG（{info}）")
 
         overview = report_dict.get("overview") or {}
         print(
