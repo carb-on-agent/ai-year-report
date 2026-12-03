@@ -528,6 +528,47 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(merged_data["ai_commentary"]["persona_title"], "测试注入人格")
             self.assertTrue(out_digest.is_file())
 
+    def test_fun_stats_radar_achievements_and_milestones(self) -> None:
+        sessions = [
+            SessionRecord(
+                session_id="s-fun-1",
+                source="codex",
+                source_label="Codex CLI",
+                started_at="2026-11-11T03:20:00+08:00",
+                ended_at="2026-11-11T03:45:00+08:00",
+                model_raw="gpt-5-codex",
+                model_family="Codex/GPT",
+                input_tokens=12_000_000,
+                output_tokens=2_000_000,
+                tool_calls=6000,
+                messages=[
+                    MessageRecord(
+                        role="user",
+                        text="请帮我排查这个性能瓶颈？谢谢！",
+                        timestamp="2026-11-11T03:20:00+08:00",
+                    ),
+                    MessageRecord(
+                        role="assistant",
+                        text="已定位问题并给出优化方案" * 30,
+                        timestamp="2026-11-11T03:22:00+08:00",
+                    ),
+                ],
+            )
+        ]
+        report = analyze_sessions(sessions, year=2026)
+        fs = report.fun_stats
+        self.assertEqual(len(fs["weekday_turns"]), 7)
+        self.assertEqual(len(fs["radar"]), 5)
+        self.assertGreaterEqual(fs["question_count"], 1)
+        self.assertGreaterEqual(fs["exclamation_count"], 1)
+        self.assertGreater(fs["coffee_cups"], 0)
+        self.assertIn("level", fs["tier"])
+        ach_titles = [a["title"] for a in fs["achievements"]]
+        self.assertIn("修仙大成", ach_titles)
+        self.assertIn("万次指挥官", ach_titles)
+        ms_tags = [m["tag"] for m in report.milestones]
+        self.assertIn("双十一彩蛋", ms_tags)
+
 
 if __name__ == "__main__":
     unittest.main()

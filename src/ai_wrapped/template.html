@@ -16,20 +16,21 @@
     --c-other: #64748b;
   }
 
-  /* 皮肤 1：暗黑霓虹（默认，网易云黑胶杂志风） */
+  /* 皮肤 1：暗黑霓虹（默认） */
   [data-theme="cyber"] {
     --bg: #05070e;
-    --poster-bg: linear-gradient(155deg, #0f152b 0%, #090c18 48%, #150d24 100%);
-    --glow-1: rgba(139, 92, 246, 0.34);
-    --glow-2: rgba(6, 182, 212, 0.26);
-    --glow-3: rgba(236, 72, 153, 0.20);
-    --wm-year: rgba(255, 255, 255, 0.035);
+    --poster-bg: linear-gradient(155deg, #0f152b 0%, #090c18 48%, #160d26 100%);
+    --glow-1: rgba(139, 92, 246, 0.36);
+    --glow-2: rgba(6, 182, 212, 0.28);
+    --glow-3: rgba(236, 72, 153, 0.22);
+    --wm-year: rgba(255, 255, 255, 0.036);
     --card-bg: rgba(255, 255, 255, 0.045);
-    --card-hero-1: linear-gradient(135deg, rgba(59, 130, 246, 0.26) 0%, rgba(6, 182, 212, 0.14) 100%);
-    --card-hero-2: linear-gradient(135deg, rgba(236, 72, 153, 0.26) 0%, rgba(124, 58, 237, 0.16) 100%);
-    --card-accent: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(6, 182, 212, 0.08));
+    --card-hero-1: linear-gradient(135deg, rgba(59, 130, 246, 0.28) 0%, rgba(6, 182, 212, 0.14) 100%);
+    --card-hero-2: linear-gradient(135deg, rgba(236, 72, 153, 0.28) 0%, rgba(124, 58, 237, 0.16) 100%);
+    --card-accent: linear-gradient(135deg, rgba(124, 58, 237, 0.14), rgba(6, 182, 212, 0.09));
+    --badge-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(139, 92, 246, 0.14));
     --border: rgba(255, 255, 255, 0.10);
-    --border-hi: rgba(167, 139, 250, 0.35);
+    --border-hi: rgba(167, 139, 250, 0.42);
     --text: #f8fafc;
     --text-sub: #cbd5e1;
     --text-muted: #8494b2;
@@ -37,9 +38,9 @@
     --grad-1: linear-gradient(115deg, #ffffff 0%, #a5f3fc 52%, #38bdf8 100%);
     --grad-2: linear-gradient(115deg, #ffffff 0%, #fbcfe8 52%, #f472b6 100%);
     --pill: rgba(255, 255, 255, 0.09);
-    --pill-hi: rgba(139, 92, 246, 0.24);
+    --pill-hi: rgba(139, 92, 246, 0.26);
     --bar-bg: rgba(255, 255, 255, 0.09);
-    --ctrl-bg: rgba(10, 14, 28, 0.86);
+    --ctrl-bg: rgba(10, 14, 28, 0.88);
     --btn-bg: rgba(255, 255, 255, 0.08);
     --btn-active: linear-gradient(135deg, #7c3aed, #06b6d4);
     --btn-active-text: #ffffff;
@@ -50,23 +51,70 @@
     --hm-4: #22d3ee;
     --polite: #22d3ee;
     --impatient: #fb7185;
-    --line: rgba(139, 92, 246, 0.45);
+    --radar-fill: rgba(56, 189, 248, 0.28);
+    --radar-stroke: #38bdf8;
+    --day-c: #f59e0b;
+    --eve-c: #8b5cf6;
+    --late-c: #ec4899;
   }
 
-  /* 皮肤 2：美团/杂志亮白撞色风 */
+  /* 皮肤 2：网易红黑（经典年度报告高燃配色） */
+  [data-theme="netease"] {
+    --bg: #0c0406;
+    --poster-bg: linear-gradient(155deg, #21070c 0%, #110508 52%, #1d0912 100%);
+    --glow-1: rgba(239, 68, 68, 0.36);
+    --glow-2: rgba(249, 115, 22, 0.24);
+    --glow-3: rgba(244, 63, 94, 0.24);
+    --wm-year: rgba(255, 235, 235, 0.04);
+    --card-bg: rgba(255, 255, 255, 0.048);
+    --card-hero-1: linear-gradient(135deg, rgba(225, 29, 72, 0.34) 0%, rgba(249, 115, 22, 0.16) 100%);
+    --card-hero-2: linear-gradient(135deg, rgba(251, 146, 60, 0.26) 0%, rgba(190, 18, 60, 0.22) 100%);
+    --card-accent: linear-gradient(135deg, rgba(225, 29, 72, 0.15), rgba(251, 191, 36, 0.07));
+    --badge-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(225, 29, 72, 0.18));
+    --border: rgba(255, 200, 200, 0.12);
+    --border-hi: rgba(251, 113, 133, 0.45);
+    --text: #fff5f5;
+    --text-sub: #fecdd3;
+    --text-muted: #fda4af;
+    --grad-title: linear-gradient(115deg, #ffffff 0%, #fecdd3 45%, #fb7185 100%);
+    --grad-1: linear-gradient(115deg, #ffffff 0%, #fde68a 52%, #fb923c 100%);
+    --grad-2: linear-gradient(115deg, #ffffff 0%, #fda4af 52%, #f43f5e 100%);
+    --pill: rgba(255, 255, 255, 0.09);
+    --pill-hi: rgba(225, 29, 72, 0.34);
+    --bar-bg: rgba(255, 255, 255, 0.10);
+    --ctrl-bg: rgba(20, 6, 9, 0.90);
+    --btn-bg: rgba(255, 255, 255, 0.08);
+    --btn-active: linear-gradient(135deg, #e11d48, #f97316);
+    --btn-active-text: #ffffff;
+    --hm-0: rgba(255, 255, 255, 0.06);
+    --hm-1: #4c0519;
+    --hm-2: #9f1239;
+    --hm-3: #e11d48;
+    --hm-4: #fb7185;
+    --polite: #fbbf24;
+    --impatient: #fb7185;
+    --radar-fill: rgba(244, 63, 94, 0.30);
+    --radar-stroke: #fb7185;
+    --day-c: #fbbf24;
+    --eve-c: #f97316;
+    --late-c: #f43f5e;
+  }
+
+  /* 皮肤 3：杂志撞色白（美团/支付宝年度账单风） */
   [data-theme="light"] {
     --bg: #eef2f6;
-    --poster-bg: linear-gradient(160deg, #ffffff 0%, #f8fafc 60%, #fff7ed 100%);
-    --glow-1: rgba(249, 115, 22, 0.14);
+    --poster-bg: linear-gradient(160deg, #ffffff 0%, #f8fafc 58%, #fff7ed 100%);
+    --glow-1: rgba(249, 115, 22, 0.15);
     --glow-2: rgba(59, 130, 246, 0.14);
     --glow-3: rgba(236, 72, 153, 0.10);
-    --wm-year: rgba(15, 23, 42, 0.04);
-    --card-bg: rgba(255, 255, 255, 0.90);
+    --wm-year: rgba(15, 23, 42, 0.042);
+    --card-bg: rgba(255, 255, 255, 0.92);
     --card-hero-1: linear-gradient(135deg, #dbeafe 0%, #e0f2fe 100%);
     --card-hero-2: linear-gradient(135deg, #ffe4e6 0%, #fef3c7 100%);
-    --card-accent: linear-gradient(135deg, #ecfdf5 0%, #eff6ff 100%);
+    --card-accent: linear-gradient(135deg, #f0f9ff 0%, #fff7ed 100%);
+    --badge-bg: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
     --border: rgba(15, 23, 42, 0.08);
-    --border-hi: rgba(59, 130, 246, 0.28);
+    --border-hi: rgba(59, 130, 246, 0.30);
     --text: #0f172a;
     --text-sub: #334155;
     --text-muted: #64748b;
@@ -74,9 +122,9 @@
     --grad-1: linear-gradient(115deg, #1d4ed8 0%, #0284c7 100%);
     --grad-2: linear-gradient(115deg, #e11d48 0%, #ea580c 100%);
     --pill: rgba(15, 23, 42, 0.06);
-    --pill-hi: rgba(79, 70, 229, 0.10);
+    --pill-hi: rgba(79, 70, 229, 0.11);
     --bar-bg: rgba(15, 23, 42, 0.08);
-    --ctrl-bg: rgba(255, 255, 255, 0.92);
+    --ctrl-bg: rgba(255, 255, 255, 0.94);
     --btn-bg: rgba(15, 23, 42, 0.06);
     --btn-active: #0f172a;
     --btn-active-text: #ffffff;
@@ -87,10 +135,14 @@
     --hm-4: #1e3a8a;
     --polite: #059669;
     --impatient: #e11d48;
-    --line: rgba(59, 130, 246, 0.35);
+    --radar-fill: rgba(37, 99, 235, 0.22);
+    --radar-stroke: #2563eb;
+    --day-c: #f59e0b;
+    --eve-c: #4f46e5;
+    --late-c: #e11d48;
   }
 
-  /* 皮肤 3：复古终端 CRT */
+  /* 皮肤 4：复古终端 CRT */
   [data-theme="terminal"] {
     --font-sans: "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
     --bg: #020603;
@@ -103,6 +155,7 @@
     --card-hero-1: rgba(34, 197, 94, 0.13);
     --card-hero-2: rgba(16, 185, 129, 0.11);
     --card-accent: rgba(34, 197, 94, 0.08);
+    --badge-bg: rgba(34, 197, 94, 0.10);
     --border: rgba(34, 197, 94, 0.32);
     --border-hi: rgba(74, 222, 128, 0.65);
     --text: #dcfce7;
@@ -125,7 +178,11 @@
     --hm-4: #4ade80;
     --polite: #4ade80;
     --impatient: #facc15;
-    --line: rgba(74, 222, 128, 0.45);
+    --radar-fill: rgba(74, 222, 128, 0.24);
+    --radar-stroke: #4ade80;
+    --day-c: #a3e635;
+    --eve-c: #22c55e;
+    --late-c: #facc15;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -141,7 +198,7 @@
 
   .wrap { max-width: 980px; margin: 0 auto; }
 
-  /* 顶部控制条 */
+  /* 控制条 */
   .toolbar {
     position: sticky;
     top: 10px;
@@ -170,7 +227,7 @@
     background: var(--btn-bg);
     border: 1px solid transparent;
     border-radius: 10px;
-    padding: 7px 12px;
+    padding: 7px 11px;
     cursor: pointer;
     transition: transform 140ms ease, opacity 140ms ease;
     white-space: nowrap;
@@ -178,7 +235,7 @@
   button:hover { opacity: 0.92; transform: translateY(-1px); }
   button.active, button.primary { background: var(--btn-active); color: var(--btn-active-text); }
 
-  /* ===== 主海报容器（富视觉质感） ===== */
+  /* ===== 主海报容器 ===== */
   .poster {
     position: relative;
     overflow: hidden;
@@ -186,34 +243,25 @@
     border: 1px solid var(--border);
     border-radius: 28px;
     padding: 32px;
-    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.34);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.36);
   }
 
-  /* 装饰光斑 + 巨型年份背景水印 */
   .poster::before, .poster::after {
     content: "";
     position: absolute;
     border-radius: 50%;
-    filter: blur(80px);
+    filter: blur(88px);
     pointer-events: none;
     z-index: 0;
   }
-  .poster::before {
-    width: 460px; height: 460px;
-    top: -160px; left: -100px;
-    background: var(--glow-1);
-  }
-  .poster::after {
-    width: 420px; height: 420px;
-    top: 80px; right: -140px;
-    background: var(--glow-2);
-  }
+  .poster::before { width: 480px; height: 480px; top: -180px; left: -110px; background: var(--glow-1); }
+  .poster::after { width: 440px; height: 440px; top: 100px; right: -150px; background: var(--glow-2); }
 
   .bg-year-wm {
     position: absolute;
     top: -18px;
-    right: 22px;
-    font-size: clamp(110px, 18vw, 200px);
+    right: 20px;
+    font-size: clamp(115px, 18vw, 210px);
     font-weight: 900;
     letter-spacing: -0.06em;
     color: var(--wm-year);
@@ -225,32 +273,50 @@
 
   .poster > *:not(.bg-year-wm) { position: relative; z-index: 1; }
 
-  /* 封面主视觉区：左人格 + 右24h环形生物钟勋章 */
+  /* ① 封面主视觉 */
   .cover {
     display: grid;
-    grid-template-columns: 1fr 168px;
+    grid-template-columns: 1fr 174px;
     gap: 20px;
     align-items: center;
     margin-bottom: 24px;
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
   }
 
   .year-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 800;
-    letter-spacing: 0.08em;
     padding: 5px 13px;
     border-radius: 999px;
     background: var(--pill-hi);
     border: 1px solid var(--border-hi);
     color: var(--text);
-    margin-bottom: 12px;
+  }
+
+  .tier-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 900;
+    padding: 5px 13px;
+    border-radius: 999px;
+    background: var(--btn-active);
+    color: var(--btn-active-text);
   }
 
   .persona-title {
-    font-size: clamp(36px, 5.6vw, 56px);
+    font-size: clamp(38px, 5.8vw, 58px);
     font-weight: 900;
     letter-spacing: -0.03em;
     line-height: 1.08;
@@ -262,24 +328,19 @@
 
   .roast-line {
     margin-top: 12px;
-    font-size: 15px;
-    font-weight: 500;
+    font-size: 16px;
+    font-weight: 600;
     color: var(--text-sub);
     max-width: 660px;
-    line-height: 1.65;
+    line-height: 1.62;
   }
 
-  .trait-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 14px;
-  }
+  .trait-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
   .trait-chip {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
-    padding: 5px 12px;
+    padding: 6px 13px;
     border-radius: 999px;
     background: var(--pill);
     border: 1px solid var(--border);
@@ -287,20 +348,28 @@
   }
 
   .clock-badge {
-    width: 168px;
-    height: 168px;
+    width: 174px;
+    height: 174px;
     border-radius: 50%;
     background: var(--card-bg);
     border: 1px solid var(--border-hi);
     display: flex;
     align-items: center;
     justify-content: center;
-    position: relative;
+  }
+  .clock-svg { width: 162px; height: 162px; }
+
+  /* 通用：网易云式大号叙事引导语 */
+  .card-lead {
+    font-size: clamp(19px, 2.3vw, 23px);
+    font-weight: 900;
+    color: var(--text);
+    opacity: 0.94;
+    letter-spacing: -0.015em;
+    margin-bottom: 10px;
   }
 
-  .clock-svg { width: 156px; height: 156px; }
-
-  /* 双巨无霸 Hero 卡（零后台字段小标题，大字自解释） */
+  /* ② 双巨无霸 Hero 卡 */
   .hero-grid {
     display: grid;
     grid-template-columns: 1.12fr 1fr;
@@ -318,25 +387,10 @@
   .hero-card.c1 { background: var(--card-hero-1); }
   .hero-card.c2 { background: var(--card-hero-2); }
 
-  /* 网易云式大号叙事引导语（不再是灰色小字，本身就是视觉重点） */
-  .card-lead {
-    font-size: clamp(18px, 2.2vw, 22px);
-    font-weight: 800;
-    color: var(--text);
-    opacity: 0.92;
-    letter-spacing: -0.01em;
-    margin-bottom: 10px;
-  }
-
-  .mega-line {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
+  .mega-line { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 
   .mega-num {
-    font-size: clamp(48px, 7vw, 68px);
+    font-size: clamp(50px, 7.2vw, 72px);
     font-weight: 900;
     letter-spacing: -0.04em;
     line-height: 1.02;
@@ -345,36 +399,41 @@
   .mega-num.g1 { background: var(--grad-1); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .mega-num.g2 { background: var(--grad-2); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-  .mega-unit {
-    font-size: 22px;
-    font-weight: 900;
-    color: var(--text-sub);
-  }
+  .mega-unit { font-size: 24px; font-weight: 900; color: var(--text-sub); }
 
-  .pill-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 16px;
-  }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
   .pill {
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 800;
     padding: 6px 12px;
     border-radius: 999px;
     background: var(--pill);
     color: var(--text);
   }
 
-  .mini-wave {
-    width: 100%;
-    height: 36px;
+  .mini-wave { width: 100%; height: 34px; margin-top: 12px; display: block; }
+
+  /* 昼夜三段胶囊条 */
+  .daypart-bar {
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    gap: 3px;
     margin-top: 12px;
-    display: block;
+    background: var(--bar-bg);
+  }
+  .daypart-legend {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-sub);
+    margin-top: 7px;
   }
 
-  /* 中段：真爱模型 + 赛博态度对决 */
+  /* ③ 模型站队 + 态度对决 */
   .mid-grid {
     display: grid;
     grid-template-columns: 1.2fr 1fr;
@@ -390,7 +449,7 @@
   }
 
   .big-val {
-    font-size: clamp(28px, 3.8vw, 38px);
+    font-size: clamp(32px, 4.2vw, 44px);
     font-weight: 900;
     letter-spacing: -0.025em;
     line-height: 1.12;
@@ -398,10 +457,10 @@
   }
 
   .big-sub {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
-    color: var(--text-muted);
-    margin-top: 6px;
+    color: var(--text-sub);
+    margin-top: 8px;
   }
 
   .stack-bar {
@@ -415,34 +474,78 @@
   }
   .stack-seg { height: 100%; border-radius: 999px; }
 
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 14px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text-sub);
-  }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 14px; font-size: 14px; font-weight: 800; color: var(--text-sub); }
   .legend-item { display: inline-flex; align-items: center; gap: 6px; }
   .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 
-  .vs-bar {
-    height: 16px;
-    border-radius: 999px;
-    background: var(--bar-bg);
-    overflow: hidden;
-    display: flex;
-    margin: 16px 0 12px;
+  .vs-bar { height: 16px; border-radius: 999px; background: var(--bar-bg); overflow: hidden; display: flex; margin: 16px 0 12px; }
+  .vs-row { display: flex; justify-content: space-between; font-size: 15px; font-weight: 900; }
+
+  /* ④ 视觉高潮区：五维雷达 + 最卷星期几 & 十万个为什么 */
+  .radar-zone {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
   }
 
-  .vs-row {
+  .radar-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 22px 24px;
     display: flex;
+    flex-direction: column;
     justify-content: space-between;
-    font-size: 14px;
-    font-weight: 800;
   }
 
-  /* 趣味反差 2×2 大贴纸（大字 + 醒目灵魂短句，手机小屏一眼看清） */
+  .radar-svg {
+    width: 100%;
+    max-width: 310px;
+    height: 245px;
+    margin: 2px auto 0;
+    display: block;
+  }
+
+  .right-stack {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .wd-bars {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    align-items: end;
+    gap: 8px;
+    height: 62px;
+    margin-top: 12px;
+  }
+
+  .wd-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+
+  .wd-fill {
+    width: 100%;
+    border-radius: 6px;
+    background: var(--text-muted);
+    opacity: 0.35;
+    min-height: 6px;
+  }
+  .wd-fill.peak {
+    background: var(--btn-active);
+    opacity: 1;
+  }
+  .wd-lbl { font-size: 11px; font-weight: 800; color: var(--text-muted); }
+  .wd-lbl.peak { color: var(--text); }
+
+  /* ⑤ 2×2 爆梗大卡 */
   .sticker-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -461,7 +564,7 @@
   }
 
   .sticker-num {
-    font-size: clamp(36px, 4.6vw, 48px);
+    font-size: clamp(38px, 4.8vw, 50px);
     font-weight: 900;
     letter-spacing: -0.03em;
     line-height: 1.08;
@@ -479,15 +582,7 @@
     color: var(--text-sub);
   }
 
-  /* 网易云回忆风格：年度高光节点 */
-  .nodes-wrap {
-    background: var(--card-bg);
-    border: 1px solid var(--border);
-    border-radius: 22px;
-    padding: 20px 22px;
-    margin-bottom: 16px;
-  }
-
+  /* ⑥ 年度成就勋章墙 */
   .section-bar {
     display: flex;
     justify-content: space-between;
@@ -496,9 +591,49 @@
   }
 
   .section-title {
-    font-size: 16px;
+    font-size: 20px;
     font-weight: 900;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
+  }
+
+  .badge-wall {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .ach-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: var(--badge-bg);
+    border: 1px solid var(--border-hi);
+  }
+
+  .ach-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--pill);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+
+  .ach-name { font-size: 16px; font-weight: 900; color: var(--text); line-height: 1.2; }
+  .ach-proof { font-size: 13px; font-weight: 700; color: var(--text-sub); margin-top: 4px; }
+
+  /* ⑦ 网易云回忆：2026 特别瞬间 */
+  .nodes-wrap {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 22px 24px;
+    margin-bottom: 16px;
   }
 
   .timeline {
@@ -520,22 +655,17 @@
     position: absolute;
     right: 10px;
     bottom: -6px;
-    font-size: 36px;
+    font-size: 38px;
     font-weight: 900;
     letter-spacing: -0.04em;
     color: var(--wm-year);
     pointer-events: none;
   }
 
-  .node-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 10px;
-  }
+  .node-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 
   .node-tag {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 800;
     padding: 4px 10px;
     border-radius: 999px;
@@ -543,29 +673,11 @@
     color: var(--btn-active-text);
   }
 
-  .node-date {
-    font-size: 12px;
-    font-weight: 800;
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-  }
+  .node-date { font-size: 13px; font-weight: 800; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .node-head { font-size: 19px; font-weight: 900; line-height: 1.28; position: relative; }
+  .node-detail { font-size: 14px; font-weight: 700; color: var(--text-sub); margin-top: 7px; position: relative; }
 
-  .node-head {
-    font-size: 19px;
-    font-weight: 900;
-    line-height: 1.28;
-    position: relative;
-  }
-
-  .node-detail {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--text-sub);
-    margin-top: 7px;
-    position: relative;
-  }
-
-  /* 底部热力图 + 月度走势融合卡 */
+  /* ⑧ 底部热力图 + 月度走势 */
   .bottom-grid {
     display: grid;
     grid-template-columns: 1.55fr 1fr;
@@ -573,20 +685,8 @@
   }
 
   .hm-scroll { overflow-x: auto; padding-bottom: 4px; }
-
-  .hm-grid {
-    display: grid;
-    grid-auto-flow: column;
-    grid-template-rows: repeat(7, 11px);
-    gap: 3px;
-    width: max-content;
-  }
-
-  .hm-cell {
-    width: 11px; height: 11px;
-    border-radius: 3px;
-    background: var(--hm-0);
-  }
+  .hm-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 11px); gap: 3px; width: max-content; }
+  .hm-cell { width: 11px; height: 11px; border-radius: 3px; background: var(--hm-0); }
   .hm-cell[data-l="1"] { background: var(--hm-1); }
   .hm-cell[data-l="2"] { background: var(--hm-2); }
   .hm-cell[data-l="3"] { background: var(--hm-3); }
@@ -595,7 +695,7 @@
   .month-svg { width: 100%; height: 108px; display: block; }
 
   .watermark {
-    margin-top: 20px;
+    margin-top: 22px;
     padding-top: 14px;
     border-top: 1px solid var(--border);
     display: flex;
@@ -627,8 +727,9 @@
     .poster { padding: 20px; }
     .cover { grid-template-columns: 1fr; }
     .clock-badge { display: none; }
-    .hero-grid, .mid-grid, .bottom-grid { grid-template-columns: 1fr; }
-    .sticker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hero-grid, .mid-grid, .radar-zone, .bottom-grid { grid-template-columns: 1fr; }
+    .sticker-grid { grid-template-columns: 1fr; }
+    .badge-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
 </head>
@@ -637,6 +738,7 @@
   <div class="toolbar">
     <div class="btn-group">
       <button type="button" data-theme-btn="cyber" class="active">暗黑霓虹</button>
+      <button type="button" data-theme-btn="netease">网易红黑</button>
       <button type="button" data-theme-btn="light">杂志撞色白</button>
       <button type="button" data-theme-btn="terminal">复古终端</button>
       <button type="button" id="safeToggleBtn" class="active">隐私保护：开</button>
@@ -654,13 +756,16 @@
 
     <section class="cover">
       <div>
-        <div class="year-chip" id="yearTag">✦ 2026 年度 AI 账单</div>
+        <div class="chip-row">
+          <span class="year-chip" id="yearTag">✦ 2026 年度 AI 账单</span>
+          <span class="tier-chip" id="tierChip">🌌 Lv.6 算力吞金兽</span>
+        </div>
         <h1 class="persona-title" id="personaTitle"></h1>
         <p class="roast-line" id="roastLine"></p>
         <div class="trait-row" id="traitRow"></div>
       </div>
       <div class="clock-badge" title="24 小时活跃生物钟">
-        <svg class="clock-svg" id="clockSvg" viewBox="0 0 160 160"></svg>
+        <svg class="clock-svg" id="clockSvg" viewBox="0 0 164 164"></svg>
       </div>
     </section>
 
@@ -678,8 +783,9 @@
         <div class="mega-line">
           <span class="mega-num g2" id="heroLatestTime">--:--</span>
         </div>
-        <svg class="mini-wave" id="miniWaveSvg" viewBox="0 0 360 36"></svg>
-        <div class="pill-row" style="margin-top:10px" id="nightPills"></div>
+        <svg class="mini-wave" id="miniWaveSvg" viewBox="0 0 360 34"></svg>
+        <div class="daypart-bar" id="daypartBar"></div>
+        <div class="daypart-legend" id="daypartLegend"></div>
       </div>
     </section>
 
@@ -695,6 +801,26 @@
         <div class="big-val" id="toneTitle">-</div>
         <div class="vs-bar" id="toneBar"></div>
         <div class="vs-row" id="toneRow"></div>
+      </div>
+    </section>
+
+    <section class="radar-zone">
+      <div class="radar-card">
+        <div class="card-lead" style="margin-bottom:4px">你的 AI 五边形战力</div>
+        <svg class="radar-svg" id="radarSvg" viewBox="0 0 320 250"></svg>
+      </div>
+      <div class="right-stack">
+        <div class="card">
+          <div class="card-lead">一周里最卷的是</div>
+          <div class="big-val" id="busiestWdVal">星期一</div>
+          <div class="wd-bars" id="wdBars"></div>
+          <div class="big-sub" id="wdSub"></div>
+        </div>
+        <div class="card">
+          <div class="card-lead">这一年一共抛出</div>
+          <div class="big-val" id="questionVal">0 个问题</div>
+          <div class="big-sub" id="questionSub"></div>
+        </div>
       </div>
     </section>
 
@@ -719,6 +845,14 @@
         <div class="sticker-num" id="st4Num">0 天</div>
         <div class="sticker-desc" id="st4Desc"></div>
       </div>
+    </section>
+
+    <section class="nodes-wrap" id="achSection">
+      <div class="section-bar">
+        <span class="section-title" id="achTitle">2026 已解锁成就</span>
+        <span class="big-sub" style="margin:0" id="achCount"></span>
+      </div>
+      <div class="badge-wall" id="achWall"></div>
     </section>
 
     <section class="nodes-wrap" id="timelineSection">
@@ -769,6 +903,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
     "Qwen": "#a855f7",
     "Other": "#64748b"
   };
+  const WD_SHORT = ["一", "二", "三", "四", "五", "六", "日"];
 
   let currentTheme = "cyber";
   let safeMode = true;
@@ -802,19 +937,9 @@ const REPORT = /*__WRAPPED_DATA__*/;
     return num.toLocaleString("zh-CN");
   }
 
-  function fmtNum(n) {
-    return Number(n || 0).toLocaleString("zh-CN");
-  }
-
-  function fmtDateShort(iso) {
-    if (!iso || iso.length < 10) return "";
-    return iso.slice(5, 7) + "月" + iso.slice(8, 10) + "日";
-  }
-
-  function fmtDateDot(iso) {
-    if (!iso || iso.length < 10) return "";
-    return iso.slice(5, 7) + "." + iso.slice(8, 10);
-  }
+  function fmtNum(n) { return Number(n || 0).toLocaleString("zh-CN"); }
+  function fmtDateShort(iso) { return (!iso || iso.length < 10) ? "" : (iso.slice(5, 7) + "月" + iso.slice(8, 10) + "日"); }
+  function fmtDateDot(iso) { return (!iso || iso.length < 10) ? "" : (iso.slice(5, 7) + "." + iso.slice(8, 10)); }
 
   function showToast(msg) {
     const el = document.getElementById("toast");
@@ -822,6 +947,17 @@ const REPORT = /*__WRAPPED_DATA__*/;
     el.classList.add("show");
     clearTimeout(el._t);
     el._t = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function getRadar() {
+    if (Array.isArray(fun.radar) && fun.radar.length === 5) return fun.radar;
+    return [
+      { label: "熬夜指数", score: Math.min(100, Math.round(Number(late.late_pct || 0) * 2.2 + 15)) },
+      { label: "礼貌指数", score: Math.min(100, Math.round(Number(tone.polite_ratio || 0.5) * 100)) },
+      { label: "指挥欲", score: 75 },
+      { label: "死磕度", score: 80 },
+      { label: "专一度", score: Math.min(100, Math.round(Number((models[0] || {}).pct || 50))) }
+    ];
   }
 
   function getDisplayData() {
@@ -834,44 +970,75 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const topImp = (tone.top_impatient_words || [])[0] || { word: "不对", count: tone.impatient_count || 0 };
     const topPhrase = (tone.catchphrases || [])[0] || { phrase: "继续", count: 0 };
     const politePct = Math.round(Number(tone.polite_ratio || 0) * 1000) / 10;
+    const tier = fun.tier || { level: "Lv.3", title: "效率觉醒者", icon: "🚀" };
+    const coffee = Number(fun.coffee_cups || 0);
     const shareCopy = comm.share_copy ||
       `${year} 我的 AI 年度账单：消耗 ${fmtTokensZh(ov.estimated_tokens)} Token（≈${ov.books_equivalent || 0} 套《三体》），最晚熬到 ${latest.time || "--:--"}！年度人格【${title}】#AIWrapped${year}`;
-    return { title, roast, latest, longest, topModel, topPolite, topImp, topPhrase, politePct, shareCopy };
+    return { title, roast, latest, longest, topModel, topPolite, topImp, topPhrase, politePct, tier, coffee, shareCopy };
   }
 
   function renderClockBadge() {
     const hMax = Math.max(1, ...hourly);
     const peakH = late.peak_hour != null ? late.peak_hour : hourly.indexOf(hMax);
-    const cx = 80, cy = 80, rIn = 42, rMax = 68;
-    let bars = `<circle cx="${cx}" cy="${cy}" r="${rIn}" fill="none" stroke="var(--border)" stroke-width="1"/>`;
+    const cx = 82, cy = 82, rIn = 43, rMax = 71;
+    let svg = `<circle cx="${cx}" cy="${cy}" r="${rIn}" fill="none" stroke="var(--border)" stroke-width="1.2"/>`;
+    svg += `<circle cx="${cx}" cy="${cy}" r="${rMax}" fill="none" stroke="var(--border)" stroke-width="0.8" stroke-dasharray="3 4"/>`;
     for (let i = 0; i < 24; i++) {
-      const angle = ((i / 24) * Math.PI * 2) - Math.PI / 2;
+      const a = ((i / 24) * Math.PI * 2) - Math.PI / 2;
       const len = 5 + (hourly[i] / hMax) * (rMax - rIn);
-      const x1 = cx + Math.cos(angle) * (rIn + 2);
-      const y1 = cy + Math.sin(angle) * (rIn + 2);
-      const x2 = cx + Math.cos(angle) * (rIn + 2 + len);
-      const y2 = cy + Math.sin(angle) * (rIn + 2 + len);
-      const col = i === peakH ? "var(--impatient)" : (i < 5 ? "var(--polite)" : "var(--text-muted)");
-      const op = i === peakH ? 1 : (i < 5 ? 0.9 : 0.45);
-      bars += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${i === peakH ? 4 : 2.6}" stroke-linecap="round" opacity="${op}"><title>${i}:00 · ${hourly[i]} 次</title></line>`;
+      const x1 = cx + Math.cos(a) * (rIn + 2), y1 = cy + Math.sin(a) * (rIn + 2);
+      const x2 = cx + Math.cos(a) * (rIn + 2 + len), y2 = cy + Math.sin(a) * (rIn + 2 + len);
+      const col = i === peakH ? "var(--impatient)" : (i < 6 ? "var(--polite)" : "var(--text-muted)");
+      const op = i === peakH ? 1 : (i < 6 ? 0.92 : 0.42);
+      svg += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${i === peakH ? 4.4 : 2.8}" stroke-linecap="round" opacity="${op}"><title>${i}:00 · ${hourly[i]} 次</title></line>`;
     }
-    bars += `<text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="22" font-weight="900" fill="var(--text)">${String(peakH).padStart(2, "0")}:00</text>`;
-    bars += `<text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text-muted)">最高产时刻</text>`;
-    document.getElementById("clockSvg").innerHTML = bars;
+    svg += `<text x="${cx}" y="${cy - 1}" text-anchor="middle" font-size="22" font-weight="900" fill="var(--text)">${String(peakH).padStart(2, "0")}:00</text>`;
+    svg += `<text x="${cx}" y="${cy + 17}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--text-muted)">最高产时刻</text>`;
+    document.getElementById("clockSvg").innerHTML = svg;
+  }
+
+  function renderRadarSvg() {
+    const items = getRadar();
+    const cx = 160, cy = 128, R = 82;
+    let svg = "";
+    [0.33, 0.66, 1.0].forEach(scale => {
+      const pts = items.map((_, i) => {
+        const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+        return `${(cx + Math.cos(a) * R * scale).toFixed(1)},${(cy + Math.sin(a) * R * scale).toFixed(1)}`;
+      }).join(" ");
+      svg += `<polygon points="${pts}" fill="none" stroke="var(--border)" stroke-width="${scale === 1 ? 1.4 : 1}" />`;
+    });
+    items.forEach((_, i) => {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      svg += `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(a) * R).toFixed(1)}" y2="${(cy + Math.sin(a) * R).toFixed(1)}" stroke="var(--border)" stroke-width="1"/>`;
+    });
+    const dataPts = items.map((it, i) => {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      const r = (Math.max(10, Math.min(100, Number(it.score || 0))) / 100) * R;
+      return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+    });
+    svg += `<polygon points="${dataPts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")}" fill="var(--radar-fill)" stroke="var(--radar-stroke)" stroke-width="2.8" stroke-linejoin="round"/>`;
+    dataPts.forEach((p, i) => {
+      svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.5" fill="var(--radar-stroke)"/>`;
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      const lx = cx + Math.cos(a) * (R + 28);
+      const ly = cy + Math.sin(a) * (R + 24);
+      const anchor = Math.abs(Math.cos(a)) < 0.25 ? "middle" : (Math.cos(a) > 0 ? "start" : "end");
+      svg += `<text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" text-anchor="${anchor}" font-size="13" font-weight="800" fill="var(--text)">${esc(items[i].label)}</text>`;
+      svg += `<text x="${lx.toFixed(1)}" y="${(ly + 14).toFixed(1)}" text-anchor="${anchor}" font-size="12" font-weight="900" fill="var(--radar-stroke)">${items[i].score}</text>`;
+    });
+    document.getElementById("radarSvg").innerHTML = svg;
   }
 
   function renderMiniWave() {
     const hMax = Math.max(1, ...hourly);
     const peakH = late.peak_hour != null ? late.peak_hour : hourly.indexOf(hMax);
-    const bars = hourly.map((v, i) => {
-      const h = Math.max(3, Math.round((v / hMax) * 32));
-      const x = i * 15;
-      const y = 35 - h;
-      const col = i < 5 ? "var(--impatient)" : (i === peakH ? "var(--polite)" : "var(--text-muted)");
-      const op = (i < 5 || i === peakH) ? 0.95 : 0.35;
-      return `<rect x="${x}" y="${y}" width="10" height="${h}" rx="3" fill="${col}" opacity="${op}"><title>${i}:00 · ${v} 次</title></rect>`;
+    document.getElementById("miniWaveSvg").innerHTML = hourly.map((v, i) => {
+      const h = Math.max(3, Math.round((v / hMax) * 30));
+      const col = i < 6 ? "var(--late-c)" : (i === peakH ? "var(--polite)" : "var(--text-muted)");
+      const op = (i < 6 || i === peakH) ? 0.96 : 0.34;
+      return `<rect x="${i * 15}" y="${33 - h}" width="10" height="${h}" rx="3" fill="${col}" opacity="${op}"><title>${i}:00 · ${v} 次</title></rect>`;
     }).join("");
-    document.getElementById("miniWaveSvg").innerHTML = bars;
   }
 
   function renderMonthly() {
@@ -879,16 +1046,14 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const mMax = Math.max(1, ...mVals);
     const bestM = monthly.reduce((a, b) => (Number(b.turns || 0) > Number(a.turns || 0) ? b : a), { month: "", turns: 0 });
     document.getElementById("monthlyPeakLabel").textContent = bestM.month ? `${bestM.month.slice(5)}月最猛 · ${fmtNum(bestM.turns)} 轮` : "";
-    const bars = monthly.map((m, i) => {
+    document.getElementById("monthlySvg").innerHTML = monthly.map((m, i) => {
       const v = Number(m.turns || 0);
       const h = Math.max(4, Math.round((v / mMax) * 78));
-      const x = 6 + i * 26;
-      const y = 86 - h;
+      const x = 6 + i * 26, y = 86 - h;
       const isPeak = m.month === bestM.month && v > 0;
       return `<rect x="${x}" y="${y}" width="16" height="${h}" rx="4" fill="${isPeak ? "var(--polite)" : "var(--text-muted)"}" opacity="${isPeak ? 1 : 0.42}"><title>${esc(m.month)}：${v} 轮</title></rect>` +
-        `<text x="${x + 8}" y="102" font-size="9" font-weight="700" fill="var(--text-muted)" text-anchor="middle">${i + 1}月</text>`;
+        `<text x="${x + 8}" y="102" font-size="9" font-weight="800" fill="var(--text-muted)" text-anchor="middle">${i + 1}月</text>`;
     }).join("");
-    document.getElementById("monthlySvg").innerHTML = bars;
   }
 
   function renderPage() {
@@ -896,6 +1061,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
     document.title = `AI Wrapped ${year} · ${d.title}`;
     document.getElementById("bgYearWm").textContent = String(year);
     document.getElementById("yearTag").textContent = `✦ ${year} 年度 AI 账单`;
+    document.getElementById("tierChip").textContent = `${d.tier.icon} ${d.tier.level} ${d.tier.title}`;
     document.getElementById("personaTitle").textContent = d.title;
     document.getElementById("roastLine").textContent = d.roast;
     document.getElementById("wmLeft").textContent = `Generated locally with AI Wrapped ${year}`;
@@ -908,23 +1074,30 @@ const REPORT = /*__WRAPPED_DATA__*/;
     ];
     document.getElementById("traitRow").innerHTML = traits.map(t => `<span class="trait-chip">${esc(t)}</span>`).join("");
 
-    // 双巨卡
+    // Token 巨卡（带瑞幸杯数现实物价换算）
     document.getElementById("heroTokens").textContent = fmtTokensZh(ov.estimated_tokens);
-    document.getElementById("tokenPills").innerHTML = [
+    const tPills = [
       `<span class="pill">≈ ${Number(ov.books_equivalent || 0).toFixed(1)} 套《三体》</span>`,
+      d.coffee > 0 ? `<span class="pill">☕ ≈ ${fmtNum(d.coffee)} 杯瑞幸</span>` : "",
       `<span class="pill">约 $${Math.round(Number(ov.estimated_cost_usd || 0)).toLocaleString("zh-CN")}</span>`,
       `<span class="pill">${fmtNum(ov.total_turns)} 轮对话</span>`,
       `<span class="pill">${fmtNum(ov.tool_calls)} 次工具调用</span>`
-    ].join("");
+    ].filter(Boolean);
+    document.getElementById("tokenPills").innerHTML = tPills.join("");
 
+    // 最晚时刻 + 昼夜三段胶囊
     document.getElementById("heroLatestTime").textContent = d.latest.time || "--:--";
-    const nightPills = [];
-    if (d.latest.date) nightPills.push(`<span class="pill">${esc(fmtDateShort(d.latest.date))}</span>`);
-    if (d.latest.source) nightPills.push(`<span class="pill">${esc(d.latest.source)}</span>`);
-    nightPills.push(`<span class="pill">深夜占比 ${Number(late.late_pct || 0).toFixed(1)}%</span>`);
-    document.getElementById("nightPills").innerHTML = nightPills.join("");
+    const dp = fun.daypart_pct || { day: 34, evening: 33, late: 33 };
+    document.getElementById("daypartBar").innerHTML =
+      `<div style="width:${dp.day}%;background:var(--day-c);border-radius:999px"></div>` +
+      `<div style="width:${dp.evening}%;background:var(--eve-c);border-radius:999px"></div>` +
+      `<div style="width:${dp.late}%;background:var(--late-c);border-radius:999px"></div>`;
+    document.getElementById("daypartLegend").innerHTML =
+      `<span>☀️ 白天 ${dp.day}%</span>` +
+      `<span>🌆 晚间 ${dp.evening}%</span>` +
+      `<span>🌙 修仙 ${dp.late}%</span>`;
 
-    // 真爱模型
+    // 最常用模型
     document.getElementById("topModelVal").textContent = `${d.topModel.family} · ${Number(d.topModel.pct || 0).toFixed(1)}%`;
     document.getElementById("modelBar").innerHTML = models.map(m =>
       `<div class="stack-seg" style="width:${Math.max(Number(m.pct || 0), 2)}%;background:${MODEL_COLORS[m.family] || MODEL_COLORS.Other}"></div>`
@@ -933,7 +1106,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       `<span class="legend-item"><span class="dot" style="background:${MODEL_COLORS[m.family] || MODEL_COLORS.Other}"></span>${esc(m.family)} ${Number(m.pct || 0).toFixed(1)}%</span>`
     ).join("");
 
-    // 赛博态度对决
+    // 赛博态度
     document.getElementById("toneTitle").textContent = `${tone.style_label || "冷静指挥官"} · ${d.politePct}%`;
     document.getElementById("toneBar").innerHTML =
       `<div style="width:${d.politePct}%;background:var(--polite)"></div>` +
@@ -942,7 +1115,25 @@ const REPORT = /*__WRAPPED_DATA__*/;
       `<span style="color:var(--polite)">「${esc(d.topPolite.word)}」${fmtNum(d.topPolite.count)} 次</span>` +
       `<span style="color:var(--impatient)">「${esc(d.topImp.word)}」${fmtNum(d.topImp.count)} 次</span>`;
 
-    // 4 联趣味大卡（大号引导语 + 超大答案）
+    // 一周最卷日
+    const wdArr = Array.isArray(fun.weekday_turns) && fun.weekday_turns.length === 7 ? fun.weekday_turns : [0,0,0,0,0,0,0];
+    const wdMax = Math.max(1, ...wdArr);
+    const peakIdx = wdArr.indexOf(Math.max(...wdArr));
+    document.getElementById("busiestWdVal").textContent = fun.busiest_weekday || "星期一";
+    document.getElementById("wdBars").innerHTML = wdArr.map((v, i) => {
+      const h = Math.max(8, Math.round((v / wdMax) * 44));
+      const isP = i === peakIdx && v > 0;
+      return `<div class="wd-col"><div class="wd-fill${isP ? " peak" : ""}" style="height:${h}px" title="星期${WD_SHORT[i]}：${v} 轮"></div><span class="wd-lbl${isP ? " peak" : ""}">周${WD_SHORT[i]}</span></div>`;
+    }).join("");
+    document.getElementById("wdSub").textContent = `最松弛 ${fun.chillest_weekday || "星期日"} · 周末占比 ${Number(fun.weekend_pct || 0).toFixed(1)}%`;
+
+    // 提问狂魔
+    const qCnt = Number(fun.question_count || 0);
+    const eCnt = Number(fun.exclamation_count || 0);
+    document.getElementById("questionVal").textContent = `${fmtNum(qCnt)} 个问题`;
+    document.getElementById("questionSub").textContent = `${fun.prompt_style || "精准指令官"}（均 ${fmtNum(fun.avg_user_chars || 0)} 字）· ${fmtNum(eCnt)} 次感叹号情绪瞬间`;
+
+    // 2x2 爆梗大卡
     const ratio = Number(fun.ai_reply_ratio || 0);
     document.getElementById("st1Num").textContent = `1 : ${ratio.toFixed(1)}`;
     document.getElementById("st1Desc").textContent = `你敲 1 字，AI 回 ${ratio.toFixed(1)} 字`;
@@ -956,6 +1147,20 @@ const REPORT = /*__WRAPPED_DATA__*/;
     document.getElementById("st4Num").textContent = `${Number(fun.saved_workdays || 0).toFixed(1)} 天`;
     document.getElementById("st4Desc").textContent = `约替你敲键盘 ${fmtNum(Math.round(Number(fun.saved_hours || 0)))} 小时`;
 
+    // 成就勋章墙
+    const achs = Array.isArray(fun.achievements) ? fun.achievements : [];
+    const achSec = document.getElementById("achSection");
+    if (achs.length > 0) {
+      achSec.style.display = "";
+      document.getElementById("achTitle").textContent = `${year} 已解锁成就`;
+      document.getElementById("achCount").textContent = `共点亮 ${achs.length} 枚专属勋章`;
+      document.getElementById("achWall").innerHTML = achs.map(a =>
+        `<div class="ach-card"><div class="ach-icon">${esc(a.icon)}</div><div><div class="ach-name">${esc(a.title)}</div><div class="ach-proof">${esc(a.proof)}</div></div></div>`
+      ).join("");
+    } else {
+      achSec.style.display = "none";
+    }
+
     // 特别瞬间节点
     const tlSection = document.getElementById("timelineSection");
     if (milestones.length > 0) {
@@ -964,18 +1169,13 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const bd = fun.busiest_day || {};
       document.getElementById("busiestSub").textContent = bd.date ? `最狂日 ${fmtDateShort(bd.date)} · ${fmtNum(bd.turns)} 轮` : "";
       document.getElementById("timelineGrid").innerHTML = milestones.map(ms =>
-        `<div class="node">` +
-          `<div class="node-bg-date">${esc(fmtDateDot(ms.date))}</div>` +
-          `<div class="node-top"><span class="node-tag">${esc(ms.tag)}</span><span class="node-date">${esc(fmtDateShort(ms.date))}</span></div>` +
-          `<div class="node-head">${esc(ms.headline)}</div>` +
-          `<div class="node-detail">${esc(ms.detail)}</div>` +
-        `</div>`
+        `<div class="node"><div class="node-bg-date">${esc(fmtDateDot(ms.date))}</div><div class="node-top"><span class="node-tag">${esc(ms.tag)}</span><span class="node-date">${esc(fmtDateShort(ms.date))}</span></div><div class="node-head">${esc(ms.headline)}</div><div class="node-detail">${esc(ms.detail)}</div></div>`
       ).join("");
     } else {
       tlSection.style.display = "none";
     }
 
-    // 热力图 + 月度图 + 生物钟
+    // 热力图
     document.getElementById("hmTitle").textContent = `${year} 活跃轨迹`;
     document.getElementById("hmStat").textContent = `活跃 ${fmtNum(ov.active_days)} 天 · 连击 ${fmtNum(ov.longest_streak)} 天`;
     document.getElementById("heatmapGrid").innerHTML = heatmap.map(c =>
@@ -983,11 +1183,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
     ).join("");
 
     renderClockBadge();
+    renderRadarSvg();
     renderMiniWave();
     renderMonthly();
   }
 
-  // ===== 纯原生 Canvas 2D 爆款海报导出 =====
+  // ===== 纯原生 Canvas 2D 爆款海报导出（支持 4 套皮肤 + 发光五维雷达 + 成就勋章） =====
   const PALETTES = {
     cyber: {
       bg1: "#0f152b", bg2: "#060812", glow1: "rgba(139,92,246,0.36)", glow2: "rgba(6,182,212,0.28)",
@@ -995,7 +1196,17 @@ const REPORT = /*__WRAPPED_DATA__*/;
       hero1: "rgba(59,130,246,0.22)", hero2: "rgba(236,72,153,0.22)",
       border: "rgba(255,255,255,0.12)", text: "#f8fafc", sub: "#cbd5e1", muted: "#8494b2",
       a1: "#67e8f9", a2: "#f472b6", pill: "rgba(255,255,255,0.10)",
+      radarFill: "rgba(56,189,248,0.28)", radarStroke: "#38bdf8",
       hm: ["rgba(255,255,255,0.07)", "#312e81", "#6d28d9", "#0891b2", "#22d3ee"]
+    },
+    netease: {
+      bg1: "#21070c", bg2: "#0c0406", glow1: "rgba(239,68,68,0.38)", glow2: "rgba(249,115,22,0.26)",
+      wm: "rgba(255,235,235,0.045)", card: "rgba(255,255,255,0.055)",
+      hero1: "rgba(225,29,72,0.30)", hero2: "rgba(249,115,22,0.22)",
+      border: "rgba(255,200,200,0.14)", text: "#fff5f5", sub: "#fecdd3", muted: "#fda4af",
+      a1: "#fde68a", a2: "#fb7185", pill: "rgba(255,255,255,0.10)",
+      radarFill: "rgba(244,63,94,0.30)", radarStroke: "#fb7185",
+      hm: ["rgba(255,255,255,0.07)", "#4c0519", "#9f1239", "#e11d48", "#fb7185"]
     },
     light: {
       bg1: "#ffffff", bg2: "#fff7ed", glow1: "rgba(249,115,22,0.15)", glow2: "rgba(59,130,246,0.15)",
@@ -1003,6 +1214,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       hero1: "#dbeafe", hero2: "#ffe4e6",
       border: "rgba(15,23,42,0.10)", text: "#0f172a", sub: "#334155", muted: "#64748b",
       a1: "#0284c7", a2: "#e11d48", pill: "rgba(15,23,42,0.07)",
+      radarFill: "rgba(37,99,235,0.22)", radarStroke: "#2563eb",
       hm: ["#e2e8f0", "#bfdbfe", "#60a5fa", "#2563eb", "#1e3a8a"]
     },
     terminal: {
@@ -1011,6 +1223,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       hero1: "rgba(34,197,94,0.15)", hero2: "rgba(16,185,129,0.13)",
       border: "rgba(34,197,94,0.34)", text: "#dcfce7", sub: "#86efac", muted: "#4ade80",
       a1: "#4ade80", a2: "#facc15", pill: "rgba(34,197,94,0.16)",
+      radarFill: "rgba(74,222,128,0.24)", radarStroke: "#4ade80",
       hm: ["rgba(34,197,94,0.10)", "#14532d", "#166534", "#16a34a", "#4ade80"]
     }
   };
@@ -1031,15 +1244,45 @@ const REPORT = /*__WRAPPED_DATA__*/;
     let cur = "";
     for (const ch of chars) {
       if (ctx.measureText(cur + ch).width > maxW && cur) {
-        lines.push(cur);
-        cur = ch;
+        lines.push(cur); cur = ch;
         if (lines.length >= maxLines) break;
-      } else {
-        cur += ch;
-      }
+      } else cur += ch;
     }
     if (cur && lines.length < maxLines) lines.push(cur);
     return lines;
+  }
+
+  function drawCanvasRadar(ctx, cx, cy, R, items, P, font) {
+    [0.33, 0.66, 1.0].forEach(sc => {
+      ctx.beginPath();
+      items.forEach((_, i) => {
+        const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+        const x = cx + Math.cos(a) * R * sc, y = cy + Math.sin(a) * R * sc;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.strokeStyle = P.border; ctx.lineWidth = sc === 1 ? 2 : 1.2; ctx.stroke();
+    });
+    ctx.beginPath();
+    items.forEach((it, i) => {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      const r = (Math.max(10, Math.min(100, Number(it.score || 0))) / 100) * R;
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.fillStyle = P.radarFill; ctx.fill();
+    ctx.strokeStyle = P.radarStroke; ctx.lineWidth = 4; ctx.stroke();
+
+    ctx.textAlign = "center";
+    items.forEach((it, i) => {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      const lx = cx + Math.cos(a) * (R + 42);
+      const ly = cy + Math.sin(a) * (R + 34);
+      ctx.fillStyle = P.text; ctx.font = `800 22px ${font}`;
+      ctx.fillText(`${it.label} ${it.score}`, lx, ly + 6);
+    });
+    ctx.textAlign = "left";
   }
 
   function exportPoster(ratio) {
@@ -1050,11 +1293,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const ctx = canvas.getContext("2d");
     const P = PALETTES[currentTheme] || PALETTES.cyber;
     const d = getDisplayData();
+    const radarItems = getRadar();
+    const achs = Array.isArray(fun.achievements) ? fun.achievements : [];
     const font = currentTheme === "terminal"
       ? '"SF Mono", Menlo, monospace'
       : '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
 
-    // 渐变底 + 光斑 + 巨型年份水印
     const bgG = ctx.createLinearGradient(0, 0, W, H);
     bgG.addColorStop(0, P.bg1); bgG.addColorStop(1, P.bg2);
     ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
@@ -1071,12 +1315,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
     ctx.font = `900 ${ratio === "16:9" ? 260 : 280}px ${font}`;
     ctx.fillText(String(year), W - (ratio === "16:9" ? 720 : 740), ratio === "16:9" ? 230 : 250);
 
-    const pad = ratio === "16:9" ? 80 : 74;
-    const gap = 26;
+    const pad = ratio === "16:9" ? 78 : 70;
+    const gap = 24;
     const innerW = W - pad * 2;
 
     function box(x, y, w, h, fill) {
-      rr(ctx, x, y, w, h, 32);
+      rr(ctx, x, y, w, h, 30);
       ctx.fillStyle = fill || P.card;
       ctx.fill();
       ctx.lineWidth = 2;
@@ -1084,14 +1328,13 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.stroke();
     }
 
-    // 封面人格
     ctx.fillStyle = P.a1;
-    ctx.font = `800 28px ${font}`;
-    ctx.fillText(`✦ ${year} 年度 AI 账单`, pad, pad + 32);
+    ctx.font = `800 30px ${font}`;
+    ctx.fillText(`✦ ${year} 年度 AI 账单   ·   ${d.tier.icon} ${d.tier.level} ${d.tier.title}`, pad, pad + 34);
 
     ctx.fillStyle = P.text;
     ctx.font = `900 ${ratio === "16:9" ? 74 : 84}px ${font}`;
-    ctx.fillText(d.title, pad, pad + (ratio === "16:9" ? 122 : 134));
+    ctx.fillText(d.title, pad, pad + (ratio === "16:9" ? 124 : 134));
 
     ctx.fillStyle = P.sub;
     ctx.font = `600 30px ${font}`;
@@ -1099,175 +1342,220 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillText(ln, pad, pad + (ratio === "16:9" ? 176 : 192) + idx * 44);
     });
 
-    const topY = pad + (ratio === "16:9" ? 255 : 292);
+    const topY = pad + (ratio === "16:9" ? 252 : 286);
 
     if (ratio === "16:9") {
-      const leftW = Math.round(innerW * 0.48);
-      const rightX = pad + leftW + gap;
-      const rightW = innerW - leftW - gap;
-      const rowH = 380;
+      const c1W = Math.round(innerW * 0.36);
+      const c2W = Math.round(innerW * 0.34);
+      const c3W = innerW - c1W - c2W - gap * 2;
+      const rH = 386;
 
-      box(pad, topY, leftW, rowH, P.hero1);
-      ctx.fillStyle = P.a1; ctx.font = `900 112px ${font}`;
-      ctx.fillText(fmtTokensZh(ov.estimated_tokens), pad + 40, topY + 158);
-      ctx.fillStyle = P.sub; ctx.font = `800 36px ${font}`;
-      ctx.fillText("Token", pad + 40, topY + 216);
-      ctx.fillStyle = P.text; ctx.font = `700 30px ${font}`;
-      ctx.fillText(`≈ ${Number(ov.books_equivalent || 0).toFixed(1)} 套《三体》 · 约 $${Math.round(Number(ov.estimated_cost_usd || 0))}`, pad + 40, topY + 318);
+      box(pad, topY, c1W, rH, P.hero1);
+      ctx.fillStyle = P.text; ctx.font = `800 34px ${font}`;
+      ctx.fillText("全年一共消耗", pad + 34, topY + 62);
+      ctx.fillStyle = P.a1; ctx.font = `900 102px ${font}`;
+      ctx.fillText(fmtTokensZh(ov.estimated_tokens), pad + 34, topY + 188);
+      ctx.fillStyle = P.text; ctx.font = `700 28px ${font}`;
+      ctx.fillText(`Token · ≈ ${Number(ov.books_equivalent || 0).toFixed(1)} 套《三体》`, pad + 34, topY + 266);
+      ctx.fillStyle = P.sub; ctx.font = `700 27px ${font}`;
+      ctx.fillText(`☕ 约 ${fmtNum(d.coffee)} 杯瑞幸 · ${fmtNum(ov.total_turns)} 轮`, pad + 34, topY + 324);
 
-      const y2 = topY + rowH + gap;
-      box(pad, y2, leftW, rowH, P.hero2);
-      ctx.fillStyle = P.sub; ctx.font = `800 32px ${font}`;
-      ctx.fillText("最晚熬到", pad + 40, y2 + 68);
-      ctx.fillStyle = P.a2; ctx.font = `900 124px ${font}`;
-      ctx.fillText(d.latest.time || "--:--", pad + 40, y2 + 212);
-      ctx.fillStyle = P.text; ctx.font = `700 30px ${font}`;
-      ctx.fillText(`${fmtDateShort(d.latest.date)} · 深夜占比 ${Number(late.late_pct || 0).toFixed(1)}%`, pad + 40, y2 + 318);
+      const y2 = topY + rH + gap;
+      box(pad, y2, c1W, rH, P.hero2);
+      ctx.fillStyle = P.text; ctx.font = `800 34px ${font}`;
+      ctx.fillText("最晚熬到", pad + 34, y2 + 62);
+      ctx.fillStyle = P.a2; ctx.font = `900 116px ${font}`;
+      ctx.fillText(d.latest.time || "--:--", pad + 34, y2 + 200);
+      ctx.fillStyle = P.text; ctx.font = `700 28px ${font}`;
+      ctx.fillText(`${fmtDateShort(d.latest.date)} · 深夜占比 ${Number(late.late_pct || 0).toFixed(1)}%`, pad + 34, y2 + 286);
+      ctx.fillStyle = P.sub; ctx.font = `700 26px ${font}`;
+      ctx.fillText(`最卷日：${fun.busiest_weekday || "星期一"} · 周末 ${Number(fun.weekend_pct || 0).toFixed(1)}%`, pad + 34, y2 + 336);
 
-      box(rightX, topY, rightW, rowH, P.card);
-      ctx.fillStyle = P.text; ctx.font = `900 62px ${font}`;
-      ctx.fillText(`${d.topModel.family} · ${Number(d.topModel.pct || 0).toFixed(1)}%`, rightX + 40, topY + 96);
-      let bx = rightX + 40; const bw = rightW - 80;
+      const x2 = pad + c1W + gap;
+      box(x2, topY, c2W, rH, P.card);
+      ctx.fillStyle = P.text; ctx.font = `800 34px ${font}`;
+      ctx.fillText("最常用的模型是", x2 + 34, topY + 62);
+      ctx.fillStyle = P.a1; ctx.font = `900 58px ${font}`;
+      ctx.fillText(`${d.topModel.family} ${Number(d.topModel.pct || 0).toFixed(1)}%`, x2 + 34, topY + 142);
+      let bx = x2 + 34; const bw = c2W - 68;
       models.forEach(m => {
-        const sw = Math.max(14, Math.round(bw * (Number(m.pct || 0) / 100)));
+        const sw = Math.max(12, Math.round(bw * (Number(m.pct || 0) / 100)));
         ctx.fillStyle = MODEL_COLORS[m.family] || MODEL_COLORS.Other;
-        ctx.fillRect(bx, topY + 132, Math.min(sw, rightX + 40 + bw - bx), 24);
+        ctx.fillRect(bx, topY + 174, Math.min(sw, x2 + 34 + bw - bx), 22);
         bx += sw;
       });
-      ctx.fillStyle = P.sub; ctx.font = `700 28px ${font}`;
-      ctx.fillText(models.slice(0, 3).map(m => `${m.family} ${Number(m.pct || 0).toFixed(1)}%`).join("   "), rightX + 40, topY + 204);
-      ctx.fillStyle = P.text; ctx.font = `800 36px ${font}`;
-      ctx.fillText(`${tone.style_label || "冷静指挥官"} · ${d.politePct}%`, rightX + 40, topY + 286);
+      ctx.fillStyle = P.text; ctx.font = `800 32px ${font}`;
+      ctx.fillText(`对 AI 就像 ${tone.style_label || "冷静指挥官"}`, x2 + 34, topY + 264);
       ctx.fillStyle = P.sub; ctx.font = `700 26px ${font}`;
-      ctx.fillText(`「${d.topPolite.word}」${fmtNum(d.topPolite.count)} 次  vs  「${d.topImp.word}」${fmtNum(d.topImp.count)} 次`, rightX + 40, topY + 336);
+      ctx.fillText(`${d.politePct}% 礼貌 · 「${d.topPolite.word}」${fmtNum(d.topPolite.count)} 次`, x2 + 34, topY + 320);
 
-      const cw = Math.floor((rightW - gap * 2) / 3);
-      const tri = [
-        [`1 : ${Number(fun.ai_reply_ratio || 0).toFixed(1)}`, `你敲 1 字 AI 回 ${Number(fun.ai_reply_ratio || 0).toFixed(1)} 字`],
-        [`单次 ${fmtNum(d.longest.turns || 0)} 轮`, `最狂日 ${fmtNum((fun.busiest_day || {}).turns || 0)} 轮`],
-        [`省下 ${Number(fun.saved_workdays || 0).toFixed(1)} 天`, `口头禅「${d.topPhrase.phrase}」`]
+      box(x2, y2, c2W, rH, P.card);
+      const qPairs = [
+        ["最长的对话", `${fmtNum(d.longest.turns || 0)} 轮`],
+        ["年度口头禅", `「${d.topPhrase.phrase}」`],
+        ["人机字数比", `1 : ${Number(fun.ai_reply_ratio || 0).toFixed(1)}`],
+        ["AI 替你省下", `${Number(fun.saved_workdays || 0).toFixed(1)} 天`]
       ];
-      tri.forEach((it, i) => {
-        const cx = rightX + i * (cw + gap);
-        box(cx, y2, cw, rowH, P.card);
-        ctx.fillStyle = P.text; ctx.font = `900 50px ${font}`;
-        ctx.fillText(it[0], cx + 28, y2 + 166);
-        ctx.fillStyle = P.sub; ctx.font = `700 24px ${font}`;
-        wrapLines(ctx, it[1], cw - 56, 2).forEach((ln, li) => ctx.fillText(ln, cx + 28, y2 + 245 + li * 36));
+      qPairs.forEach((qp, qi) => {
+        const qx = x2 + 30 + (qi % 2) * (c2W / 2 - 14);
+        const qy = y2 + 56 + Math.floor(qi / 2) * 182;
+        ctx.fillStyle = P.sub; ctx.font = `800 26px ${font}`;
+        ctx.fillText(qp[0], qx, qy);
+        ctx.fillStyle = P.text; ctx.font = `900 46px ${font}`;
+        ctx.fillText(qp[1], qx, qy + 68);
+      });
+
+      const x3 = x2 + c2W + gap;
+      box(x3, topY, c3W, rH * 2 + gap, P.card);
+      ctx.fillStyle = P.text; ctx.font = `800 34px ${font}`;
+      ctx.fillText("AI 五边形战力", x3 + 34, topY + 62);
+      drawCanvasRadar(ctx, x3 + c3W / 2, topY + 266, 130, radarItems, P, font);
+      ctx.fillStyle = P.text; ctx.font = `800 30px ${font}`;
+      ctx.fillText("已解锁成就", x3 + 34, topY + 480);
+      achs.slice(0, 4).forEach((a, ai) => {
+        const ay = topY + 532 + ai * 62;
+        ctx.fillStyle = P.a1; ctx.font = `800 26px ${font}`;
+        ctx.fillText(`${a.icon} ${a.title}`, x3 + 34, ay);
+        ctx.fillStyle = P.sub; ctx.font = `600 22px ${font}`;
+        ctx.fillText(a.proof, x3 + 275, ay);
       });
     } else {
       const isTall = ratio === "9:16";
-      const hHero = isTall ? 350 : 300;
+      const hHero = isTall ? 320 : 272;
       const halfW = Math.floor((innerW - gap) / 2);
 
-      // 双巨卡（大号引导语 + 超大数字）
+      // 双巨卡
       box(pad, topY, halfW, hHero, P.hero1);
-      ctx.fillStyle = P.text; ctx.font = `800 36px ${font}`;
-      ctx.fillText("全年一共消耗", pad + 34, topY + 64);
-      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 98 : 86}px ${font}`;
-      ctx.fillText(fmtTokensZh(ov.estimated_tokens), pad + 34, topY + 178);
-      ctx.fillStyle = P.text; ctx.font = `700 28px ${font}`;
-      ctx.fillText(`Token · ≈ ${Number(ov.books_equivalent || 0).toFixed(1)} 套《三体》 · 约 $${Math.round(Number(ov.estimated_cost_usd || 0))}`, pad + 34, topY + hHero - 36);
+      ctx.fillStyle = P.text; ctx.font = `800 34px ${font}`;
+      ctx.fillText("全年一共消耗", pad + 32, topY + 58);
+      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 94 : 82}px ${font}`;
+      ctx.fillText(fmtTokensZh(ov.estimated_tokens), pad + 32, topY + 164);
+      ctx.fillStyle = P.text; ctx.font = `700 26px ${font}`;
+      ctx.fillText(`Token · ≈ ${Number(ov.books_equivalent || 0).toFixed(1)} 套《三体》 · ☕ ${fmtNum(d.coffee)} 杯瑞幸`, pad + 32, topY + hHero - 34);
 
       const rx = pad + halfW + gap;
       box(rx, topY, halfW, hHero, P.hero2);
-      ctx.fillStyle = P.text; ctx.font = `800 36px ${font}`;
-      ctx.fillText("最晚熬到", rx + 34, topY + 64);
-      ctx.fillStyle = P.a2; ctx.font = `900 ${isTall ? 114 : 100}px ${font}`;
-      ctx.fillText(d.latest.time || "--:--", rx + 34, topY + 186);
-      ctx.fillStyle = P.text; ctx.font = `700 28px ${font}`;
-      ctx.fillText(`${fmtDateShort(d.latest.date)} · 深夜占比 ${Number(late.late_pct || 0).toFixed(1)}%`, rx + 34, topY + hHero - 36);
-
-      // 最常用的模型 + 对 AI 的态度
-      const y2 = topY + hHero + gap;
-      const hMid = isTall ? 278 : 236;
-      box(pad, y2, innerW, hMid, P.card);
       ctx.fillStyle = P.text; ctx.font = `800 34px ${font}`;
-      ctx.fillText("最常用的模型是", pad + 36, y2 + 58);
-      ctx.fillStyle = P.a1; ctx.font = `900 62px ${font}`;
-      ctx.fillText(`${d.topModel.family} · ${Number(d.topModel.pct || 0).toFixed(1)}%`, pad + 36, y2 + 134);
-      let bx = pad + 36; const bw = innerW - 72;
+      ctx.fillText("最晚熬到", rx + 32, topY + 58);
+      ctx.fillStyle = P.a2; ctx.font = `900 ${isTall ? 106 : 92}px ${font}`;
+      ctx.fillText(d.latest.time || "--:--", rx + 32, topY + 168);
+      ctx.fillStyle = P.text; ctx.font = `700 26px ${font}`;
+      ctx.fillText(`${fmtDateShort(d.latest.date)} · 深夜占比 ${Number(late.late_pct || 0).toFixed(1)}% · 最卷${fun.busiest_weekday || "周一"}`, rx + 32, topY + hHero - 34);
+
+      // 最常用模型 + 态度
+      const y2 = topY + hHero + gap;
+      const hMid = isTall ? 245 : 210;
+      box(pad, y2, innerW, hMid, P.card);
+      ctx.fillStyle = P.text; ctx.font = `800 32px ${font}`;
+      ctx.fillText("最常用的模型是", pad + 34, y2 + 52);
+      ctx.fillStyle = P.a1; ctx.font = `900 56px ${font}`;
+      ctx.fillText(`${d.topModel.family} · ${Number(d.topModel.pct || 0).toFixed(1)}%`, pad + 34, y2 + 122);
+      let bx = pad + 34; const bw = innerW - 68;
       models.forEach(m => {
         const sw = Math.max(14, Math.round(bw * (Number(m.pct || 0) / 100)));
         ctx.fillStyle = MODEL_COLORS[m.family] || MODEL_COLORS.Other;
-        ctx.fillRect(bx, y2 + 162, Math.min(sw, pad + 36 + bw - bx), 22);
+        ctx.fillRect(bx, y2 + 148, Math.min(sw, pad + 34 + bw - bx), 20);
         bx += sw;
       });
-      ctx.fillStyle = P.sub; ctx.font = `800 28px ${font}`;
-      ctx.fillText(`对 AI 就像 ${tone.style_label || "冷静指挥官"} (${d.politePct}%)  ·  「${d.topPolite.word}」${fmtNum(d.topPolite.count)} 次 vs 「${d.topImp.word}」${fmtNum(d.topImp.count)} 次`, pad + 36, y2 + hMid - 28);
+      ctx.fillStyle = P.sub; ctx.font = `800 27px ${font}`;
+      ctx.fillText(`对 AI 就像 ${tone.style_label || "冷静指挥官"} (${d.politePct}%)  ·  「${d.topPolite.word}」${fmtNum(d.topPolite.count)} 次 vs 「${d.topImp.word}」${fmtNum(d.topImp.count)} 次`, pad + 34, y2 + hMid - 24);
 
-      // 2x2 大号引导语 + 超大数字卡
+      // 左雷达图 + 右 2x2 大卡
       const y3 = y2 + hMid + gap;
-      const hStkRow = isTall ? 196 : 164;
-      const hStk = hStkRow * 2 + gap;
-      const sw2 = Math.floor((innerW - gap) / 2);
-      const stks = [
-        ["最长的对话", `${fmtNum(d.longest.turns || 0)} 轮`, `全年最狠死磕 · ${fmtNum(ov.total_sessions)} 次会话`],
-        ["年度口头禅", `「${d.topPhrase.phrase}」`, `全年一共说了 ${fmtNum(d.topPhrase.count)} 次`],
-        ["人机字数比", `1 : ${Number(fun.ai_reply_ratio || 0).toFixed(1)}`, `你敲 1 字，AI 回 ${Number(fun.ai_reply_ratio || 0).toFixed(1)} 字`],
-        ["AI 替你省下", `${Number(fun.saved_workdays || 0).toFixed(1)} 天`, `约替你敲键盘 ${fmtNum(Math.round(Number(fun.saved_hours || 0)))} 小时`]
+      const hZone = isTall ? 460 : 370;
+      const radarW = Math.round(innerW * 0.45);
+      box(pad, y3, radarW, hZone, P.card);
+      ctx.fillStyle = P.text; ctx.font = `800 30px ${font}`;
+      ctx.fillText("AI 五边形战力", pad + 30, y3 + 52);
+      drawCanvasRadar(ctx, pad + radarW / 2, y3 + hZone / 2 + 24, isTall ? 132 : 108, radarItems, P, font);
+
+      const qx0 = pad + radarW + gap;
+      const qw = innerW - radarW - gap;
+      const qcw = Math.floor((qw - gap) / 2);
+      const qch = Math.floor((hZone - gap) / 2);
+      const qCards = [
+        ["最长的对话", `${fmtNum(d.longest.turns || 0)} 轮`, `${fmtNum(ov.total_sessions)} 次会话`],
+        ["年度口头禅", `「${d.topPhrase.phrase}」`, `说了 ${fmtNum(d.topPhrase.count)} 次`],
+        ["人机字数比", `1 : ${Number(fun.ai_reply_ratio || 0).toFixed(1)}`, `提问 ${fmtNum(fun.question_count || 0)} 次`],
+        ["AI 替你省下", `${Number(fun.saved_workdays || 0).toFixed(1)} 天`, `周末占比 ${Number(fun.weekend_pct || 0).toFixed(1)}%`]
       ];
-      stks.forEach((it, i) => {
-        const col = i % 2;
-        const row = Math.floor(i / 2);
-        const sx = pad + col * (sw2 + gap);
-        const sy = y3 + row * (hStkRow + gap);
-        box(sx, sy, sw2, hStkRow, P.card);
-        ctx.fillStyle = P.text; ctx.font = `800 ${isTall ? 32 : 28}px ${font}`;
-        ctx.fillText(it[0], sx + 32, sy + (isTall ? 54 : 46));
-        ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 58 : 50}px ${font}`;
-        ctx.fillText(it[1], sx + 32, sy + (isTall ? 126 : 108));
-        ctx.fillStyle = P.sub; ctx.font = `700 ${isTall ? 26 : 23}px ${font}`;
-        ctx.fillText(it[2], sx + 32, sy + hStkRow - 22);
+      qCards.forEach((qc, i) => {
+        const cx = qx0 + (i % 2) * (qcw + gap);
+        const cy = y3 + Math.floor(i / 2) * (qch + gap);
+        box(cx, cy, qcw, qch, P.card);
+        ctx.fillStyle = P.text; ctx.font = `800 ${isTall ? 26 : 23}px ${font}`;
+        ctx.fillText(qc[0], cx + 22, cy + (isTall ? 46 : 38));
+        ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 46 : 40}px ${font}`;
+        ctx.fillText(qc[1], cx + 22, cy + (isTall ? 114 : 96));
+        ctx.fillStyle = P.sub; ctx.font = `700 ${isTall ? 23 : 20}px ${font}`;
+        ctx.fillText(qc[2], cx + 22, cy + qch - 22);
       });
 
-      // 特别瞬间节点（9:16 放 4 个，3:4 放 3 个）
-      const y4 = y3 + hStk + gap;
-      const showNodes = milestones.slice(0, isTall ? 4 : 3);
-      const hNodes = isTall ? 420 : 285;
-      if (showNodes.length > 0) {
-        box(pad, y4, innerW, hNodes, P.card);
-        ctx.fillStyle = P.text; ctx.font = `900 32px ${font}`;
-        ctx.fillText(`${year} 特别瞬间`, pad + 36, y4 + 58);
-        const nw = Math.floor((innerW - 72 - gap * (showNodes.length - 1)) / showNodes.length);
-        showNodes.forEach((ms, i) => {
-          const nx = pad + 36 + i * (nw + gap);
-          const ny = y4 + 84;
-          const nh = hNodes - 116;
-          rr(ctx, nx, ny, nw, nh, 22);
+      // 成就勋章条
+      const y4 = y3 + hZone + gap;
+      const hAch = isTall ? 245 : 195;
+      if (achs.length > 0) {
+        box(pad, y4, innerW, hAch, P.card);
+        ctx.fillStyle = P.text; ctx.font = `900 30px ${font}`;
+        ctx.fillText(`${year} 已解锁成就`, pad + 32, y4 + 50);
+        const showA = achs.slice(0, 3);
+        const aw = Math.floor((innerW - 64 - gap * (showA.length - 1)) / showA.length);
+        showA.forEach((a, i) => {
+          const ax = pad + 32 + i * (aw + gap);
+          const ay = y4 + 74;
+          const ah = hAch - 98;
+          rr(ctx, ax, ay, aw, ah, 20);
           ctx.fillStyle = P.pill; ctx.fill();
-          ctx.fillStyle = P.a1; ctx.font = `800 24px ${font}`;
-          ctx.fillText(`${ms.tag} · ${fmtDateDot(ms.date)}`, nx + 20, ny + 44);
-          ctx.fillStyle = P.text; ctx.font = `900 32px ${font}`;
-          wrapLines(ctx, ms.headline, nw - 40, 2).forEach((ln, li) => ctx.fillText(ln, nx + 20, ny + 98 + li * 42));
-          if (isTall) {
-            ctx.fillStyle = P.sub; ctx.font = `600 23px ${font}`;
-            wrapLines(ctx, ms.detail, nw - 40, 2).forEach((ln, li) => ctx.fillText(ln, nx + 20, ny + nh - 64 + li * 32));
-          }
+          ctx.fillStyle = P.text; ctx.font = `900 28px ${font}`;
+          ctx.fillText(`${a.icon} ${a.title}`, ax + 18, ay + (isTall ? 56 : 44));
+          ctx.fillStyle = P.sub; ctx.font = `700 22px ${font}`;
+          ctx.fillText(a.proof, ax + 18, ay + ah - 24);
         });
       }
 
-      // 热力图
-      const y5 = y4 + (showNodes.length > 0 ? hNodes + gap : 0);
-      const hHm = H - y5 - pad - 54;
+      // 9:16 放特别瞬间 + 热力图；3:4 直接放热力图
+      let nextY = y4 + (achs.length > 0 ? hAch + gap : 0);
+      if (isTall && milestones.length > 0) {
+        const hMs = 310;
+        const showMs = milestones.slice(0, 3);
+        box(pad, nextY, innerW, hMs, P.card);
+        ctx.fillStyle = P.text; ctx.font = `900 30px ${font}`;
+        ctx.fillText(`${year} 特别瞬间`, pad + 32, nextY + 52);
+        const mw = Math.floor((innerW - 64 - gap * (showMs.length - 1)) / showMs.length);
+        showMs.forEach((ms, i) => {
+          const mx = pad + 32 + i * (mw + gap);
+          const my = nextY + 76;
+          rr(ctx, mx, my, mw, hMs - 104, 20);
+          ctx.fillStyle = P.pill; ctx.fill();
+          ctx.fillStyle = P.a1; ctx.font = `800 23px ${font}`;
+          ctx.fillText(`${ms.tag} · ${fmtDateDot(ms.date)}`, mx + 18, my + 42);
+          ctx.fillStyle = P.text; ctx.font = `900 30px ${font}`;
+          wrapLines(ctx, ms.headline, mw - 36, 2).forEach((ln, li) => ctx.fillText(ln, mx + 18, my + 94 + li * 40));
+          ctx.fillStyle = P.sub; ctx.font = `600 22px ${font}`;
+          wrapLines(ctx, ms.detail, mw - 36, 1).forEach(ln => ctx.fillText(ln, mx + 18, my + hMs - 124));
+        });
+        nextY += hMs + gap;
+      }
+
+      const hHm = H - nextY - pad - 52;
       if (hHm >= 170) {
-        box(pad, y5, innerW, hHm, P.card);
+        box(pad, nextY, innerW, hHm, P.card);
         ctx.fillStyle = P.text; ctx.font = `800 28px ${font}`;
-        ctx.fillText(`活跃 ${fmtNum(ov.active_days)} 天 · 最长连击 ${fmtNum(ov.longest_streak)} 天 · 周末占比 ${Number(fun.weekend_pct || 0).toFixed(1)}%`, pad + 36, y5 + 54);
+        ctx.fillText(`活跃 ${fmtNum(ov.active_days)} 天 · 最长连击 ${fmtNum(ov.longest_streak)} 天 · 指挥工具 ${fmtNum(ov.tool_calls)} 次`, pad + 32, nextY + 52);
         const cols = Math.ceil(heatmap.length / 7) || 53;
-        const availW = innerW - 72;
+        const availW = innerW - 64;
         const cell = Math.max(10, Math.min(20, Math.floor((availW - (cols - 1) * 4) / cols)));
         const step = cell + 4;
         heatmap.forEach((c, idx) => {
           ctx.fillStyle = P.hm[Math.min(4, Number(c.level || 0))];
-          ctx.fillRect(pad + 36 + Math.floor(idx / 7) * step, y5 + 84 + (idx % 7) * step, cell, cell);
+          ctx.fillRect(pad + 32 + Math.floor(idx / 7) * step, nextY + 80 + (idx % 7) * step, cell, cell);
         });
       }
     }
 
     ctx.fillStyle = P.muted;
     ctx.font = `600 24px ${font}`;
-    ctx.fillText(`Generated locally with AI Wrapped ${year} · 100% 本地离线生成`, pad, H - 32);
+    ctx.fillText(`Generated locally with AI Wrapped ${year} · 100% 本地离线生成`, pad, H - 30);
 
     const a = document.createElement("a");
     a.download = `ai-wrapped-${year}-${ratio.replace(":", "x")}.png`;

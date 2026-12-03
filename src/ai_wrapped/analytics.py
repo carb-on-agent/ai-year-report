@@ -994,7 +994,10 @@ def analyze_sessions(
         sessions=sessions,
         year=year,
         daily_counts=daily_counts,
+        hourly=hourly,
         overview=overview,
+        models=models_list,
+        tone=tone,
         late_night=late_night,
         user_texts=user_texts,
         total_chars=total_chars,
@@ -1031,19 +1034,41 @@ _SPECIAL_HOLIDAYS = (
 )
 
 
+_WEEKDAY_ZH = ("星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日")
+
+
+def _compute_tier(tokens: int) -> Dict[str, str]:
+    """根据全年净 Token 消耗划定算力段位（仅按客观阈值，不虚构全网排名）。"""
+    if tokens >= 300_000_000:
+        return {"level": "Lv.6", "title": "算力吞金兽", "icon": "🌌"}
+    if tokens >= 100_000_000:
+        return {"level": "Lv.5", "title": "重度炼丹师", "icon": "🔥"}
+    if tokens >= 30_000_000:
+        return {"level": "Lv.4", "title": "高频 AI 驭手", "icon": "⚡"}
+    if tokens >= 5_000_000:
+        return {"level": "Lv.3", "title": "效率觉醒者", "icon": "🚀"}
+    if tokens >= 500_000:
+        return {"level": "Lv.2", "title": "AI 深度同行者", "icon": "✨"}
+    return {"level": "Lv.1", "title": "赛博探索者", "icon": "🌱"}
+
+
 def _build_fun_stats_and_milestones(
     sessions: Sequence[SessionRecord],
     year: int,
     daily_counts: Dict[str, int],
+    hourly: Sequence[int],
     overview: Dict[str, Any],
+    models: Sequence[Dict[str, Any]],
+    tone: Dict[str, Any],
     late_night: Dict[str, Any],
     user_texts: Sequence[str],
     total_chars: int,
     total_user_chars: int,
 ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
-    """计算零隐私泄露的趣味反差统计与年度关键节点时间轴。"""
+    """计算零隐私泄露的趣味反差统计、五维能力雷达、成就勋章与年度高光节点。"""
     weekend_turns = 0
     total_dated_turns = 0
+    weekday_turns = [0] * 7
     day_sessions: Dict[str, int] = defaultdict(int)
     day_tools: Dict[str, int] = defaultdict(int)
     first_session: Optional[Tuple[str, str]] = None  # (date_iso, source_label)
@@ -1064,7 +1089,9 @@ def _build_fun_stats_and_milestones(
         except ValueError:
             continue
         total_dated_turns += cnt
-        if d_obj.weekday() >= 5:
+        wd = d_obj.weekday()
+        weekday_turns[wd] += cnt
+        if wd >= 5:
             weekend_turns += cnt
 
     weekend_pct = round(weekend_turns / total_dated_turns * 100.0, 1) if total_dated_turns > 0 else 0.0
@@ -1075,6 +1102,29 @@ def _build_fun_stats_and_milestones(
     else:
         weekend_label = "严格双休党"
 
+    if any(weekday_turns):
+        max_wd = max(range(7), key=lambda i: weekday_turns[i])
+        busiest_weekday = _WEEKDAY_ZH[max_wd]
+        nonzero_wds = [i for i in range(7) if weekday_turns[i] > 0]
+        min_wd = min(nonzero_wds, key=lambda i: weekday_turns[i]) if nonzero_wds else 6
+        chillest_weekday = _WEEKDAY_ZH[min_wd]
+    else:
+        busiest_weekday = "星期一"
+        chillest_weekday = "星期日"
+
+    # 昼夜三段分布：白天 06-17 / 晚上 18-23 / 修仙凌晨 00-05
+    h_total = sum(hourly)
+    if h_total > 0:
+        day_sum = sum(hourly[6:18])
+        eve_sum = sum(hourly[18:24])
+        late_sum = sum(hourly[0:6])
+        day_pct = round(day_sum / h_total * 100.0, 1)
+        eve_pct = round(eve_sum / h_total * 100.0, 1)
+        late_dp_pct = round(max(0.0, 100.0 - day_pct - eve_pct), 1)
+    else:
+        day_pct, eve_pct, late_dp_pct = 0.0, 0.0, 0.0
+    daypart_pct = {"day": day_pct, "evening": eve_pct, "late": late_dp_pct}
+
     # 用真实用户发言的中位数反映“手打提问字数”，避免偶尔大段粘贴日志拉偏均值
     real_lens = sorted(len(t.strip()) for t in user_texts if t.strip())
     if real_lens:
@@ -1084,6 +1134,9 @@ def _build_fun_stats_and_milestones(
     else:
         avg_chars_int = 0
         real_typed_chars = 0
+
+    question_count = sum(1 for t in user_texts if "?" in t or "？" in t)
+    exclamation_count = sum(1 for t in user_texts if "!" in t or "！" in t)
 
     if avg_chars_int < 25:
         prompt_style = "惜字如金派"
@@ -1098,6 +1151,12 @@ def _build_fun_stats_and_milestones(
     saved_hours = round(ai_chars / 2500.0, 1)
     saved_workdays = round(saved_hours / 8.0, 1)
 
+    # 现实物价换算：等价 API 账单按 1 USD ≈ ¥7.2、单杯瑞幸美式 ¥15 折算
+    cost_usd = float(overview.get("estimated_cost_usd") or 0.0)
+    coffee_cups = max(1, int(round(cost_usd * 7.2 / 15.0))) if cost_usd > 0 else 0
+    est_tokens = int(overview.get("estimated_tokens") or 0)
+    tier = _compute_tier(est_tokens)
+
     busiest_date = max(daily_counts, key=lambda k: daily_counts[k]) if daily_counts else ""
     busiest_day = {
         "date": busiest_date,
@@ -1106,14 +1165,73 @@ def _build_fun_stats_and_milestones(
         "tool_calls": int(day_tools.get(busiest_date, 0)),
     }
 
+    # 五维赛博能力雷达（0-100 客观量化映射）
+    late_pct_val = float(late_night.get("late_pct") or 0.0)
+    polite_ratio_val = float(tone.get("polite_ratio") or 0.5)
+    total_turns_val = max(1, int(overview.get("total_turns") or 0))
+    total_tools_val = int(overview.get("tool_calls") or 0)
+    longest_turns_val = int((late_night.get("longest_session") or {}).get("turns") or 0)
+    top_model_pct = float(models[0]["pct"]) if models else 0.0
+
+    radar = [
+        {"label": "熬夜指数", "score": min(100, max(12, int(round(late_pct_val * 2.4 + 12))))},
+        {"label": "礼貌指数", "score": min(100, max(10, int(round(polite_ratio_val * 100))))},
+        {"label": "指挥欲", "score": min(100, max(15, int(round((total_tools_val / total_turns_val) * 18 + 15))))},
+        {"label": "死磕度", "score": min(100, max(15, int(round(min(longest_turns_val, 160) / 160.0 * 85 + 15))))},
+        {"label": "专一度", "score": min(100, max(15, int(round(top_model_pct))))},
+    ]
+
+    # 动态解锁年度成就勋章（最多展示 6 枚最具辨识度）
+    achievements: List[Dict[str, str]] = []
+    latest_time = (late_night.get("latest_moment") or {}).get("time") or ""
+    if latest_time and latest_time < "05:00":
+        achievements.append({"icon": "🌙", "title": "修仙大成", "proof": f"最晚 {latest_time} 还在敲回车"})
+    if polite_ratio_val >= 0.72:
+        achievements.append({"icon": "😇", "title": "赛博圣人", "proof": f"{round(polite_ratio_val * 100, 1)}% 极高礼貌率"})
+    elif int(tone.get("impatient_count") or 0) >= 30:
+        achievements.append({"icon": "💢", "title": "铁血甲方", "proof": f"纠偏 AI {int(tone.get('impatient_count') or 0)} 次"})
+    if est_tokens >= 100_000_000:
+        achievements.append({"icon": "🌌", "title": "算力吞金兽", "proof": f"消耗 {est_tokens / 1e8:.2f} 亿 Token"})
+    elif est_tokens >= 10_000_000:
+        achievements.append({"icon": "⚡", "title": "千万级玩家", "proof": f"消耗 {est_tokens / 1e6:.1f}M Token"})
+    if total_tools_val >= 5_000:
+        achievements.append({"icon": "🔧", "title": "万次指挥官", "proof": f"调度工具 {total_tools_val:,} 次"})
+    if longest_turns_val >= 80:
+        achievements.append({"icon": "🐉", "title": "百轮死磕王", "proof": f"单次连战 {longest_turns_val} 轮"})
+    if len(models) >= 2 and float(models[1].get("pct") or 0.0) >= 15.0:
+        achievements.append({
+            "icon": "🎭",
+            "title": "多模型端水大师",
+            "proof": f"{models[0]['family']} + {models[1]['family']} 双修",
+        })
+    if int(overview.get("longest_streak") or 0) >= 7:
+        achievements.append({
+            "icon": "🔥",
+            "title": "连击不掉线",
+            "proof": f"最长连续 {int(overview['longest_streak'])} 天见面",
+        })
+    if weekend_pct >= 20.0:
+        achievements.append({"icon": "🗓️", "title": "周末也在卷", "proof": f"{weekend_pct}% 互动献给周末"})
+    achievements = achievements[:6]
+
     fun_stats: Dict[str, Any] = {
         "weekend_pct": weekend_pct,
         "weekend_label": weekend_label,
+        "weekday_turns": weekday_turns,
+        "busiest_weekday": busiest_weekday,
+        "chillest_weekday": chillest_weekday,
+        "daypart_pct": daypart_pct,
         "avg_user_chars": avg_chars_int,
         "prompt_style": prompt_style,
+        "question_count": question_count,
+        "exclamation_count": exclamation_count,
         "ai_reply_ratio": ai_reply_ratio,
         "saved_hours": saved_hours,
         "saved_workdays": saved_workdays,
+        "coffee_cups": coffee_cups,
+        "tier": tier,
+        "radar": radar,
+        "achievements": achievements,
         "busiest_day": busiest_day,
     }
 
