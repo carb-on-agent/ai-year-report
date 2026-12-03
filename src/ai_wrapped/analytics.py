@@ -1282,7 +1282,7 @@ def _build_fun_stats_and_milestones(
                 "date": first_session[0],
                 "tag": "首次记录",
                 "headline": f"启用 {first_session[1]}",
-                "detail": f"{year} 年首条本地 AI 会话记录",
+                "detail": f"{year} 年首条本地会话",
             }
         )
 
@@ -1290,9 +1290,9 @@ def _build_fun_stats_and_milestones(
         candidates.append(
             {
                 "date": peak_tool_session["date"],
-                "tag": "单次最多工具调用",
-                "headline": f"{peak_tool_session['tool_calls']:,} 次工具调用",
-                "detail": f"单次 {peak_tool_session['turns']:,} 轮对话 · {peak_tool_session['source']}",
+                "tag": "最多工具调用",
+                "headline": f"{peak_tool_session['tool_calls']:,} 次工具",
+                "detail": f"{peak_tool_session['source']} 单次会话",
             }
         )
 
@@ -1301,8 +1301,8 @@ def _build_fun_stats_and_milestones(
             {
                 "date": busiest_date,
                 "tag": "单日最高峰",
-                "headline": f"单日 {busiest_day['turns']:,} 轮对话",
-                "detail": f"{busiest_day['sessions']} 次会话 · {busiest_day['tool_calls']:,} 次工具调用",
+                "headline": f"{busiest_day['turns']:,} 轮对话",
+                "detail": f"共触发 {busiest_day['tool_calls']:,} 次工具调用",
             }
         )
 
@@ -1312,8 +1312,8 @@ def _build_fun_stats_and_milestones(
             {
                 "date": latest["date"],
                 "tag": "最晚使用记录",
-                "headline": f"凌晨 {latest['time']} 发出指令",
-                "detail": f"客户端：{latest.get('source') or 'AI'}",
+                "headline": f"凌晨 {latest['time']}",
+                "detail": f"来自 {latest.get('source') or 'AI'}",
             }
         )
 
@@ -1323,8 +1323,8 @@ def _build_fun_stats_and_milestones(
             {
                 "date": longest["date"],
                 "tag": "单次最长会话",
-                "headline": f"连续 {int(longest['turns']):,} 轮对话",
-                "detail": f"客户端：{longest.get('source') or 'AI'}",
+                "headline": f"连续 {int(longest['turns']):,} 轮",
+                "detail": f"来自 {longest.get('source') or 'AI'}",
             }
         )
 
