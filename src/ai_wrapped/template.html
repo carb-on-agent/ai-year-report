@@ -318,17 +318,21 @@
   .hero-card.c1 { background: var(--card-hero-1); }
   .hero-card.c2 { background: var(--card-hero-2); }
 
+  /* 网易云式大号叙事引导语（不再是灰色小字，本身就是视觉重点） */
+  .card-lead {
+    font-size: clamp(18px, 2.2vw, 22px);
+    font-weight: 800;
+    color: var(--text);
+    opacity: 0.92;
+    letter-spacing: -0.01em;
+    margin-bottom: 10px;
+  }
+
   .mega-line {
     display: flex;
     align-items: baseline;
     gap: 10px;
     flex-wrap: wrap;
-  }
-
-  .mega-anchor {
-    font-size: 16px;
-    font-weight: 800;
-    color: var(--text-sub);
   }
 
   .mega-num {
@@ -342,8 +346,8 @@
   .mega-num.g2 { background: var(--grad-2); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
   .mega-unit {
-    font-size: 20px;
-    font-weight: 800;
+    font-size: 22px;
+    font-weight: 900;
     color: var(--text-sub);
   }
 
@@ -457,19 +461,22 @@
   }
 
   .sticker-num {
-    font-size: clamp(32px, 4.2vw, 42px);
+    font-size: clamp(36px, 4.6vw, 48px);
     font-weight: 900;
     letter-spacing: -0.03em;
-    line-height: 1.1;
+    line-height: 1.08;
     font-variant-numeric: tabular-nums;
+    background: var(--grad-title);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
   .sticker-desc {
     margin-top: 10px;
-    font-size: 16px;
-    font-weight: 800;
-    color: var(--text);
-    opacity: 0.88;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-sub);
   }
 
   /* 网易云回忆风格：年度高光节点 */
@@ -659,6 +666,7 @@
 
     <section class="hero-grid">
       <div class="hero-card c1">
+        <div class="card-lead">全年一共消耗</div>
         <div class="mega-line">
           <span class="mega-num g1" id="heroTokens">0</span>
           <span class="mega-unit">Token</span>
@@ -666,8 +674,8 @@
         <div class="pill-row" id="tokenPills"></div>
       </div>
       <div class="hero-card c2">
+        <div class="card-lead">最晚熬到</div>
         <div class="mega-line">
-          <span class="mega-anchor">最晚熬到</span>
           <span class="mega-num g2" id="heroLatestTime">--:--</span>
         </div>
         <svg class="mini-wave" id="miniWaveSvg" viewBox="0 0 360 36"></svg>
@@ -677,11 +685,13 @@
 
     <section class="mid-grid">
       <div class="card">
+        <div class="card-lead">最常用的模型是</div>
         <div class="big-val" id="topModelVal">-</div>
         <div class="stack-bar" id="modelBar"></div>
         <div class="legend" id="modelLegend"></div>
       </div>
       <div class="card">
+        <div class="card-lead">对 AI 就像</div>
         <div class="big-val" id="toneTitle">-</div>
         <div class="vs-bar" id="toneBar"></div>
         <div class="vs-row" id="toneRow"></div>
@@ -690,18 +700,22 @@
 
     <section class="sticker-grid">
       <div class="sticker">
-        <div class="sticker-num" id="st1Num">1 : 0</div>
-        <div class="sticker-desc" id="st1Desc"></div>
-      </div>
-      <div class="sticker">
+        <div class="card-lead">最长的对话</div>
         <div class="sticker-num" id="st2Num">0 轮</div>
         <div class="sticker-desc" id="st2Desc"></div>
       </div>
       <div class="sticker">
+        <div class="card-lead">年度口头禅</div>
         <div class="sticker-num" id="st3Num">「-」</div>
         <div class="sticker-desc" id="st3Desc"></div>
       </div>
       <div class="sticker">
+        <div class="card-lead">人机字数比</div>
+        <div class="sticker-num" id="st1Num">1 : 0</div>
+        <div class="sticker-desc" id="st1Desc"></div>
+      </div>
+      <div class="sticker">
+        <div class="card-lead">AI 替你省下</div>
         <div class="sticker-num" id="st4Num">0 天</div>
         <div class="sticker-desc" id="st4Desc"></div>
       </div>
@@ -928,18 +942,18 @@ const REPORT = /*__WRAPPED_DATA__*/;
       `<span style="color:var(--polite)">「${esc(d.topPolite.word)}」${fmtNum(d.topPolite.count)} 次</span>` +
       `<span style="color:var(--impatient)">「${esc(d.topImp.word)}」${fmtNum(d.topImp.count)} 次</span>`;
 
-    // 4 联趣味贴纸（零后台字段小标题）
+    // 4 联趣味大卡（大号引导语 + 超大答案）
     const ratio = Number(fun.ai_reply_ratio || 0);
     document.getElementById("st1Num").textContent = `1 : ${ratio.toFixed(1)}`;
     document.getElementById("st1Desc").textContent = `你敲 1 字，AI 回 ${ratio.toFixed(1)} 字`;
 
-    document.getElementById("st2Num").textContent = `单次 ${fmtNum(d.longest.turns || 0)} 轮`;
-    document.getElementById("st2Desc").textContent = `全年最狠死磕 · ${fmtNum(ov.total_sessions)} 次会话`;
+    document.getElementById("st2Num").textContent = `${fmtNum(d.longest.turns || 0)} 轮`;
+    document.getElementById("st2Desc").textContent = `全年最狠死磕 · 共 ${fmtNum(ov.total_sessions)} 次会话`;
 
     document.getElementById("st3Num").textContent = `「${d.topPhrase.phrase}」`;
-    document.getElementById("st3Desc").textContent = d.topPhrase.count ? `年度口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次` : "年度口头禅";
+    document.getElementById("st3Desc").textContent = d.topPhrase.count ? `全年一共说了 ${fmtNum(d.topPhrase.count)} 次` : "极简风格";
 
-    document.getElementById("st4Num").textContent = `省下 ${Number(fun.saved_workdays || 0).toFixed(1)} 天`;
+    document.getElementById("st4Num").textContent = `${Number(fun.saved_workdays || 0).toFixed(1)} 天`;
     document.getElementById("st4Desc").textContent = `约替你敲键盘 ${fmtNum(Math.round(Number(fun.saved_hours || 0)))} 小时`;
 
     // 特别瞬间节点
@@ -1146,50 +1160,52 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const hHero = isTall ? 350 : 300;
       const halfW = Math.floor((innerW - gap) / 2);
 
-      // 双巨卡
+      // 双巨卡（大号引导语 + 超大数字）
       box(pad, topY, halfW, hHero, P.hero1);
-      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 96 : 86}px ${font}`;
-      ctx.fillText(fmtTokensZh(ov.estimated_tokens), pad + 34, topY + 130);
-      ctx.fillStyle = P.sub; ctx.font = `800 32px ${font}`;
-      ctx.fillText("Token", pad + 36, topY + 180);
+      ctx.fillStyle = P.text; ctx.font = `800 36px ${font}`;
+      ctx.fillText("全年一共消耗", pad + 34, topY + 64);
+      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 98 : 86}px ${font}`;
+      ctx.fillText(fmtTokensZh(ov.estimated_tokens), pad + 34, topY + 178);
       ctx.fillStyle = P.text; ctx.font = `700 28px ${font}`;
-      ctx.fillText(`≈ ${Number(ov.books_equivalent || 0).toFixed(1)} 套《三体》 · 约 $${Math.round(Number(ov.estimated_cost_usd || 0))}`, pad + 34, topY + hHero - 38);
+      ctx.fillText(`Token · ≈ ${Number(ov.books_equivalent || 0).toFixed(1)} 套《三体》 · 约 $${Math.round(Number(ov.estimated_cost_usd || 0))}`, pad + 34, topY + hHero - 36);
 
       const rx = pad + halfW + gap;
       box(rx, topY, halfW, hHero, P.hero2);
-      ctx.fillStyle = P.sub; ctx.font = `800 30px ${font}`;
-      ctx.fillText("最晚熬到", rx + 34, topY + 62);
-      ctx.fillStyle = P.a2; ctx.font = `900 ${isTall ? 110 : 98}px ${font}`;
-      ctx.fillText(d.latest.time || "--:--", rx + 34, topY + 188);
+      ctx.fillStyle = P.text; ctx.font = `800 36px ${font}`;
+      ctx.fillText("最晚熬到", rx + 34, topY + 64);
+      ctx.fillStyle = P.a2; ctx.font = `900 ${isTall ? 114 : 100}px ${font}`;
+      ctx.fillText(d.latest.time || "--:--", rx + 34, topY + 186);
       ctx.fillStyle = P.text; ctx.font = `700 28px ${font}`;
-      ctx.fillText(`${fmtDateShort(d.latest.date)} · 深夜占比 ${Number(late.late_pct || 0).toFixed(1)}%`, rx + 34, topY + hHero - 38);
+      ctx.fillText(`${fmtDateShort(d.latest.date)} · 深夜占比 ${Number(late.late_pct || 0).toFixed(1)}%`, rx + 34, topY + hHero - 36);
 
-      // 真爱模型 + 礼貌对决
+      // 最常用的模型 + 对 AI 的态度
       const y2 = topY + hHero + gap;
-      const hMid = isTall ? 260 : 220;
+      const hMid = isTall ? 278 : 236;
       box(pad, y2, innerW, hMid, P.card);
-      ctx.fillStyle = P.text; ctx.font = `900 58px ${font}`;
-      ctx.fillText(`${d.topModel.family} · ${Number(d.topModel.pct || 0).toFixed(1)}%`, pad + 36, y2 + 92);
+      ctx.fillStyle = P.text; ctx.font = `800 34px ${font}`;
+      ctx.fillText("最常用的模型是", pad + 36, y2 + 58);
+      ctx.fillStyle = P.a1; ctx.font = `900 62px ${font}`;
+      ctx.fillText(`${d.topModel.family} · ${Number(d.topModel.pct || 0).toFixed(1)}%`, pad + 36, y2 + 134);
       let bx = pad + 36; const bw = innerW - 72;
       models.forEach(m => {
         const sw = Math.max(14, Math.round(bw * (Number(m.pct || 0) / 100)));
         ctx.fillStyle = MODEL_COLORS[m.family] || MODEL_COLORS.Other;
-        ctx.fillRect(bx, y2 + 124, Math.min(sw, pad + 36 + bw - bx), 24);
+        ctx.fillRect(bx, y2 + 162, Math.min(sw, pad + 36 + bw - bx), 22);
         bx += sw;
       });
-      ctx.fillStyle = P.sub; ctx.font = `700 28px ${font}`;
-      ctx.fillText(`${tone.style_label || "冷静指挥官"} ${d.politePct}%   ·   「${d.topPolite.word}」${fmtNum(d.topPolite.count)} 次 vs 「${d.topImp.word}」${fmtNum(d.topImp.count)} 次`, pad + 36, y2 + hMid - 34);
+      ctx.fillStyle = P.sub; ctx.font = `800 28px ${font}`;
+      ctx.fillText(`对 AI 就像 ${tone.style_label || "冷静指挥官"} (${d.politePct}%)  ·  「${d.topPolite.word}」${fmtNum(d.topPolite.count)} 次 vs 「${d.topImp.word}」${fmtNum(d.topImp.count)} 次`, pad + 36, y2 + hMid - 28);
 
-      // 2x2 趣味反差大贴纸（手机小屏清晰易读）
+      // 2x2 大号引导语 + 超大数字卡
       const y3 = y2 + hMid + gap;
-      const hStkRow = isTall ? 176 : 148;
+      const hStkRow = isTall ? 196 : 164;
       const hStk = hStkRow * 2 + gap;
       const sw2 = Math.floor((innerW - gap) / 2);
       const stks = [
-        [`1 : ${Number(fun.ai_reply_ratio || 0).toFixed(1)}`, `你敲 1 字，AI 回 ${Number(fun.ai_reply_ratio || 0).toFixed(1)} 字`],
-        [`单次 ${fmtNum(d.longest.turns || 0)} 轮`, `全年最狠死磕 · ${fmtNum(ov.total_sessions)} 次会话`],
-        [`「${d.topPhrase.phrase}」`, `年度口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`],
-        [`省下 ${Number(fun.saved_workdays || 0).toFixed(1)} 天`, `约替你敲键盘 ${fmtNum(Math.round(Number(fun.saved_hours || 0)))} 小时`]
+        ["最长的对话", `${fmtNum(d.longest.turns || 0)} 轮`, `全年最狠死磕 · ${fmtNum(ov.total_sessions)} 次会话`],
+        ["年度口头禅", `「${d.topPhrase.phrase}」`, `全年一共说了 ${fmtNum(d.topPhrase.count)} 次`],
+        ["人机字数比", `1 : ${Number(fun.ai_reply_ratio || 0).toFixed(1)}`, `你敲 1 字，AI 回 ${Number(fun.ai_reply_ratio || 0).toFixed(1)} 字`],
+        ["AI 替你省下", `${Number(fun.saved_workdays || 0).toFixed(1)} 天`, `约替你敲键盘 ${fmtNum(Math.round(Number(fun.saved_hours || 0)))} 小时`]
       ];
       stks.forEach((it, i) => {
         const col = i % 2;
@@ -1197,10 +1213,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
         const sx = pad + col * (sw2 + gap);
         const sy = y3 + row * (hStkRow + gap);
         box(sx, sy, sw2, hStkRow, P.card);
-        ctx.fillStyle = P.text; ctx.font = `900 ${isTall ? 54 : 48}px ${font}`;
-        ctx.fillText(it[0], sx + 32, sy + (isTall ? 84 : 72));
-        ctx.fillStyle = P.sub; ctx.font = `800 ${isTall ? 30 : 27}px ${font}`;
-        ctx.fillText(it[1], sx + 32, sy + hStkRow - 30);
+        ctx.fillStyle = P.text; ctx.font = `800 ${isTall ? 32 : 28}px ${font}`;
+        ctx.fillText(it[0], sx + 32, sy + (isTall ? 54 : 46));
+        ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 58 : 50}px ${font}`;
+        ctx.fillText(it[1], sx + 32, sy + (isTall ? 126 : 108));
+        ctx.fillStyle = P.sub; ctx.font = `700 ${isTall ? 26 : 23}px ${font}`;
+        ctx.fillText(it[2], sx + 32, sy + hStkRow - 22);
       });
 
       // 特别瞬间节点（9:16 放 4 个，3:4 放 3 个）
