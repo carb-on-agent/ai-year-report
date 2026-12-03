@@ -39,7 +39,13 @@
 
 ## 30 秒快速上手
 
-### 方式一：作为 Agent Skill 一句话生成（推荐，含专属毒舌 AI 点评）
+### 方式一：零命令行！直接复制一句话发给你的 AI（最推荐）
+
+打开 **Claude Code / Codex / Antigravity / Cursor**，直接复制下面这句话发送，让 AI 自动克隆、安装并替你生成高清 PNG 海报：
+
+> 帮我克隆 `https://github.com/<your-username>/ai-wrapped`，执行 `./install.sh` 安装 `ai-wrapped` Skill，然后直接用它扫描我本机 2026 年的 AI 对话记录，生成我的年度高清 PNG 海报。
+
+### 方式二：手动安装为跨端 Agent Skill
 
 兼容 **Claude Code**、**Codex CLI**、**Antigravity**、**Cursor**。
 

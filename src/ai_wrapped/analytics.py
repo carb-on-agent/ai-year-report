@@ -539,9 +539,13 @@ def _build_default_commentary(
         )
 
     share_copy = (
-        f"我的 {year} AI Wrapped 出炉：年度人格「{persona['title']}」（{style_label}）！\n"
-        f"全年 {active_days} 天累计 {total_turns} 轮对话，主力搭档 {top_model}（{top_model_pct:.1f}%），文字量 ≈ {books:.2f} 套《三体》全集。\n"
-        f"{roast_line} #AIWrapped{year}"
+        f"我的 {year} AI 年度账单出炉：年度人格【{persona['title']}】（{style_label}）\n"
+        f"消耗 {overview['estimated_tokens'] / 1e8:.2f} 亿 Token（≈ {books:.1f} 套《三体》），主力模型 {top_model}（{top_model_pct:.1f}%）。\n"
+        f"评论区晒出你的 Token 量和礼貌率，看看谁才是真·赛博包工头 👇 #AIWrapped{year}"
+        if overview.get("estimated_tokens", 0) >= 1e8
+        else f"我的 {year} AI 年度账单出炉：年度人格【{persona['title']}】（{style_label}）\n"
+        f"累计 {total_turns:,} 轮对话，主力模型 {top_model}（{top_model_pct:.1f}%），文字量 ≈ {books:.1f} 套《三体》。\n"
+        f"评论区晒出你的 Token 量和礼貌率，看看谁才是真·赛博包工头 👇 #AIWrapped{year}"
     )
 
     highlights: List[Dict[str, str]] = []
@@ -1165,21 +1169,41 @@ def _build_fun_stats_and_milestones(
         "tool_calls": int(day_tools.get(busiest_date, 0)),
     }
 
-    # 五维赛博能力雷达（0-100 客观量化映射）
+    # 五维赛博能力雷达（使用平滑饱和曲线拉开区分度，避免多人同时触顶 100 分）
     late_pct_val = float(late_night.get("late_pct") or 0.0)
     polite_ratio_val = float(tone.get("polite_ratio") or 0.5)
     total_turns_val = max(1, int(overview.get("total_turns") or 0))
     total_tools_val = int(overview.get("tool_calls") or 0)
     longest_turns_val = int((late_night.get("longest_session") or {}).get("turns") or 0)
     top_model_pct = float(models[0]["pct"]) if models else 0.0
+    tools_per_turn = total_tools_val / total_turns_val
+
+    def _sat(val: float, half_point: float, floor: int = 12, cap: int = 98) -> int:
+        if val <= 0:
+            return floor
+        raw = cap * (val / (val + half_point))
+        return min(cap, max(floor, int(round(raw))))
 
     radar = [
-        {"label": "熬夜指数", "score": min(100, max(12, int(round(late_pct_val * 2.4 + 12))))},
-        {"label": "礼貌指数", "score": min(100, max(10, int(round(polite_ratio_val * 100))))},
-        {"label": "指挥欲", "score": min(100, max(15, int(round((total_tools_val / total_turns_val) * 18 + 15))))},
-        {"label": "死磕度", "score": min(100, max(15, int(round(min(longest_turns_val, 160) / 160.0 * 85 + 15))))},
-        {"label": "专一度", "score": min(100, max(15, int(round(top_model_pct))))},
+        {"label": "熬夜指数", "score": _sat(late_pct_val, 14.0)},
+        {"label": "礼貌指数", "score": min(99, max(10, int(round(polite_ratio_val * 100))))},
+        {"label": "指挥欲", "score": _sat(tools_per_turn, 2.2)},
+        {"label": "死磕度", "score": _sat(float(longest_turns_val), 45.0)},
+        {"label": "专一度", "score": min(99, max(15, int(round(top_model_pct))))},
     ]
+
+    # 计算实际记录跨度天数，用于区分“全年长期记录”与“近期高密度爆发”
+    active_dates_sorted = sorted(d for d, cnt in daily_counts.items() if cnt > 0)
+    if len(active_dates_sorted) >= 2:
+        try:
+            active_span_days = (
+                date.fromisoformat(active_dates_sorted[-1])
+                - date.fromisoformat(active_dates_sorted[0])
+            ).days + 1
+        except ValueError:
+            active_span_days = len(active_dates_sorted)
+    else:
+        active_span_days = len(active_dates_sorted)
 
     # 动态解锁年度成就勋章（最多展示 6 枚最具辨识度）
     achievements: List[Dict[str, str]] = []
@@ -1226,6 +1250,8 @@ def _build_fun_stats_and_milestones(
         "question_count": question_count,
         "exclamation_count": exclamation_count,
         "ai_reply_ratio": ai_reply_ratio,
+        "ai_output_chars": ai_chars,
+        "active_span_days": active_span_days,
         "saved_hours": saved_hours,
         "saved_workdays": saved_workdays,
         "coffee_cups": coffee_cups,

@@ -317,6 +317,13 @@ const REPORT = /*__WRAPPED_DATA__*/;
     };
   }
 
+  function fmtCharsZh(n) {
+    const num = Number(n || 0);
+    if (num >= 1e8) return (num / 1e8).toFixed(2) + " 亿字";
+    if (num >= 1e4) return Math.round(num / 1e4).toLocaleString("zh-CN") + " 万字";
+    return num.toLocaleString("zh-CN") + " 字";
+  }
+
   function getDisplayData() {
     const title = comm.persona_title || persona.title || "AI 重度协作者";
     const roast = comm.roast_line || persona.summary || "这一年，你和 AI 一起熬过了无数个深夜。";
@@ -329,9 +336,14 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const politePct = Math.round(Number(tone.polite_ratio || 0) * 1000) / 10;
     const tier = fun.tier || { level: "Lv.3", title: "效率觉醒者", icon: "🚀" };
     const coffee = Number(fun.coffee_cups || 0);
+    const aiOutChars = Number(fun.ai_output_chars || Math.max(0, Number(ov.total_chars || 0) * 0.7));
+    const activeSpan = Number(fun.active_span_days || ov.active_days || 0);
+    const activeBadge = (activeSpan > 0 && activeSpan <= 60 && Number(ov.active_days || 0) <= 45)
+      ? `近 ${fmtNum(ov.active_days)} 天爆发 · 最长连击 ${fmtNum(ov.longest_streak)} 天`
+      : `活跃 ${fmtNum(ov.active_days)} 天 · 最长连击 ${fmtNum(ov.longest_streak)} 天`;
     const shareCopy = comm.share_copy ||
-      `${year} 我的 AI 年度账单：消耗 ${fmtTokensZh(ov.estimated_tokens)} Token（≈${ov.books_equivalent || 0} 套《三体》），最晚熬到 ${latest.time || "--:--"}！年度人格【${title}】#AIWrapped${year}`;
-    return { title, roast, latest, longest, topModel, topPolite, topImp, topPhrase, politePct, tier, coffee, shareCopy };
+      `${year} 我的 AI 年度账单：消耗 ${fmtTokensZh(ov.estimated_tokens)} Token（≈${ov.books_equivalent || 0} 套《三体》），最晚熬到 ${latest.time || "--:--"}！年度人格【${title}】\n评论区晒出你的 Token 量和礼貌率，看看谁才是真·赛博包工头 👇 #AIWrapped${year}`;
+    return { title, roast, latest, longest, topModel, topPolite, topImp, topPhrase, politePct, tier, coffee, aiOutChars, activeBadge, shareCopy };
   }
 
   function rr(ctx, x, y, w, h, r) {
@@ -446,7 +458,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
   }
 
   // 智能双视角热力图（清晰模块头 + 中间细分割线 + 左日历右脉冲柱）
-  function drawSmartHeatmap(ctx, x, y, w, h, P, font) {
+  function drawSmartHeatmap(ctx, x, y, w, h, P, font, activeBadge) {
     const { cells, rangeLabel, isTrimmed } = getHeatmapSlice();
     rr(ctx, x + 32, y + 25, 6, 26, 3);
     ctx.fillStyle = P.a1; ctx.fill();
@@ -454,7 +466,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
     ctx.fillText(`${rangeLabel} 活跃轨迹`, x + 48, y + 47);
     ctx.textAlign = "right";
     ctx.fillStyle = P.sub; ctx.font = `700 23px ${font}`;
-    ctx.fillText(`活跃 ${fmtNum(ov.active_days)} 天 · 最长连击 ${fmtNum(ov.longest_streak)} 天`, x + w - 32, y + 47);
+    ctx.fillText(activeBadge || `活跃 ${fmtNum(ov.active_days)} 天 · 最长连击 ${fmtNum(ov.longest_streak)} 天`, x + w - 32, y + 47);
     ctx.textAlign = "left";
 
     if (!cells.length) return;
@@ -691,14 +703,14 @@ const REPORT = /*__WRAPPED_DATA__*/;
         ["最长的对话", `${fmtNum(d.longest.turns || 0)} 轮`],
         ["年度口头禅", `「${d.topPhrase.phrase}」`],
         ["人机字数比", `1 : ${Number(fun.ai_reply_ratio || 0).toFixed(1)}`],
-        ["AI 替你省下", `${Number(fun.saved_workdays || 0).toFixed(1)} 天`]
+        ["AI 替你写了", fmtCharsZh(d.aiOutChars)]
       ];
       qPairs.forEach((qp, qi) => {
         const qx = x3 + 34 + (qi % 2) * ((c3W - 68) / 2);
         const qy = qy0 + Math.floor(qi / 2) * 126;
         ctx.fillStyle = P.sub; ctx.font = `800 24px ${font}`;
         ctx.fillText(qp[0], qx, qy);
-        ctx.fillStyle = qi < 2 ? P.a1 : P.text; ctx.font = `900 42px ${font}`;
+        ctx.fillStyle = qi === 1 ? P.a2 : (qi === 0 ? P.a1 : P.text); ctx.font = `900 44px ${font}`;
         ctx.fillText(qp[1], qx, qy + 54);
       });
 
@@ -709,7 +721,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       // 左+中底部：智能双视角热力图
       const yBot = topY + rH + gap;
       box(pad, yBot, c1W + gap + c2W, bH, P.cardSoft);
-      drawSmartHeatmap(ctx, pad, yBot, c1W + gap + c2W, bH, P, font);
+      drawSmartHeatmap(ctx, pad, yBot, c1W + gap + c2W, bH, P, font, d.activeBadge);
     } else {
       // 竖版（小红书/评论区 3:4 = 1500×2000，朋友圈 9:16 = 1440×2560）
       const isTall = ratio === "9:16";
@@ -803,10 +815,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const qcw = Math.floor((qw - qGap) / 2);
       const qch = Math.floor((hSpread - qGap) / 2);
       const rItems = [
-        ["最长的对话", `${fmtNum(d.longest.turns || 0)} 轮`, `全年 ${fmtNum(ov.total_sessions)} 次会话`, true],
-        ["年度口头禅", `「${d.topPhrase.phrase}」`, `一共说了 ${fmtNum(d.topPhrase.count)} 次`, true],
-        ["人机字数比", `1 : ${Number(fun.ai_reply_ratio || 0).toFixed(1)}`, `抛出 ${fmtNum(fun.question_count || 0)} 个问题`, false],
-        ["AI 替你省下", `${Number(fun.saved_workdays || 0).toFixed(1)} 天`, `周末占比 ${Number(fun.weekend_pct || 0).toFixed(1)}%`, false]
+        ["最长的对话", `${fmtNum(d.longest.turns || 0)} 轮`, `全年 ${fmtNum(ov.total_sessions)} 次会话`, P.a1],
+        ["年度口头禅", `「${d.topPhrase.phrase}」`, `一共说了 ${fmtNum(d.topPhrase.count)} 次`, P.a2],
+        ["人机字数比", `1 : ${Number(fun.ai_reply_ratio || 0).toFixed(1)}`, `抛出 ${fmtNum(fun.question_count || 0)} 个问题`, P.text],
+        ["AI 替你写了", fmtCharsZh(d.aiOutChars), `周末占比 ${Number(fun.weekend_pct || 0).toFixed(1)}% · ${fun.weekend_label || ""}`, P.text]
       ];
       rItems.forEach((it, i) => {
         const ix = qx0 + (i % 2) * (qcw + qGap);
@@ -814,8 +826,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
         box(ix, iy, qcw, qch, P.card);
         ctx.fillStyle = P.sub; ctx.font = `800 ${isTall ? 26 : 24}px ${font}`;
         ctx.fillText(it[0], ix + 26, iy + (isTall ? 48 : 42));
-        ctx.fillStyle = it[3] ? P.a1 : P.text; ctx.font = `900 ${isTall ? 52 : 46}px ${font}`;
-        ctx.fillText(it[1], ix + 26, iy + (isTall ? 122 : 106));
+        ctx.fillStyle = it[3]; ctx.font = `900 ${i === 1 ? (isTall ? 58 : 52) : (isTall ? 52 : 46)}px ${font}`;
+        ctx.fillText(it[1], ix + 26, iy + (isTall ? 124 : 108));
         ctx.fillStyle = P.muted; ctx.font = `700 ${isTall ? 22 : 21}px ${font}`;
         ctx.fillText(it[2], ix + 26, iy + qch - 24);
       });
@@ -876,15 +888,17 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const hHm = H - nextY - pad - 48;
       if (hHm >= 200) {
         box(pad, nextY, innerW, hHm, P.cardSoft);
-        drawSmartHeatmap(ctx, pad, nextY, innerW, hHm, P, font);
+        drawSmartHeatmap(ctx, pad, nextY, innerW, hHm, P, font, d.activeBadge);
       }
     }
 
-    // 极简本地隐私水印
+    // 底部强回流传播钩子 + 本地隐私背书
+    ctx.fillStyle = P.sub;
+    ctx.font = `700 22px ${font}`;
+    ctx.fillText(`GitHub 搜 ai-wrapped 生成同款 ${year} AI 账单`, pad, H - 28);
+    ctx.textAlign = "right";
     ctx.fillStyle = P.muted;
     ctx.font = `600 22px ${font}`;
-    ctx.fillText(`Generated locally with AI Wrapped ${year}`, pad, H - 28);
-    ctx.textAlign = "right";
     ctx.fillText("100% 本地离线生成 · 零隐私上传", W - pad, H - 28);
     ctx.textAlign = "left";
 
