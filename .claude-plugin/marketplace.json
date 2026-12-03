@@ -1,0 +1,14 @@
+{
+  "name": "ai-wrapped",
+  "owner": { "name": "YangZijian19" },
+  "metadata": { "description": "Local AI usage reports for coding agents." },
+  "plugins": [
+    {
+      "name": "ai-wrapped",
+      "description": "Generate a local AI usage year-in-review poster.",
+      "source": "./",
+      "strict": false,
+      "skills": ["./skills/ai-wrapped"]
+    }
+  ]
+}

@@ -12,6 +12,8 @@ venv/
 
 # 禁止提交任何个人生成的年度报告或脱敏中间文件
 ai-wrapped-*.html
+ai-wrapped-*.png
+ai-wrapped-*.json
 wrapped-*.html
 wrapped-*.json
 output/
