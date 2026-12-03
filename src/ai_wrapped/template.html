@@ -438,37 +438,38 @@
     font-weight: 800;
   }
 
-  /* 趣味反差 4 联贴纸带（零字段小标题，全部自然人话自解释） */
+  /* 趣味反差 2×2 大贴纸（大字 + 醒目灵魂短句，手机小屏一眼看清） */
   .sticker-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
     margin-bottom: 16px;
   }
 
   .sticker {
     background: var(--card-accent);
     border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 18px 18px 16px;
+    border-radius: 22px;
+    padding: 22px 24px 20px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
   }
 
   .sticker-num {
-    font-size: clamp(24px, 3.1vw, 32px);
+    font-size: clamp(32px, 4.2vw, 42px);
     font-weight: 900;
     letter-spacing: -0.03em;
-    line-height: 1.15;
+    line-height: 1.1;
     font-variant-numeric: tabular-nums;
   }
 
   .sticker-desc {
-    margin-top: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text-sub);
+    margin-top: 10px;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+    opacity: 0.88;
   }
 
   /* 网易云回忆风格：年度高光节点 */
@@ -543,17 +544,17 @@
   }
 
   .node-head {
-    font-size: 17px;
+    font-size: 19px;
     font-weight: 900;
     line-height: 1.28;
     position: relative;
   }
 
   .node-detail {
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 700;
     color: var(--text-sub);
-    margin-top: 6px;
+    margin-top: 7px;
     position: relative;
   }
 
@@ -1179,23 +1180,27 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillStyle = P.sub; ctx.font = `700 28px ${font}`;
       ctx.fillText(`${tone.style_label || "冷静指挥官"} ${d.politePct}%   ·   「${d.topPolite.word}」${fmtNum(d.topPolite.count)} 次 vs 「${d.topImp.word}」${fmtNum(d.topImp.count)} 次`, pad + 36, y2 + hMid - 34);
 
-      // 4 联趣味贴纸（2x2 或 1x4）
+      // 2x2 趣味反差大贴纸（手机小屏清晰易读）
       const y3 = y2 + hMid + gap;
-      const hStk = isTall ? 235 : 200;
-      const sw4 = Math.floor((innerW - gap * 3) / 4);
+      const hStkRow = isTall ? 176 : 148;
+      const hStk = hStkRow * 2 + gap;
+      const sw2 = Math.floor((innerW - gap) / 2);
       const stks = [
-        [`1 : ${Number(fun.ai_reply_ratio || 0).toFixed(1)}`, "人机字数比"],
-        [`${fmtNum(d.longest.turns || 0)} 轮`, "单次最狠死磕"],
-        [`「${d.topPhrase.phrase}」`, `${fmtNum(d.topPhrase.count)} 次口头禅`],
-        [`${Number(fun.saved_workdays || 0).toFixed(1)} 天`, "AI 替你省下"]
+        [`1 : ${Number(fun.ai_reply_ratio || 0).toFixed(1)}`, `你敲 1 字，AI 回 ${Number(fun.ai_reply_ratio || 0).toFixed(1)} 字`],
+        [`单次 ${fmtNum(d.longest.turns || 0)} 轮`, `全年最狠死磕 · ${fmtNum(ov.total_sessions)} 次会话`],
+        [`「${d.topPhrase.phrase}」`, `年度口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`],
+        [`省下 ${Number(fun.saved_workdays || 0).toFixed(1)} 天`, `约替你敲键盘 ${fmtNum(Math.round(Number(fun.saved_hours || 0)))} 小时`]
       ];
       stks.forEach((it, i) => {
-        const sx = pad + i * (sw4 + gap);
-        box(sx, y3, sw4, hStk, P.card);
-        ctx.fillStyle = P.text; ctx.font = `900 44px ${font}`;
-        ctx.fillText(it[0], sx + 22, y3 + 106);
-        ctx.fillStyle = P.sub; ctx.font = `700 24px ${font}`;
-        ctx.fillText(it[1], sx + 22, y3 + hStk - 36);
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const sx = pad + col * (sw2 + gap);
+        const sy = y3 + row * (hStkRow + gap);
+        box(sx, sy, sw2, hStkRow, P.card);
+        ctx.fillStyle = P.text; ctx.font = `900 ${isTall ? 54 : 48}px ${font}`;
+        ctx.fillText(it[0], sx + 32, sy + (isTall ? 84 : 72));
+        ctx.fillStyle = P.sub; ctx.font = `800 ${isTall ? 30 : 27}px ${font}`;
+        ctx.fillText(it[1], sx + 32, sy + hStkRow - 30);
       });
 
       // 特别瞬间节点（9:16 放 4 个，3:4 放 3 个）
