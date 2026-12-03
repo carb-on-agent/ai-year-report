@@ -306,6 +306,14 @@ def _extract_catchphrases(user_texts: Sequence[str], limit: int = 6) -> List[Dic
         first_line = safe.strip().splitlines()[0].strip() if safe.strip() else ""
         if not first_line:
             continue
+        # 过滤附件占位符与多智能体框架系统短语
+        if (
+            first_line.startswith(("[", "<", "/", "#"))
+            or "Image #" in first_line
+            or "Orca restarted" in first_line
+            or "[REDACTED" in first_line
+        ):
+            continue
         # 若整句很短（2~18 字符），直接作为完整口头禅候选
         compact = re.sub(r"\s+", " ", first_line).strip(" ，,。.!！?？:：;；")
         if 2 <= len(compact) <= 18 and "[REDACTED" not in compact:
@@ -769,18 +777,22 @@ def analyze_sessions(
                 if 0 <= m_dt.hour < 5:
                     session_is_late = True
 
-                # 仅以真实用户消息作为“最晚一次互动时刻”的展示片段
+                # 仅以真实用户消息作为“最晚一次互动时刻”，safe 版本绝不暴露对话原文
                 if is_real_user_msg:
                     is_after_midnight = 1 if 0 <= m_dt.hour < 5 else 0
                     minute_of_day = m_dt.hour * 60 + m_dt.minute
                     raw_snip = re.sub(r"\s+", " ", text_raw)[:100]
-                    safe_snip = sanitize_text(raw_snip)
+                    time_str = m_dt.strftime("%H:%M")
+                    if is_after_midnight:
+                        safe_snip = f"凌晨 {time_str} · 还在和 {src_label} 并肩作战"
+                    else:
+                        safe_snip = f"{time_str} · 在 {src_label} 深夜收尾"
                     candidate = (
                         is_after_midnight,
                         minute_of_day,
                         {
                             "date": day_key,
-                            "time": m_dt.strftime("%H:%M"),
+                            "time": time_str,
                             "source": src_label,
                             "snippet_safe": safe_snip,
                             "snippet_raw": raw_snip,

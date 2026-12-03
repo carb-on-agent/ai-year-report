@@ -170,7 +170,10 @@ class TestSanitizer(unittest.TestCase):
         catchphrases = [c["phrase"] for c in report.tone["catchphrases"]]
         for bad in ("[Orca] task update", "<SYSTEM_MESSAGE>", "Look around:"):
             self.assertFalse(any(bad in p for p in catchphrases))
-        self.assertIn("FastAPI", report.late_night["latest_moment"]["snippet_safe"])
+        # snippet_safe 严禁暴露对话原文，仅保留时间与工具摘要；snippet_raw 供离线留念
+        self.assertIn("02:15", report.late_night["latest_moment"]["snippet_safe"])
+        self.assertNotIn("FastAPI", report.late_night["latest_moment"]["snippet_safe"])
+        self.assertIn("FastAPI", report.late_night["latest_moment"]["snippet_raw"])
         self.assertNotIn("Orca", report.late_night["latest_moment"]["snippet_safe"])
 
         for m in digest["monthly_samples"]:

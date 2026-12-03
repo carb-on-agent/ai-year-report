@@ -76,6 +76,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="生成 HTML 后不自动在浏览器中打开",
     )
     parser.add_argument(
+        "--include-raw",
+        action="store_true",
+        help="可选：在 HTML 中保留原始项目名与原文片段（默认严格脱敏，不写入任何原始隐私字段）",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"%(prog)s {__version__}",
@@ -108,6 +113,21 @@ def _parse_sources(raw: Optional[str]) -> Optional[List[str]]:
         return None
     items = [part.strip() for part in raw.split(",") if part.strip()]
     return items or None
+
+
+def _strip_raw_fields(report_dict: Dict[str, Any]) -> Dict[str, Any]:
+    """默认严格脱敏：渲染 HTML 前剥离所有 *_raw 隐私字段，确保源码零泄露。"""
+    cleaned = json.loads(json.dumps(report_dict, ensure_ascii=False))
+    cleaned["projects_raw"] = []
+    late_night = cleaned.get("late_night")
+    if isinstance(late_night, dict):
+        latest = late_night.get("latest_moment")
+        if isinstance(latest, dict):
+            latest["snippet_raw"] = ""
+        longest = late_night.get("longest_session")
+        if isinstance(longest, dict):
+            longest["project_raw"] = ""
+    return cleaned
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -157,7 +177,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
         output_path = Path(output_str).expanduser()
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        render_html(report_dict, output_path=str(output_path))
+        render_payload = report_dict if args.include_raw else _strip_raw_fields(report_dict)
+        render_html(render_payload, output_path=str(output_path))
         print(f"[ai-wrapped] 已生成年度报告 HTML: {output_path.resolve()}")
 
         overview = report_dict.get("overview") or {}
