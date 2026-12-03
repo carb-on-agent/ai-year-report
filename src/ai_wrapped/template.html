@@ -586,27 +586,32 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillText(title, x + 16, y);
     }
 
-    // ===== 顶部刊头：纯事实、零抽象称号、0.2 秒识别 =====
+    // ===== 顶部刊头：超大主标题 + 宽间距 3 核心大数（彻底告别密集 · 文字串） =====
     const clockR = ratio === "16:9" ? 96 : 104;
     drawClock(ctx, W - pad - clockR - 8, pad + clockR + 10, clockR, P, font);
 
     ctx.fillStyle = P.text;
     ctx.font = `900 ${ratio === "16:9" ? 78 : 84}px ${font}`;
-    ctx.fillText(`${year} AI 使用年度报告`, pad, pad + 78);
+    ctx.fillText(`${year} AI 使用年度报告`, pad, pad + 82);
 
-    // 第二行：本地工具栈 + 核心规模总账（全真数据）
-    ctx.fillStyle = P.a1;
-    ctx.font = `800 32px ${font}`;
-    ctx.fillText(d.sourceNames, pad, pad + 138);
+    // 第二行：3 组大号亮白数字 + 退灰小单位，宽间距呼吸感
+    const kpis = [
+      [fmtNum(ov.total_sessions), "次会话"],
+      [fmtNum(ov.total_turns), "轮对话"],
+      [fmtNum(ov.tool_calls), "次工具调用"]
+    ];
+    let kx = pad;
+    const ky = pad + 162;
+    kpis.forEach(([numStr, unitStr]) => {
+      ctx.fillStyle = P.a1; ctx.font = `900 42px ${font}`;
+      ctx.fillText(numStr, kx, ky);
+      kx += ctx.measureText(numStr).width + 8;
+      ctx.fillStyle = P.sub; ctx.font = `700 24px ${font}`;
+      ctx.fillText(unitStr, kx, ky - 2);
+      kx += ctx.measureText(unitStr).width + 44;
+    });
 
-    // 第三行：纯统计摘要（左配细竖线突出阅读聚焦）
-    rr(ctx, pad, pad + 164, 5, 32, 2.5);
-    ctx.fillStyle = P.a2; ctx.fill();
-    ctx.fillStyle = P.sub;
-    ctx.font = `700 27px ${font}`;
-    ctx.fillText(d.summaryLine, pad + 18, pad + 190);
-
-    const topY = pad + 244;
+    const topY = pad + 224;
 
     if (ratio === "16:9") {
       const c1W = Math.round(innerW * 0.35);
@@ -684,79 +689,135 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const isTall = ratio === "9:16";
       const halfW = Math.floor((innerW - gap) / 2);
 
-      // Row 1：双绝对主角巨卡（纯真实 AI 使用指标，零抽象比喻）
-      const hHero = isTall ? 328 : 276;
+      // Row 1：双绝对主角巨卡（底部改为宽间距 3 分栏，数字大而亮、标签退灰，彻底不密！）
+      const hHero = isTall ? 336 : 284;
       heroBox(pad, topY, halfW, hHero, P.hero1A, P.hero1B, P.hero1Border, P.a1);
-      ctx.fillStyle = P.text; ctx.font = `800 32px ${font}`;
-      ctx.fillText("全年总消耗 Token", pad + 34, topY + 58);
-      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 104 : 94}px ${font}`;
-      ctx.fillText(fmtTokensZh(ov.estimated_tokens), pad + 34, topY + (isTall ? 170 : 154));
-      const tokW = ctx.measureText(fmtTokensZh(ov.estimated_tokens)).width;
       ctx.fillStyle = P.sub; ctx.font = `800 30px ${font}`;
-      ctx.fillText("Token", pad + 44 + tokW, topY + (isTall ? 170 : 154));
-      ctx.fillStyle = P.text; ctx.font = `800 25px ${font}`;
-      ctx.fillText(`输入 ${fmtTokensZh(ov.input_tokens)} · 输出 ${fmtTokensZh(ov.output_tokens)}`, pad + 34, topY + hHero - 62);
-      ctx.fillStyle = P.sub; ctx.font = `700 23px ${font}`;
-      ctx.fillText(`估算 API 成本约 $${Math.round(Number(ov.estimated_cost_usd || 0)).toLocaleString("zh-CN")} · ${fmtNum(ov.total_turns)} 轮对话`, pad + 34, topY + hHero - 26);
+      ctx.fillText("全年总消耗 Token", pad + 34, topY + 56);
+      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 104 : 94}px ${font}`;
+      ctx.fillText(fmtTokensZh(ov.estimated_tokens), pad + 34, topY + (isTall ? 166 : 150));
+      const tokW = ctx.measureText(fmtTokensZh(ov.estimated_tokens)).width;
+      ctx.fillStyle = P.sub; ctx.font = `800 28px ${font}`;
+      ctx.fillText("Token", pad + 44 + tokW, topY + (isTall ? 166 : 150));
+
+      // Token 卡底部：3 等分干净结构列（标签退灰 + 数值加粗放亮，零 · 粘连）
+      const tCols = [
+        ["输入", fmtTokensZh(ov.input_tokens)],
+        ["输出", fmtTokensZh(ov.output_tokens)],
+        ["估算成本", `$${Math.round(Number(ov.estimated_cost_usd || 0)).toLocaleString("zh-CN")}`]
+      ];
+      const tcW = Math.floor((halfW - 68) / 3);
+      const tcY = topY + hHero - (isTall ? 78 : 66);
+      tCols.forEach(([lbl, val], ci) => {
+        const cx = pad + 34 + ci * tcW;
+        ctx.fillStyle = P.muted; ctx.font = `700 21px ${font}`;
+        ctx.fillText(lbl, cx, tcY);
+        ctx.fillStyle = P.text; ctx.font = `900 30px ${font}`;
+        ctx.fillText(val, cx, tcY + 38);
+      });
 
       const rx = pad + halfW + gap;
       heroBox(rx, topY, halfW, hHero, P.hero2A, P.hero2B, P.hero2Border, P.a2);
-      ctx.fillStyle = P.text; ctx.font = `800 32px ${font}`;
-      ctx.fillText("最晚使用时间", rx + 34, topY + 58);
-      ctx.fillStyle = P.a2; ctx.font = `900 ${isTall ? 112 : 100}px ${font}`;
-      ctx.fillText(d.latest.time || "--:--", rx + 34, topY + (isTall ? 174 : 158));
-      const dpx = rx + 34, dpy = topY + hHero - 88, dpw = halfW - 68;
+      ctx.fillStyle = P.sub; ctx.font = `800 30px ${font}`;
+      ctx.fillText("最晚使用时间", rx + 34, topY + 56);
+      ctx.textAlign = "right";
+      ctx.fillStyle = P.muted; ctx.font = `700 23px ${font}`;
+      ctx.fillText(fmtDateShort(d.latest.date), rx + halfW - 34, topY + 56);
+      ctx.textAlign = "left";
+      ctx.fillStyle = P.a2; ctx.font = `900 ${isTall ? 110 : 98}px ${font}`;
+      ctx.fillText(d.latest.time || "--:--", rx + 34, topY + (isTall ? 168 : 152));
+
+      // 彩色分段条 + 对应 3 等分干净时段列（彻底告别一行塞 6 个词）
+      const dpx = rx + 34, dpy = topY + hHero - (isTall ? 104 : 90), dpw = halfW - 68;
       let dx = dpx;
       [[dp.day, P.dayC], [dp.evening, P.eveC], [dp.late, P.lateC]].forEach(([pct, col]) => {
-        const sw = Math.max(8, Math.round(dpw * (Number(pct || 0) / 100)));
-        rr(ctx, dx, dpy, Math.min(sw - 3, dpx + dpw - dx), 12, 6);
+        const sw = Math.max(10, Math.round(dpw * (Number(pct || 0) / 100)));
+        rr(ctx, dx, dpy, Math.min(sw - 4, dpx + dpw - dx), 10, 5);
         ctx.fillStyle = col; ctx.fill();
         dx += sw;
       });
-      ctx.fillStyle = P.text; ctx.font = `700 22px ${font}`;
-      ctx.fillText(`06–18点 ${dp.day}%  ·  18–24点 ${dp.evening}%  ·  00–06点 ${dp.late}%`, dpx, topY + hHero - 48);
-      ctx.fillStyle = P.sub; ctx.font = `700 22px ${font}`;
-      ctx.fillText(`记录于 ${fmtDateShort(d.latest.date)} · 凌晨 00–05 点占 ${Number(late.late_pct || 0).toFixed(1)}%`, dpx, topY + hHero - 18);
+      const dpCols = [
+        ["06–18点", `${dp.day}%`, P.dayC],
+        ["18–24点", `${dp.evening}%`, P.eveC],
+        ["00–06点", `${dp.late}%`, P.lateC]
+      ];
+      const dcW = Math.floor(dpw / 3);
+      dpCols.forEach(([lbl, val, col], ci) => {
+        const cx = dpx + ci * dcW;
+        ctx.beginPath(); ctx.arc(cx + 6, dpy + 30, 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+        ctx.fillStyle = P.muted; ctx.font = `700 21px ${font}`;
+        ctx.fillText(lbl, cx + 18, dpy + 37);
+        ctx.fillStyle = P.text; ctx.font = `900 28px ${font}`;
+        ctx.fillText(val, cx, dpy + 72);
+      });
 
-      // Row 2：最常用模型 + 最常用客户端（实打实使用分布对比）
+      // Row 2：最常用模型 + 最常用工具（底部改带色点等分 3 栏，空间通透不拥挤！）
       const y2 = topY + hHero + gap;
-      const hMid = isTall ? 232 : 202;
+      const hMid = isTall ? 248 : 216;
       const mW1 = Math.floor((innerW - gap) / 2);
       const mW2 = innerW - mW1 - gap;
 
       box(pad, y2, mW1, hMid, P.card);
       ctx.fillStyle = P.sub; ctx.font = `800 28px ${font}`;
       ctx.fillText("最常用的模型", pad + 32, y2 + 48);
-      ctx.fillStyle = P.text; ctx.font = `900 ${isTall ? 52 : 48}px ${font}`;
-      ctx.fillText(`${d.topModel.family} · ${Number(d.topModel.pct || 0).toFixed(1)}%`, pad + 32, y2 + (isTall ? 114 : 104));
+      ctx.fillStyle = P.text; ctx.font = `900 ${isTall ? 54 : 48}px ${font}`;
+      ctx.fillText(d.topModel.family, pad + 32, y2 + (isTall ? 112 : 102));
+      const tmW = ctx.measureText(d.topModel.family).width;
+      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 44 : 40}px ${font}`;
+      ctx.fillText(`${Number(d.topModel.pct || 0).toFixed(1)}%`, pad + 46 + tmW, y2 + (isTall ? 112 : 102));
+
       let mbx = pad + 32; const mbw = mW1 - 64;
+      const mbY = y2 + (isTall ? 136 : 122);
       models.forEach(m => {
         const sw = Math.max(12, Math.round(mbw * (Number(m.pct || 0) / 100)));
-        rr(ctx, mbx, y2 + (isTall ? 138 : 126), Math.min(sw - 3, pad + 32 + mbw - mbx), 14, 7);
+        rr(ctx, mbx, mbY, Math.min(sw - 4, pad + 32 + mbw - mbx), 12, 6);
         ctx.fillStyle = MODEL_COLORS[m.family] || MODEL_COLORS.Other; ctx.fill();
         mbx += sw;
       });
-      ctx.fillStyle = P.sub; ctx.font = `700 22px ${font}`;
-      ctx.fillText(models.slice(0, 3).map(m => `${m.family} ${Number(m.pct || 0).toFixed(1)}%`).join("  ·  "), pad + 32, y2 + hMid - 22);
+      const mShow = models.slice(0, 3);
+      const mcW = Math.floor(mbw / Math.max(1, mShow.length));
+      mShow.forEach((m, mi) => {
+        const cx = pad + 32 + mi * mcW;
+        const col = MODEL_COLORS[m.family] || MODEL_COLORS.Other;
+        ctx.beginPath(); ctx.arc(cx + 6, mbY + 34, 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+        ctx.fillStyle = P.muted; ctx.font = `700 21px ${font}`;
+        ctx.fillText(m.family.replace("/GPT", ""), cx + 18, mbY + 41);
+        ctx.fillStyle = P.text; ctx.font = `900 25px ${font}`;
+        ctx.fillText(`${Number(m.pct || 0).toFixed(1)}%`, cx, mbY + 74);
+      });
 
       const mx2 = pad + mW1 + gap;
       box(mx2, y2, mW2, hMid, P.card);
       ctx.fillStyle = P.sub; ctx.font = `800 28px ${font}`;
       ctx.fillText("最常用的工具", mx2 + 32, y2 + 48);
-      ctx.fillStyle = P.text; ctx.font = `900 ${isTall ? 50 : 46}px ${font}`;
-      ctx.fillText(`${d.topSource.label} · ${Number(d.topSource.pct || 0).toFixed(1)}%`, mx2 + 32, y2 + (isTall ? 114 : 104));
+      ctx.fillStyle = P.text; ctx.font = `900 ${isTall ? 52 : 46}px ${font}`;
+      ctx.fillText(d.topSource.label, mx2 + 32, y2 + (isTall ? 112 : 102));
+      const tsW = ctx.measureText(d.topSource.label).width;
+      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 44 : 40}px ${font}`;
+      ctx.fillText(`${Number(d.topSource.pct || 0).toFixed(1)}%`, mx2 + 46 + tsW, y2 + (isTall ? 112 : 102));
+
       let sbx = mx2 + 32; const sbw = mW2 - 64;
       sources.forEach((s, si) => {
         const sw = Math.max(12, Math.round(sbw * (Number(s.pct || 0) / 100)));
-        rr(ctx, sbx, y2 + (isTall ? 138 : 126), Math.min(sw - 3, mx2 + 32 + sbw - sbx), 14, 7);
+        rr(ctx, sbx, mbY, Math.min(sw - 4, mx2 + 32 + sbw - sbx), 12, 6);
         ctx.fillStyle = SOURCE_COLORS[s.source] || ["#38bdf8", "#10b981", "#f97316", "#a855f7"][si % 4];
         ctx.fill();
         sbx += sw;
       });
-      ctx.fillStyle = P.sub; ctx.font = `700 22px ${font}`;
-      ctx.fillText(sources.slice(0, 3).map(s => `${s.label} ${fmtNum(s.turns)}轮`).join(" · "), mx2 + 32, y2 + hMid - 22);
+      const sShow = sources.slice(0, 3);
+      const scW = Math.floor(sbw / Math.max(1, sShow.length));
+      sShow.forEach((s, si) => {
+        const cx = mx2 + 32 + si * scW;
+        const col = SOURCE_COLORS[s.source] || ["#38bdf8", "#10b981", "#f97316", "#a855f7"][si % 4];
+        const shortName = s.label.replace(" CLI", "").replace(" Code", "");
+        ctx.beginPath(); ctx.arc(cx + 6, mbY + 34, 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+        ctx.fillStyle = P.muted; ctx.font = `700 21px ${font}`;
+        ctx.fillText(shortName, cx + 18, mbY + 41);
+        ctx.fillStyle = P.text; ctx.font = `900 25px ${font}`;
+        ctx.fillText(`${fmtNum(s.turns)} 轮`, cx, mbY + 74);
+      });
 
-      // Row 3：左真实星期分布柱图 + 右 2×2 核心使用统计卡（零黑盒、零抽象）
+      // Row 3：左真实星期分布 + 右 2×2 纯净单焦点大卡（1 卡 1 件事，彻底不挤）
       const y3 = y2 + hMid + gap;
       const hSpread = isTall ? 430 : 374;
       const leftW = Math.floor(innerW * 0.45);
@@ -769,21 +830,21 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const qcw = Math.floor((qw - qGap) / 2);
       const qch = Math.floor((hSpread - qGap) / 2);
       const rItems = [
-        ["单次最长对话", `${fmtNum(d.longest.turns || 0)} 轮`, `${fmtDateShort(d.longest.date)} · ${d.longest.source || "AI"}`, P.a1],
-        ["最高频短句", `「${d.topPhrase.phrase}」`, `出现 ${fmtNum(d.topPhrase.count)} 次 · 问句 ${fmtNum(fun.question_count || 0)} 次`, P.a2],
-        ["输出 / 输入字数", `${Number(fun.ai_reply_ratio || 0).toFixed(1)} 倍`, `AI 输出 ${fmtCharsZh(d.aiOutChars)} · 均 ${fmtNum(fun.avg_user_chars || 0)} 字`, P.text],
-        ["礼貌用语占比", `${d.politePct}%`, `「${d.topPolite.word}」${fmtNum(d.topPolite.count)} · 「${d.topImp.word}」${fmtNum(d.topImp.count)}`, P.text]
+        ["单次最长对话", `${fmtNum(d.longest.turns || 0)} 轮`, `${fmtDateShort(d.longest.date)}  ${d.longest.source || ""}`, P.a1],
+        ["最高频短句", `「${d.topPhrase.phrase}」`, `全年出现 ${fmtNum(d.topPhrase.count)} 次`, P.a2],
+        ["AI 总输出", fmtCharsZh(d.aiOutChars), `输出是输入的 ${Number(fun.ai_reply_ratio || 0).toFixed(1)} 倍`, P.text],
+        ["礼貌用语占比", `${d.politePct}%`, `「${d.topPolite.word}」${fmtNum(d.topPolite.count)}   vs   「${d.topImp.word}」${fmtNum(d.topImp.count)}`, P.text]
       ];
       rItems.forEach((it, i) => {
         const ix = qx0 + (i % 2) * (qcw + qGap);
         const iy = y3 + Math.floor(i / 2) * (qch + qGap);
         box(ix, iy, qcw, qch, P.card);
         ctx.fillStyle = P.sub; ctx.font = `800 ${isTall ? 26 : 24}px ${font}`;
-        ctx.fillText(it[0], ix + 24, iy + (isTall ? 48 : 42));
+        ctx.fillText(it[0], ix + 26, iy + (isTall ? 48 : 42));
         ctx.fillStyle = it[3]; ctx.font = `900 ${i === 1 ? (isTall ? 58 : 52) : (isTall ? 52 : 46)}px ${font}`;
-        ctx.fillText(it[1], ix + 24, iy + (isTall ? 124 : 108));
-        ctx.fillStyle = P.sub; ctx.font = `700 22px ${font}`;
-        wrapLines(ctx, it[2], qcw - 44, 1).forEach(ln => ctx.fillText(ln, ix + 24, iy + qch - 22));
+        ctx.fillText(it[1], ix + 26, iy + (isTall ? 124 : 108));
+        ctx.fillStyle = P.muted; ctx.font = `700 22px ${font}`;
+        ctx.fillText(it[2], ix + 26, iy + qch - 22);
       });
 
       let nextY = y3 + hSpread + gap;
