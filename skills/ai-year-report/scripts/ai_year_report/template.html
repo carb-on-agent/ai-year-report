@@ -3153,6 +3153,243 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     return { pos: out, edge: outEdge, xNorm: outXNorm, centerX, centerY };
   }
 
+  // 共享 WebGL 3D 光学粒子与星轨着色器（实时 Story Mode 与 9:16 离线短视频共用同一套引擎）
+  const STORY_PARTICLE_VS = `
+    precision highp float;
+    attribute vec3 a_fromPos;
+    attribute vec3 a_toPos;
+    attribute vec3 a_fromCol;
+    attribute vec3 a_toCol;
+    attribute float a_size;
+    attribute float a_seed;
+    attribute float a_warp;
+    attribute float a_glyph;
+    attribute float a_xNorm;
+    attribute float a_spark;
+    uniform mat4 u_proj;
+    uniform mat4 u_view;
+    uniform mat4 u_glyphView;
+    uniform mat4 u_model;
+    uniform float u_time;
+    uniform float u_morph;
+    uniform float u_slideElapsed;
+    uniform float u_exit;
+    uniform float u_burst;
+    uniform vec2 u_pointer;
+    uniform float u_pixelRatio;
+    uniform float u_pointScale;
+    uniform float u_warpMode;
+    varying vec3 v_color;
+    varying float v_alpha;
+    varying float v_spark;
+    varying float v_glyph;
+    void main() {
+      float isGlyph = step(0.5, a_glyph);
+      float isEdge = step(1.5, a_glyph);
+      float morphDur = isGlyph > 0.5 ? 0.86 : 1.12;
+      float stagger = isGlyph > 0.5 ? (a_xNorm * 0.16 + a_seed * 0.12) : (a_seed * 0.22);
+      float rawP = isGlyph > 0.5
+        ? clamp((u_slideElapsed / morphDur - stagger) / max(0.01, 1.0 - stagger), 0.0, 1.0)
+        : clamp((u_morph - stagger) / max(0.01, 1.0 - stagger), 0.0, 1.0);
+      // 平滑五次缓动：起飞柔顺、落笔无刹车顿挫
+      float eased = rawP * rawP * rawP * (rawP * (rawP * 6.0 - 15.0) + 10.0);
+      vec3 pos = mix(a_fromPos, a_toPos, eased);
+
+      float burst = sin(eased * 3.14159265);
+      float glyphAlpha = 1.0;
+      float sparkBoost = 0.0;
+
+      if (isGlyph > 0.5) {
+        // 柔和 3D 丝带状流光轨迹，告别凌乱飞散
+        float swirlA = a_seed * 6.2831853 + a_xNorm * 3.14159265 + u_time * 1.1;
+        float swirlAmp = 0.28 * burst;
+        pos.x += cos(swirlA) * swirlAmp;
+        pos.y += sin(swirlA * 1.15) * swirlAmp * 0.65;
+        pos.z += ((a_seed - 0.42) * 1.45) * burst;
+
+        // 与前景羽化遮罩 1:1 同步的左到右「粒子融墨」波前（0.62s ~ 1.40s）
+        float meltStart = 0.62 + a_xNorm * 0.46;
+        float solidT = smoothstep(meltStart, meltStart + 0.36, u_slideElapsed);
+
+        // 柔和的结晶扫光只出现在波前交界处
+        float wave = exp(-pow((u_slideElapsed - (meltStart + 0.12)) / 0.15, 2.0));
+        sparkBoost = wave * 0.62;
+
+        // 连续平滑过渡：绝无 if 突变或瞬移
+        float edgeShimmer = 0.46 + 0.16 * sin(u_time * 2.6 + a_seed * 29.0);
+        float targetAlpha = isEdge > 0.5 ? edgeShimmer : 0.04;
+        glyphAlpha = mix(0.96, targetAlpha, solidT);
+
+        // 仅 26% 轮廓粒子按错峰时间从 lift=0 平缓剥离升腾，零瞬移
+        if (isEdge > 0.5 && a_seed > 0.74) {
+          float launchT = 1.12 + a_xNorm * 0.36 + (a_seed - 0.74) * 4.6;
+          float age = max(0.0, u_slideElapsed - launchT);
+          float cycle = fract(age * 0.22);
+          float liftGate = smoothstep(0.0, 0.18, age) * (1.0 - u_exit);
+          float lift = cycle * (0.28 + (a_seed - 0.74) * 0.75) * liftGate;
+          pos.y += lift;
+          pos.x += sin(cycle * 4.2 + a_seed * 19.0) * 0.04 * cycle * liftGate;
+          pos.z += lift * 0.35;
+          float emberAlpha = sin(cycle * 3.14159265) * 0.62;
+          glyphAlpha = mix(glyphAlpha, emberAlpha, liftGate);
+        }
+
+        // 切幕离场阶段（u_exit: 0 -> 1）：粒子在旧字原位平滑重燃，衔接下一幕丝滑飞散
+        if (u_exit > 0.001) {
+          glyphAlpha = mix(glyphAlpha, 0.96, u_exit);
+          sparkBoost += u_exit * 0.32;
+          pos.z += sin(a_seed * 12.0 + a_xNorm * 6.0) * 0.08 * u_exit;
+        }
+      } else {
+        float swirlA = a_seed * 6.2831853 + u_time * 1.15;
+        pos.x += cos(swirlA) * burst * 0.22;
+        pos.y += sin(swirlA * 1.35) * burst * 0.22;
+        pos.z += sin(swirlA * 0.7) * burst * 0.30;
+        float cf = 0.022 + 0.016 * a_seed;
+        float curlX = sin(pos.y * 2.1 + u_time * 0.85 + a_seed * 12.0) * cos(pos.z * 1.6 - u_time * 0.55);
+        float curlY = cos(pos.x * 2.1 - u_time * 0.78 + a_seed * 9.0) * sin(pos.z * 1.7 + u_time * 0.62);
+        pos.x += curlX * cf;
+        pos.y += curlY * cf;
+      }
+
+      // Slide 3 深空跃迁隧道沿 Z 轴穿梭
+      float tunnelFade = 1.0;
+      if (isGlyph < 0.5 && u_warpMode > 0.5 && a_warp > 0.5) {
+        float zFlow = mod(pos.z + u_time * 1.55 + 3.6, 6.0) - 3.6;
+        pos.z = zFlow;
+        tunnelFade = smoothstep(-3.6, -2.4, zFlow) * (1.0 - smoothstep(1.5, 2.4, zFlow));
+      }
+
+      // 鼠标/触控 3D 磁力排斥场（光标划过文字与星云时粒子实时让开飞散）
+      vec2 toCursor = pos.xy - u_pointer;
+      float cDist = length(toCursor);
+      if (cDist > 0.001 && cDist < 0.72) {
+        float repulse = pow(1.0 - cDist / 0.72, 2.0) * (isGlyph > 0.5 ? 0.28 : 0.20);
+        pos.xy += (toCursor / cDist) * repulse;
+        pos.z += repulse * 0.45;
+        sparkBoost += repulse * 1.4;
+        if (isGlyph > 0.5) glyphAlpha = max(glyphAlpha, repulse * 2.0);
+      }
+
+      // 终章揭晓：粒子向外炸散拉开星幕
+      if (u_burst > 0.001) {
+        float b2 = u_burst * u_burst;
+        pos.xy *= (1.0 + b2 * 2.8);
+        pos.z += b2 * (3.6 + a_seed * 2.2);
+      }
+
+      vec4 worldPos = isGlyph > 0.5 ? vec4(pos, 1.0) : (u_model * vec4(pos, 1.0));
+      vec4 mvPos = (isGlyph > 0.5 ? u_glyphView : u_view) * worldPos;
+      gl_Position = u_proj * mvPos;
+
+      float dist = max(1.15, -mvPos.z);
+      float twinkle = isGlyph > 0.5
+        ? (0.88 + 0.12 * sin(u_time * (2.6 + a_seed * 2.2) + a_seed * 31.0))
+        : (0.74 + 0.26 * sin(u_time * (2.4 + a_seed * 3.0) + a_seed * 37.7));
+      float baseScale = isGlyph > 0.5 ? (a_size * 14.8) : (a_size * u_pointScale);
+      gl_PointSize = clamp((baseScale * u_pixelRatio) / dist * (1.0 + burst * 0.18 + sparkBoost * 0.28), 2.0 * u_pixelRatio, 64.0);
+
+      vec3 col = mix(a_fromCol, a_toCol, eased);
+      v_color = mix(col, vec3(1.0), clamp(sparkBoost * 0.38, 0.0, 0.62));
+      float depthFade = clamp(1.42 - (dist - 2.3) * 0.14, 0.28, 1.0);
+      float burstFade = 1.0 - smoothstep(0.55, 1.0, u_burst);
+      v_alpha = depthFade * twinkle * tunnelFade * glyphAlpha * burstFade;
+      v_spark = clamp(a_spark + sparkBoost, 0.0, 1.3);
+      v_glyph = isGlyph;
+    }
+  `;
+
+  const STORY_PARTICLE_FS = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    uniform float u_lightTheme;
+    varying vec3 v_color;
+    varying float v_alpha;
+    varying float v_spark;
+    varying float v_glyph;
+    void main() {
+      vec2 uv = gl_PointCoord - vec2(0.5);
+      float d = length(uv) * 2.0;
+      if (d > 1.0) discard;
+
+      float core = exp(-d * d * (v_glyph > 0.5 ? 7.2 : 9.0));
+      float halo = pow(1.0 - d, v_glyph > 0.5 ? 2.2 : 2.5) * (v_glyph > 0.5 ? 0.52 : 0.58);
+
+      // 电影级十字星芒（高能粒子与文字结晶瞬间呈现光学星芒）
+      float flareAmt = smoothstep(0.68, 1.25, v_spark);
+      float rayH = exp(-abs(uv.y) * 24.0) * exp(-abs(uv.x) * 4.2);
+      float rayV = exp(-abs(uv.x) * 24.0) * exp(-abs(uv.y) * 4.2);
+      float starburst = (rayH + rayV) * 0.55 * flareAmt;
+
+      if (u_lightTheme > 0.5) {
+        vec3 tint = v_glyph > 0.5 ? mix(v_color * 0.58, v_color * 0.88, core) : mix(v_color * 0.76, v_color * 1.06, core);
+        float a = clamp((core * (v_glyph > 0.5 ? 0.92 : 0.88) + halo * 0.36 + starburst * 0.40) * v_alpha * (v_glyph > 0.5 ? 0.88 : 0.78), 0.0, 0.96);
+        gl_FragColor = vec4(tint, a);
+      } else {
+        // 匹配实心大字的纯粹霓虹色与亮度，实现零色差融墨过渡
+        vec3 glowCol = mix(v_color, vec3(1.0), clamp(core * (v_glyph > 0.5 ? 0.22 : 0.62) + starburst * 0.48, 0.0, 0.78));
+        float a = clamp((core * (v_glyph > 0.5 ? 0.76 : 0.98) + halo * (v_glyph > 0.5 ? 0.46 : 0.64) + starburst * 0.72) * v_alpha * (v_glyph > 0.5 ? 0.95 : 0.90), 0.0, 1.0);
+        gl_FragColor = vec4(glowCol, a);
+      }
+    }
+  `;
+
+  const STORY_LINE_VS = `
+    precision highp float;
+    attribute vec3 a_pos;
+    attribute vec3 a_col;
+    uniform mat4 u_proj;
+    uniform mat4 u_view;
+    uniform mat4 u_model;
+    varying vec3 v_col;
+    void main() {
+      gl_Position = u_proj * u_view * u_model * vec4(a_pos, 1.0);
+      v_col = a_col;
+    }
+  `;
+
+  const STORY_LINE_FS = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    uniform float u_lineAlpha;
+    varying vec3 v_col;
+    void main() {
+      gl_FragColor = vec4(v_col, u_lineAlpha);
+    }
+  `;
+
+  const STORY_RING_VS = `
+    precision highp float;
+    attribute vec2 a_unit;
+    uniform mat4 u_proj;
+    uniform mat4 u_view;
+    uniform vec2 u_center;
+    uniform float u_radius;
+    void main() {
+      vec3 p = vec3(u_center.x + a_unit.x * u_radius, u_center.y + a_unit.y * u_radius, 0.05);
+      gl_Position = u_proj * u_view * vec4(p, 1.0);
+    }
+  `;
+
+  const STORY_RING_FS = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    uniform vec3 u_ringCol;
+    uniform float u_ringAlpha;
+    void main() {
+      gl_FragColor = vec4(u_ringCol, u_ringAlpha);
+    }
+  `;
+
   class StoryParticle3DEngine {
     constructor(canvas, hostEl) {
       this.canvas = canvas;
@@ -3256,244 +3493,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     }
 
     _setupWebGL(gl) {
-      const particleVS = `
-        precision highp float;
-        attribute vec3 a_fromPos;
-        attribute vec3 a_toPos;
-        attribute vec3 a_fromCol;
-        attribute vec3 a_toCol;
-        attribute float a_size;
-        attribute float a_seed;
-        attribute float a_warp;
-        attribute float a_glyph;
-        attribute float a_xNorm;
-        attribute float a_spark;
-        uniform mat4 u_proj;
-        uniform mat4 u_view;
-        uniform mat4 u_model;
-        uniform float u_time;
-        uniform float u_morph;
-        uniform float u_slideElapsed;
-        uniform float u_exit;
-        uniform float u_burst;
-        uniform vec2 u_pointer;
-        uniform float u_pixelRatio;
-        uniform float u_pointScale;
-        uniform float u_warpMode;
-        varying vec3 v_color;
-        varying float v_alpha;
-        varying float v_spark;
-        varying float v_glyph;
-        void main() {
-          float isGlyph = step(0.5, a_glyph);
-          float isEdge = step(1.5, a_glyph);
-          float morphDur = isGlyph > 0.5 ? 0.86 : 1.12;
-          float stagger = isGlyph > 0.5 ? (a_xNorm * 0.16 + a_seed * 0.12) : (a_seed * 0.22);
-          float rawP = isGlyph > 0.5
-            ? clamp((u_slideElapsed / morphDur - stagger) / max(0.01, 1.0 - stagger), 0.0, 1.0)
-            : clamp((u_morph - stagger) / max(0.01, 1.0 - stagger), 0.0, 1.0);
-          // 平滑五次缓动：起飞柔顺、落笔无刹车顿挫
-          float eased = rawP * rawP * rawP * (rawP * (rawP * 6.0 - 15.0) + 10.0);
-          vec3 pos = mix(a_fromPos, a_toPos, eased);
-
-          float burst = sin(eased * 3.14159265);
-          float glyphAlpha = 1.0;
-          float sparkBoost = 0.0;
-
-          if (isGlyph > 0.5) {
-            // 柔和 3D 丝带状流光轨迹，告别凌乱飞散
-            float swirlA = a_seed * 6.2831853 + a_xNorm * 3.14159265 + u_time * 1.1;
-            float swirlAmp = 0.28 * burst;
-            pos.x += cos(swirlA) * swirlAmp;
-            pos.y += sin(swirlA * 1.15) * swirlAmp * 0.65;
-            pos.z += ((a_seed - 0.42) * 1.45) * burst;
-
-            // 与 CSS 羽化遮罩 1:1 同步的左到右「粒子融墨」波前（0.62s ~ 1.40s）
-            float meltStart = 0.62 + a_xNorm * 0.46;
-            float solidT = smoothstep(meltStart, meltStart + 0.36, u_slideElapsed);
-
-            // 柔和的结晶扫光只出现在波前交界处
-            float wave = exp(-pow((u_slideElapsed - (meltStart + 0.12)) / 0.15, 2.0));
-            sparkBoost = wave * 0.62;
-
-            // 连续平滑过渡：绝无 if 突变或瞬移
-            float edgeShimmer = 0.46 + 0.16 * sin(u_time * 2.6 + a_seed * 29.0);
-            float targetAlpha = isEdge > 0.5 ? edgeShimmer : 0.04;
-            glyphAlpha = mix(0.96, targetAlpha, solidT);
-
-            // 仅 26% 轮廓粒子按错峰时间从 lift=0 平缓剥离升腾，零瞬移
-            if (isEdge > 0.5 && a_seed > 0.74) {
-              float launchT = 1.12 + a_xNorm * 0.36 + (a_seed - 0.74) * 4.6;
-              float age = max(0.0, u_slideElapsed - launchT);
-              float cycle = fract(age * 0.22);
-              float liftGate = smoothstep(0.0, 0.18, age) * (1.0 - u_exit);
-              float lift = cycle * (0.28 + (a_seed - 0.74) * 0.75) * liftGate;
-              pos.y += lift;
-              pos.x += sin(cycle * 4.2 + a_seed * 19.0) * 0.04 * cycle * liftGate;
-              pos.z += lift * 0.35;
-              float emberAlpha = sin(cycle * 3.14159265) * 0.62;
-              glyphAlpha = mix(glyphAlpha, emberAlpha, liftGate);
-            }
-
-            // 切幕离场阶段（u_exit: 0 -> 1）：粒子在旧字原位平滑重燃，衔接下一幕丝滑飞散
-            if (u_exit > 0.001) {
-              glyphAlpha = mix(glyphAlpha, 0.96, u_exit);
-              sparkBoost += u_exit * 0.32;
-              pos.z += sin(a_seed * 12.0 + a_xNorm * 6.0) * 0.08 * u_exit;
-            }
-          } else {
-            float swirlA = a_seed * 6.2831853 + u_time * 1.15;
-            pos.x += cos(swirlA) * burst * 0.22;
-            pos.y += sin(swirlA * 1.35) * burst * 0.22;
-            pos.z += sin(swirlA * 0.7) * burst * 0.30;
-            float cf = 0.022 + 0.016 * a_seed;
-            float curlX = sin(pos.y * 2.1 + u_time * 0.85 + a_seed * 12.0) * cos(pos.z * 1.6 - u_time * 0.55);
-            float curlY = cos(pos.x * 2.1 - u_time * 0.78 + a_seed * 9.0) * sin(pos.z * 1.7 + u_time * 0.62);
-            pos.x += curlX * cf;
-            pos.y += curlY * cf;
-          }
-
-          // Slide 3 深空跃迁隧道沿 Z 轴穿梭
-          float tunnelFade = 1.0;
-          if (isGlyph < 0.5 && u_warpMode > 0.5 && a_warp > 0.5) {
-            float zFlow = mod(pos.z + u_time * 1.55 + 3.6, 6.0) - 3.6;
-            pos.z = zFlow;
-            tunnelFade = smoothstep(-3.6, -2.4, zFlow) * (1.0 - smoothstep(1.5, 2.4, zFlow));
-          }
-
-          // 鼠标/触控 3D 磁力排斥场（光标划过文字与星云时粒子实时让开飞散）
-          vec2 toCursor = pos.xy - u_pointer;
-          float cDist = length(toCursor);
-          if (cDist > 0.001 && cDist < 0.72) {
-            float repulse = pow(1.0 - cDist / 0.72, 2.0) * (isGlyph > 0.5 ? 0.28 : 0.20);
-            pos.xy += (toCursor / cDist) * repulse;
-            pos.z += repulse * 0.45;
-            sparkBoost += repulse * 1.4;
-            if (isGlyph > 0.5) glyphAlpha = max(glyphAlpha, repulse * 2.0);
-          }
-
-          // 终章揭晓：粒子向外炸散拉开星幕
-          if (u_burst > 0.001) {
-            float b2 = u_burst * u_burst;
-            pos.xy *= (1.0 + b2 * 2.8);
-            pos.z += b2 * (3.6 + a_seed * 2.2);
-          }
-
-          vec4 worldPos = isGlyph > 0.5 ? vec4(pos, 1.0) : (u_model * vec4(pos, 1.0));
-          vec4 mvPos = u_view * worldPos;
-          gl_Position = u_proj * mvPos;
-
-          float dist = max(1.15, -mvPos.z);
-          float twinkle = isGlyph > 0.5
-            ? (0.88 + 0.12 * sin(u_time * (2.6 + a_seed * 2.2) + a_seed * 31.0))
-            : (0.74 + 0.26 * sin(u_time * (2.4 + a_seed * 3.0) + a_seed * 37.7));
-          float baseScale = isGlyph > 0.5 ? (a_size * 14.8) : (a_size * u_pointScale);
-          gl_PointSize = clamp((baseScale * u_pixelRatio) / dist * (1.0 + burst * 0.18 + sparkBoost * 0.28), 2.0 * u_pixelRatio, 48.0);
-
-          vec3 col = mix(a_fromCol, a_toCol, eased);
-          v_color = mix(col, vec3(1.0), clamp(sparkBoost * 0.38, 0.0, 0.62));
-          float depthFade = clamp(1.42 - (dist - 2.3) * 0.14, 0.28, 1.0);
-          float burstFade = 1.0 - smoothstep(0.55, 1.0, u_burst);
-          v_alpha = depthFade * twinkle * tunnelFade * glyphAlpha * burstFade;
-          v_spark = clamp(a_spark + sparkBoost, 0.0, 1.3);
-          v_glyph = isGlyph;
-        }
-      `;
-
-      const particleFS = `
-        #ifdef GL_FRAGMENT_PRECISION_HIGH
-        precision highp float;
-        #else
-        precision mediump float;
-        #endif
-        uniform float u_lightTheme;
-        varying vec3 v_color;
-        varying float v_alpha;
-        varying float v_spark;
-        varying float v_glyph;
-        void main() {
-          vec2 uv = gl_PointCoord - vec2(0.5);
-          float d = length(uv) * 2.0;
-          if (d > 1.0) discard;
-
-          float core = exp(-d * d * (v_glyph > 0.5 ? 7.2 : 9.0));
-          float halo = pow(1.0 - d, v_glyph > 0.5 ? 2.2 : 2.5) * (v_glyph > 0.5 ? 0.52 : 0.58);
-
-          // 电影级十字星芒（高能粒子与文字结晶瞬间呈现光学星芒）
-          float flareAmt = smoothstep(0.68, 1.25, v_spark);
-          float rayH = exp(-abs(uv.y) * 24.0) * exp(-abs(uv.x) * 4.2);
-          float rayV = exp(-abs(uv.x) * 24.0) * exp(-abs(uv.y) * 4.2);
-          float starburst = (rayH + rayV) * 0.55 * flareAmt;
-
-          if (u_lightTheme > 0.5) {
-            vec3 tint = v_glyph > 0.5 ? mix(v_color * 0.58, v_color * 0.88, core) : mix(v_color * 0.76, v_color * 1.06, core);
-            float a = clamp((core * (v_glyph > 0.5 ? 0.92 : 0.88) + halo * 0.36 + starburst * 0.40) * v_alpha * (v_glyph > 0.5 ? 0.88 : 0.78), 0.0, 0.96);
-            gl_FragColor = vec4(tint, a);
-          } else {
-            // 匹配实心大字的纯粹霓虹色与亮度，实现零色差融墨过渡
-            vec3 glowCol = mix(v_color, vec3(1.0), clamp(core * (v_glyph > 0.5 ? 0.22 : 0.62) + starburst * 0.48, 0.0, 0.78));
-            float a = clamp((core * (v_glyph > 0.5 ? 0.76 : 0.98) + halo * (v_glyph > 0.5 ? 0.46 : 0.64) + starburst * 0.72) * v_alpha * (v_glyph > 0.5 ? 0.95 : 0.90), 0.0, 1.0);
-            gl_FragColor = vec4(glowCol, a);
-          }
-        }
-      `;
-
-      const lineVS = `
-        precision highp float;
-        attribute vec3 a_pos;
-        attribute vec3 a_col;
-        uniform mat4 u_proj;
-        uniform mat4 u_view;
-        uniform mat4 u_model;
-        varying vec3 v_col;
-        void main() {
-          gl_Position = u_proj * u_view * u_model * vec4(a_pos, 1.0);
-          v_col = a_col;
-        }
-      `;
-
-      const lineFS = `
-        #ifdef GL_FRAGMENT_PRECISION_HIGH
-        precision highp float;
-        #else
-        precision mediump float;
-        #endif
-        uniform float u_lineAlpha;
-        varying vec3 v_col;
-        void main() {
-          gl_FragColor = vec4(v_col, u_lineAlpha);
-        }
-      `;
-
-      const ringVS = `
-        precision highp float;
-        attribute vec2 a_unit;
-        uniform mat4 u_proj;
-        uniform mat4 u_view;
-        uniform vec2 u_center;
-        uniform float u_radius;
-        void main() {
-          vec3 p = vec3(u_center.x + a_unit.x * u_radius, u_center.y + a_unit.y * u_radius, 0.05);
-          gl_Position = u_proj * u_view * vec4(p, 1.0);
-        }
-      `;
-
-      const ringFS = `
-        #ifdef GL_FRAGMENT_PRECISION_HIGH
-        precision highp float;
-        #else
-        precision mediump float;
-        #endif
-        uniform vec3 u_ringCol;
-        uniform float u_ringAlpha;
-        void main() {
-          gl_FragColor = vec4(u_ringCol, u_ringAlpha);
-        }
-      `;
-
-      const pProg = this._createProgram(gl, particleVS, particleFS);
-      const lProg = this._createProgram(gl, lineVS, lineFS);
-      const rProg = this._createProgram(gl, ringVS, ringFS);
+      const pProg = this._createProgram(gl, STORY_PARTICLE_VS, STORY_PARTICLE_FS);
+      const lProg = this._createProgram(gl, STORY_LINE_VS, STORY_LINE_FS);
+      const rProg = this._createProgram(gl, STORY_RING_VS, STORY_RING_FS);
       if (!pProg || !lProg || !rProg) return false;
 
       this.pProg = pProg;
@@ -3512,6 +3514,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         a_spark: gl.getAttribLocation(pProg, "a_spark"),
         u_proj: gl.getUniformLocation(pProg, "u_proj"),
         u_view: gl.getUniformLocation(pProg, "u_view"),
+        u_glyphView: gl.getUniformLocation(pProg, "u_glyphView"),
         u_model: gl.getUniformLocation(pProg, "u_model"),
         u_time: gl.getUniformLocation(pProg, "u_time"),
         u_morph: gl.getUniformLocation(pProg, "u_morph"),
@@ -4047,6 +4050,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       gl.useProgram(this.pProg);
       gl.uniformMatrix4fv(this.pLoc.u_proj, false, proj);
       gl.uniformMatrix4fv(this.pLoc.u_view, false, view);
+      gl.uniformMatrix4fv(this.pLoc.u_glyphView, false, view);
       gl.uniformMatrix4fv(this.pLoc.u_model, false, model);
       gl.uniform1f(this.pLoc.u_time, this.timeSec);
       gl.uniform1f(this.pLoc.u_morph, this.morphT);
@@ -4836,13 +4840,678 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
   function easeOutCubic(t) { return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3); }
 
+  // ===== 短视频 4,100 颗 WebGL 像素级粒子聚字引擎（与实时 Story Mode 共用同一套着色器与物理曲线） =====
+  const VIDEO_HERO_BAND_TOP = 420;
+  const VIDEO_HERO_BAND_H = 360;
+  const VIDEO_GL_BG_COUNT = 1500;
+  const VIDEO_GL_GLYPH_COUNT = 2600;
+  let videoHeroCacheKey = "";
+  let videoHeroCache = null;
+  let videoWipeScratch = null;
+  let videoWebGLEngine = null;
+
+  function drawVideoHeroTextOnly(ctx, sceneIdx, W, P, d, font, yOffset, withShadow) {
+    const pad = 74;
+    const innerW = W - pad * 2;
+    ctx.save();
+    if (withShadow) {
+      ctx.shadowColor = currentTheme === "light" ? "rgba(244,247,251,0.96)" : "rgba(2,6,18,0.92)";
+      ctx.shadowBlur = currentTheme === "light" ? 18 : 26;
+      ctx.shadowOffsetY = currentTheme === "light" ? 0 : 4;
+    } else {
+      ctx.shadowBlur = 0;
+    }
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+
+    if (sceneIdx === 0) {
+      const daysStr = fmtNum(Number(ov.active_days || 0));
+      ctx.fillStyle = withShadow ? P.a1 : "#ffffff";
+      ctx.font = `900 198px ${font}`;
+      ctx.fillText(daysStr, pad, 690 - yOffset);
+      const dw = ctx.measureText(daysStr).width;
+      ctx.fillStyle = withShadow ? P.text : "#ffffff";
+      ctx.font = `900 66px ${font}`;
+      ctx.fillText(L("天", "days"), pad + dw + 20, 682 - yOffset);
+    } else if (sceneIdx === 1) {
+      const tokStr = fmtTokensZh(Number(ov.estimated_tokens || 0));
+      const tSz = fitFontSize(ctx, tokStr, innerW - 190, 166, 92, font, 900);
+      ctx.fillStyle = withShadow ? P.a1 : "#ffffff";
+      ctx.font = `900 ${tSz}px ${font}`;
+      ctx.fillText(tokStr, pad, 668 - yOffset);
+      const tw = ctx.measureText(tokStr).width;
+      ctx.fillStyle = withShadow ? P.text : "#ffffff";
+      ctx.font = `800 50px ${font}`;
+      ctx.fillText(L("Token", "Tokens"), pad + tw + 18, 660 - yOffset);
+    } else if (sceneIdx === 2) {
+      const fam = d.topModel.family || "AI";
+      const mSz = fitFontSize(ctx, fam, innerW - 250, 146, 78, font, 900);
+      ctx.fillStyle = withShadow ? P.a1 : "#ffffff";
+      ctx.font = `900 ${mSz}px ${font}`;
+      ctx.fillText(fam, pad, 610 - yOffset);
+      const mw = ctx.measureText(fam).width;
+      ctx.fillStyle = withShadow ? P.text : "#ffffff";
+      ctx.font = `800 58px ${font}`;
+      ctx.fillText(`${Number(d.topModel.displayPct || 0).toFixed(1)}%`, pad + mw + 22, 602 - yOffset);
+    } else if (sceneIdx === 3) {
+      ctx.fillStyle = withShadow ? P.a2 : "#ffffff";
+      ctx.font = `900 194px ${font}`;
+      ctx.fillText(d.latest.time || "--:--", pad, 654 - yOffset);
+    } else if (sceneIdx === 4) {
+      const stSz = fitFontSize(ctx, d.styleLabel, innerW, 134, 72, font, 900);
+      ctx.fillStyle = withShadow ? P.a1 : "#ffffff";
+      ctx.font = `900 ${stSz}px ${font}`;
+      ctx.fillText(d.styleLabel, pad, 600 - yOffset);
+    } else if (sceneIdx === 5) {
+      const pSz = fitFontSize(ctx, d.personaTitle, innerW, 128, 72, font, 900);
+      ctx.fillStyle = withShadow ? P.a1 : "#ffffff";
+      ctx.font = `900 ${pSz}px ${font}`;
+      ctx.fillText(d.personaTitle, pad, 586 - yOffset);
+    }
+    ctx.restore();
+  }
+
+  function buildVideoHeroCache(W, H, P, d, font) {
+    const key = `${currentTheme}:${currentLang}:${maskSensitive ? 1 : 0}:${W}x${H}`;
+    if (videoHeroCache && videoHeroCacheKey === key) return videoHeroCache;
+
+    const aspect = W / Math.max(1, H);
+    const halfHw = 4.95 * Math.tan(25 * Math.PI / 180);
+    const halfWw = halfHw * aspect;
+    const toWorld = (px, py) => {
+      const nx = (px / W) * 2 - 1;
+      const ny = 1 - ((VIDEO_HERO_BAND_TOP + py) / H) * 2;
+      return [nx * halfWw, ny * halfHw];
+    };
+
+    const items = [];
+    for (let s = 0; s < 6; s++) {
+      // 1) 纯净无阴影剪影画布，供 2,600 颗 3D 粒子按像素精准锁定笔画
+      const maskCanvas = document.createElement("canvas");
+      maskCanvas.width = W;
+      maskCanvas.height = VIDEO_HERO_BAND_H;
+      const mctx = maskCanvas.getContext("2d");
+      drawVideoHeroTextOnly(mctx, s, W, P, d, font, VIDEO_HERO_BAND_TOP, false);
+
+      // 2) 带霓虹色与柔和阴影的实心字画布，供左到右羽化融墨遮罩叠加
+      const inkCanvas = document.createElement("canvas");
+      inkCanvas.width = W;
+      inkCanvas.height = VIDEO_HERO_BAND_H;
+      const ictx = inkCanvas.getContext("2d");
+      drawVideoHeroTextOnly(ictx, s, W, P, d, font, VIDEO_HERO_BAND_TOP, true);
+
+      const img = mctx.getImageData(0, 0, W, VIDEO_HERO_BAND_H).data;
+      const edgePts = [];
+      const fillPts = [];
+      let minX = W, maxX = 0, minY = VIDEO_HERO_BAND_H, maxY = 0;
+      const step = 2;
+      for (let y = 2; y < VIDEO_HERO_BAND_H - 2; y += step) {
+        for (let x = 2; x < W - 2; x += step) {
+          const a = img[(y * W + x) * 4 + 3];
+          if (a > 95) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            const aL = img[(y * W + (x - 2)) * 4 + 3];
+            const aR = img[(y * W + (x + 2)) * 4 + 3];
+            const aU = img[((y - 2) * W + x) * 4 + 3];
+            const aD = img[((y + 2) * W + x) * 4 + 3];
+            if (aL < 80 || aR < 80 || aU < 80 || aD < 80) edgePts.push([x, y]);
+            else fillPts.push([x, y]);
+          }
+        }
+      }
+
+      if (minX >= maxX) { minX = 74; maxX = W - 74; minY = 120; maxY = 260; }
+      const spanX = Math.max(1, maxX - minX);
+      const count = VIDEO_GL_GLYPH_COUNT;
+      const pos = new Float32Array(count * 3);
+      const edge = new Float32Array(count);
+      const xNorm = new Float32Array(count);
+      const rand = mulberry32(202699 + s * 7919);
+
+      const edgeQuota = Math.floor(count * 0.42);
+      const fillQuota = count - edgeQuota;
+      let idx = 0;
+      const emitFrom = (arr, quota, flagVal) => {
+        if (!arr.length) return;
+        const len = arr.length;
+        for (let k = 0; k < quota && idx < count; k++, idx++) {
+          const pIdx = Math.floor(((k * 0.61803398875) % 1) * len);
+          const pt = arr[pIdx];
+          const [wx, wy] = toWorld(pt[0], pt[1]);
+          pos[idx * 3] = wx + (rand() - 0.5) * 0.005;
+          pos[idx * 3 + 1] = wy + (rand() - 0.5) * 0.005;
+          pos[idx * 3 + 2] = (rand() - 0.5) * 0.035;
+          edge[idx] = flagVal;
+          xNorm[idx] = Math.max(0, Math.min(1, (pt[0] - minX) / spanX));
+        }
+      };
+      if (edgePts.length && fillPts.length) {
+        emitFrom(edgePts, edgeQuota, 2.0);
+        emitFrom(fillPts, fillQuota, 1.0);
+      } else if (edgePts.length) {
+        emitFrom(edgePts, count, 2.0);
+      } else if (fillPts.length) {
+        emitFrom(fillPts, count, 1.0);
+      }
+      while (idx < count) {
+        const [wx, wy] = toWorld(minX + rand() * spanX, minY + rand() * Math.max(1, maxY - minY));
+        pos[idx * 3] = wx;
+        pos[idx * 3 + 1] = wy;
+        pos[idx * 3 + 2] = 0;
+        edge[idx] = 2.0;
+        xNorm[idx] = 0.5;
+        idx++;
+      }
+
+      const [centerX, centerY] = toWorld((minX + maxX) * 0.5, (minY + maxY) * 0.5);
+      items.push({ inkCanvas, pos, edge, xNorm, minX, maxX, spanX, centerX, centerY });
+    }
+
+    videoHeroCache = items;
+    videoHeroCacheKey = key;
+    return items;
+  }
+
+  class VideoParticle3DEngine {
+    constructor(W, H) {
+      this.W = W;
+      this.H = H;
+      this.canvas = document.createElement("canvas");
+      this.canvas.width = W;
+      this.canvas.height = H;
+      this.bgCount = VIDEO_GL_BG_COUNT;
+      this.glyphCount = VIDEO_GL_GLYPH_COUNT;
+      this.glCount = this.bgCount + this.glyphCount;
+      this.ready = false;
+      this.gl = null;
+      this.lastUploadKey = "";
+      this.formations = [];
+      for (let s = 0; s < 7; s++) {
+        this.formations.push(generate3DFormation(s, this.bgCount));
+      }
+      this._initWebGL();
+    }
+
+    _compileShader(gl, type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        gl.deleteShader(sh);
+        return null;
+      }
+      return sh;
+    }
+
+    _createProgram(gl, vsSrc, fsSrc) {
+      const vs = this._compileShader(gl, gl.VERTEX_SHADER, vsSrc);
+      const fs = this._compileShader(gl, gl.FRAGMENT_SHADER, fsSrc);
+      if (!vs || !fs) return null;
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        gl.deleteProgram(prog);
+        return null;
+      }
+      return prog;
+    }
+
+    _initWebGL() {
+      if (params.get("renderer") === "2d") return;
+      const glOpts = {
+        alpha: true,
+        antialias: true,
+        depth: false,
+        premultipliedAlpha: true,
+        preserveDrawingBuffer: true,
+        powerPreference: "high-performance"
+      };
+      let gl = null;
+      try {
+        gl = this.canvas.getContext("webgl2", glOpts)
+          || this.canvas.getContext("webgl", glOpts)
+          || this.canvas.getContext("experimental-webgl", glOpts);
+      } catch (_) {
+        gl = null;
+      }
+      if (!gl) return;
+      const pProg = this._createProgram(gl, STORY_PARTICLE_VS, STORY_PARTICLE_FS);
+      const lProg = this._createProgram(gl, STORY_LINE_VS, STORY_LINE_FS);
+      const rProg = this._createProgram(gl, STORY_RING_VS, STORY_RING_FS);
+      if (!pProg || !lProg || !rProg) return;
+
+      this.gl = gl;
+      this.pProg = pProg;
+      this.lProg = lProg;
+      this.rProg = rProg;
+      this.pLoc = {
+        a_fromPos: gl.getAttribLocation(pProg, "a_fromPos"),
+        a_toPos: gl.getAttribLocation(pProg, "a_toPos"),
+        a_fromCol: gl.getAttribLocation(pProg, "a_fromCol"),
+        a_toCol: gl.getAttribLocation(pProg, "a_toCol"),
+        a_size: gl.getAttribLocation(pProg, "a_size"),
+        a_seed: gl.getAttribLocation(pProg, "a_seed"),
+        a_warp: gl.getAttribLocation(pProg, "a_warp"),
+        a_glyph: gl.getAttribLocation(pProg, "a_glyph"),
+        a_xNorm: gl.getAttribLocation(pProg, "a_xNorm"),
+        a_spark: gl.getAttribLocation(pProg, "a_spark"),
+        u_proj: gl.getUniformLocation(pProg, "u_proj"),
+        u_view: gl.getUniformLocation(pProg, "u_view"),
+        u_glyphView: gl.getUniformLocation(pProg, "u_glyphView"),
+        u_model: gl.getUniformLocation(pProg, "u_model"),
+        u_time: gl.getUniformLocation(pProg, "u_time"),
+        u_morph: gl.getUniformLocation(pProg, "u_morph"),
+        u_slideElapsed: gl.getUniformLocation(pProg, "u_slideElapsed"),
+        u_exit: gl.getUniformLocation(pProg, "u_exit"),
+        u_burst: gl.getUniformLocation(pProg, "u_burst"),
+        u_pointer: gl.getUniformLocation(pProg, "u_pointer"),
+        u_pixelRatio: gl.getUniformLocation(pProg, "u_pixelRatio"),
+        u_pointScale: gl.getUniformLocation(pProg, "u_pointScale"),
+        u_warpMode: gl.getUniformLocation(pProg, "u_warpMode"),
+        u_lightTheme: gl.getUniformLocation(pProg, "u_lightTheme")
+      };
+      this.lLoc = {
+        a_pos: gl.getAttribLocation(lProg, "a_pos"),
+        a_col: gl.getAttribLocation(lProg, "a_col"),
+        u_proj: gl.getUniformLocation(lProg, "u_proj"),
+        u_view: gl.getUniformLocation(lProg, "u_view"),
+        u_model: gl.getUniformLocation(lProg, "u_model"),
+        u_lineAlpha: gl.getUniformLocation(lProg, "u_lineAlpha")
+      };
+      this.rLoc = {
+        a_unit: gl.getAttribLocation(rProg, "a_unit"),
+        u_proj: gl.getUniformLocation(rProg, "u_proj"),
+        u_view: gl.getUniformLocation(rProg, "u_view"),
+        u_center: gl.getUniformLocation(rProg, "u_center"),
+        u_radius: gl.getUniformLocation(rProg, "u_radius"),
+        u_ringCol: gl.getUniformLocation(rProg, "u_ringCol"),
+        u_ringAlpha: gl.getUniformLocation(rProg, "u_ringAlpha")
+      };
+
+      const N = this.glCount;
+      this.fromPos = new Float32Array(N * 3);
+      this.toPos = new Float32Array(N * 3);
+      this.fromCol = new Float32Array(N * 3);
+      this.toCol = new Float32Array(N * 3);
+      this.curSize = new Float32Array(N);
+      this.curWarp = new Float32Array(N);
+      this.seeds = new Float32Array(N);
+      this.glyphFlags = new Float32Array(N);
+      this.xNorms = new Float32Array(N);
+      this.sparkFlags = new Float32Array(N);
+      this.introGlyphPos = new Float32Array(this.glyphCount * 3);
+      this.finaleGlyphPos = new Float32Array(this.glyphCount * 3);
+
+      const rand = mulberry32(90210);
+      for (let i = 0; i < N; i++) {
+        this.seeds[i] = rand();
+        const isGlyph = i >= this.bgCount ? 1.0 : 0.0;
+        this.glyphFlags[i] = isGlyph;
+        this.xNorms[i] = rand();
+        this.sparkFlags[i] = isGlyph > 0.5 ? (rand() < 0.24 ? 0.78 : 0.18) : (rand() < 0.16 ? 0.88 : 0.2);
+      }
+      for (let k = 0; k < this.glyphCount; k++) {
+        const seed = this.seeds[this.bgCount + k];
+        const ang = (k / this.glyphCount) * Math.PI * 10 + seed * 0.8;
+        const r = 0.85 + seed * 1.45;
+        this.introGlyphPos[k * 3] = Math.cos(ang) * r;
+        this.introGlyphPos[k * 3 + 1] = Math.sin(ang) * r * 0.72 + 0.12;
+        this.introGlyphPos[k * 3 + 2] = -2.0 + seed * 2.6;
+
+        // 终幕海报外环星尘：轻柔环绕海报四周，不遮挡中心主画面
+        const fa = (k / this.glyphCount) * Math.PI * 2 + seed * 0.18;
+        const fr = 1.48 + seed * 0.56;
+        this.finaleGlyphPos[k * 3] = Math.cos(fa) * fr * 0.82;
+        this.finaleGlyphPos[k * 3 + 1] = Math.sin(fa) * fr * 1.24;
+        this.finaleGlyphPos[k * 3 + 2] = -0.35 + (seed - 0.5) * 0.9;
+      }
+
+      this.ringSegs = 96;
+      const ringVerts = new Float32Array(this.ringSegs * 2);
+      for (let i = 0; i < this.ringSegs; i++) {
+        const a = (i / this.ringSegs) * Math.PI * 2;
+        ringVerts[i * 2] = Math.cos(a);
+        ringVerts[i * 2 + 1] = Math.sin(a);
+      }
+
+      this.buf = {
+        fromPos: gl.createBuffer(),
+        toPos: gl.createBuffer(),
+        fromCol: gl.createBuffer(),
+        toCol: gl.createBuffer(),
+        size: gl.createBuffer(),
+        seed: gl.createBuffer(),
+        warp: gl.createBuffer(),
+        glyph: gl.createBuffer(),
+        xNorm: gl.createBuffer(),
+        spark: gl.createBuffer(),
+        linePos: gl.createBuffer(),
+        lineCol: gl.createBuffer(),
+        ringUnit: gl.createBuffer()
+      };
+      this.lineVertCount = 0;
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.seed);
+      gl.bufferData(gl.ARRAY_BUFFER, this.seeds, gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.spark);
+      gl.bufferData(gl.ARRAY_BUFFER, this.sparkFlags, gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.ringUnit);
+      gl.bufferData(gl.ARRAY_BUFFER, ringVerts, gl.STATIC_DRAW);
+      this.ready = true;
+    }
+
+    _fillSceneColors(form, theme, sceneIdx, outArr) {
+      const pal = getTheme3DPalette(theme, Math.min(sceneIdx, 5));
+      const bgN = this.bgCount;
+      for (let i = 0; i < bgN; i++) {
+        const c = pal.rgb[form.colSlot[i] % pal.rgb.length];
+        const i3 = i * 3;
+        outArr[i3] = c[0];
+        outArr[i3 + 1] = c[1];
+        outArr[i3 + 2] = c[2];
+      }
+      const heroC1 = sceneIdx === 3 ? pal.rgb[1] : pal.rgb[0];
+      const heroC2 = pal.rgb[2] || pal.rgb[1];
+      for (let i = bgN; i < this.glCount; i++) {
+        const i3 = i * 3;
+        const mixR = sceneIdx === 3 ? 0.14 : (0.04 + (this.xNorms[i] || 0) * 0.22);
+        outArr[i3] = heroC1[0] * (1 - mixR) + heroC2[0] * mixR;
+        outArr[i3 + 1] = heroC1[1] * (1 - mixR) + heroC2[1] * mixR;
+        outArr[i3 + 2] = heroC1[2] * (1 - mixR) + heroC2[2] * mixR;
+      }
+    }
+
+    _syncSceneBuffers(sceneIdx, theme, heroItems, cacheKey) {
+      const uploadKey = `${cacheKey}:${sceneIdx}`;
+      if (this.lastUploadKey === uploadKey) return;
+      this.lastUploadKey = uploadKey;
+
+      const gl = this.gl;
+      const bgN = this.bgCount;
+      const N = this.glCount;
+      const prevIdx = Math.max(0, sceneIdx - 1);
+      const formFrom = this.formations[prevIdx] || this.formations[0];
+      const formTo = this.formations[sceneIdx] || this.formations[0];
+
+      // 1) 背景 1,500 颗 3D 宇宙粒子位置
+      this.fromPos.set(sceneIdx === 0 ? formTo.pos : formFrom.pos, 0);
+      this.toPos.set(formTo.pos, 0);
+
+      // 2) 前景 2,600 颗像素级大字聚字粒子位置
+      const off = bgN * 3;
+      if (sceneIdx === 0) {
+        this.fromPos.set(this.introGlyphPos, off);
+        this.toPos.set(heroItems[0].pos, off);
+        this.glyphFlags.set(heroItems[0].edge, bgN);
+        this.xNorms.set(heroItems[0].xNorm, bgN);
+        this.heroCenterX = heroItems[0].centerX;
+        this.heroCenterY = heroItems[0].centerY;
+      } else if (sceneIdx < 6) {
+        this.fromPos.set(heroItems[sceneIdx - 1].pos, off);
+        this.toPos.set(heroItems[sceneIdx].pos, off);
+        this.glyphFlags.set(heroItems[sceneIdx].edge, bgN);
+        this.xNorms.set(heroItems[sceneIdx].xNorm, bgN);
+        this.heroCenterX = heroItems[sceneIdx].centerX;
+        this.heroCenterY = heroItems[sceneIdx].centerY;
+      } else {
+        // 第 7 幕（海报定格）：文字粒子化作背景外环微光，不再聚字
+        this.fromPos.set(this.finaleGlyphPos, off);
+        this.toPos.set(this.finaleGlyphPos, off);
+        for (let i = bgN; i < N; i++) {
+          this.glyphFlags[i] = 0.0;
+          this.xNorms[i] = 0.5;
+        }
+        this.heroCenterX = 0;
+        this.heroCenterY = 0;
+      }
+
+      this._fillSceneColors(sceneIdx === 0 ? formTo : formFrom, theme, sceneIdx === 0 ? 0 : prevIdx, this.fromCol);
+      this._fillSceneColors(formTo, theme, sceneIdx, this.toCol);
+
+      for (let i = 0; i < bgN; i++) {
+        this.curSize[i] = formTo.size[i];
+        this.curWarp[i] = formTo.warpFlags[i];
+      }
+      for (let i = bgN; i < N; i++) {
+        this.curSize[i] = sceneIdx < 6 ? (0.76 + ((i * 17) % 10) * 0.058) : (0.55 + ((i * 13) % 7) * 0.06);
+        this.curWarp[i] = 0;
+      }
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.fromPos);
+      gl.bufferData(gl.ARRAY_BUFFER, this.fromPos, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.toPos);
+      gl.bufferData(gl.ARRAY_BUFFER, this.toPos, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.fromCol);
+      gl.bufferData(gl.ARRAY_BUFFER, this.fromCol, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.toCol);
+      gl.bufferData(gl.ARRAY_BUFFER, this.toCol, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.size);
+      gl.bufferData(gl.ARRAY_BUFFER, this.curSize, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.warp);
+      gl.bufferData(gl.ARRAY_BUFFER, this.curWarp, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.glyph);
+      gl.bufferData(gl.ARRAY_BUFFER, this.glyphFlags, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.xNorm);
+      gl.bufferData(gl.ARRAY_BUFFER, this.xNorms, gl.DYNAMIC_DRAW);
+
+      const edges = formTo.edges;
+      const vCount = edges.length;
+      const linePos = new Float32Array(vCount * 3);
+      const lineCol = new Float32Array(vCount * 3);
+      for (let k = 0; k < vCount; k++) {
+        const vi = edges[k];
+        const v3 = vi * 3;
+        const k3 = k * 3;
+        linePos[k3] = formTo.pos[v3];
+        linePos[k3 + 1] = formTo.pos[v3 + 1];
+        linePos[k3 + 2] = formTo.pos[v3 + 2];
+        lineCol[k3] = this.toCol[v3];
+        lineCol[k3 + 1] = this.toCol[v3 + 1];
+        lineCol[k3 + 2] = this.toCol[v3 + 2];
+      }
+      this.lineVertCount = vCount;
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.linePos);
+      gl.bufferData(gl.ARRAY_BUFFER, linePos, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.lineCol);
+      gl.bufferData(gl.ARRAY_BUFFER, lineCol, gl.DYNAMIC_DRAW);
+    }
+
+    renderFrame(sceneIdx, elapsedSec, slideSec, morphT, exitT, burstT, theme, heroItems, cacheKey) {
+      if (!this.ready || !this.gl) return false;
+      const gl = this.gl;
+      this._syncSceneBuffers(sceneIdx, theme, heroItems, cacheKey);
+
+      const W = this.W;
+      const H = this.H;
+      gl.viewport(0, 0, W, H);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.disable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+
+      const isLight = theme === "light";
+      if (isLight) {
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      } else {
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      }
+
+      const t = elapsedSec + 1.6;
+      const morphKick = Math.sin(morphT * Math.PI);
+      const camZ = 4.95 + Math.sin(t * 0.42) * 0.20 + morphKick * 0.48;
+      const camX = Math.sin(t * 0.31) * 0.12;
+      const camY = Math.cos(t * 0.27) * 0.09;
+      const tiltX = Math.sin(t * 0.25) * 0.04;
+
+      let rx = 0, ry = 0, rz = 0;
+      if (sceneIdx === 0) { rx = 0.08 * Math.sin(t * 0.35); ry = t * 0.26; rz = Math.sin(t * 0.22) * 0.08; }
+      else if (sceneIdx === 1) { rx = 0.12 * Math.sin(t * 0.4); ry = t * 0.34; rz = 0.06 * Math.cos(t * 0.3); }
+      else if (sceneIdx === 2) { rx = 0.06 * Math.sin(t * 0.35); ry = t * 0.44; rz = 0.04 * Math.sin(t * 0.28); }
+      else if (sceneIdx === 3) { rx = 0.06 * Math.sin(t * 0.32); ry = 0.14 * Math.sin(t * 0.26); rz = t * 0.16; }
+      else if (sceneIdx === 4) { rx = 0.24 + 0.18 * Math.sin(t * 0.36); ry = t * 0.28; rz = t * 0.14; }
+      else if (sceneIdx === 5) { rx = 0.14 * Math.sin(t * 0.38); ry = t * 0.32; rz = 0.09; }
+      else { rx = 0.08 * Math.sin(t * 0.30); ry = t * 0.22; rz = 0.05 * Math.cos(t * 0.24); }
+
+      const aspect = W / Math.max(1, H);
+      const proj = mat4Perspective(50 * Math.PI / 180, aspect, 0.1, 40.0);
+      const view = mat4ViewOrbit(camX, camY, camZ, tiltX, 0);
+      const glyphView = mat4ViewOrbit(0, 0, 4.95, 0, 0);
+      const model = mat4RotationXYZ(rx, ry, rz);
+
+      // 1) 细腻 3D 星轨连线 Pass
+      if (this.lineVertCount > 0 && morphT > 0.32 && burstT < 0.7) {
+        const lineFade = Math.max(0, Math.min(1, (morphT - 0.32) / 0.68)) * (1 - burstT);
+        gl.useProgram(this.lProg);
+        gl.uniformMatrix4fv(this.lLoc.u_proj, false, proj);
+        gl.uniformMatrix4fv(this.lLoc.u_view, false, view);
+        gl.uniformMatrix4fv(this.lLoc.u_model, false, model);
+        gl.uniform1f(this.lLoc.u_lineAlpha, (isLight ? 0.15 : 0.21) * lineFade);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.linePos);
+        gl.enableVertexAttribArray(this.lLoc.a_pos);
+        gl.vertexAttribPointer(this.lLoc.a_pos, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.lineCol);
+        gl.enableVertexAttribArray(this.lLoc.a_col);
+        gl.vertexAttribPointer(this.lLoc.a_col, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.LINES, 0, this.lineVertCount);
+        gl.disableVertexAttribArray(this.lLoc.a_pos);
+        gl.disableVertexAttribArray(this.lLoc.a_col);
+      }
+
+      // 2) 文字结晶波前径向光环（从大字中心柔和扩散，第 6 幕双光环）
+      if (sceneIdx < 6 && slideSec > 0.76 && slideSec < 2.15) {
+        const pal = getTheme3DPalette(theme, sceneIdx);
+        const rc = sceneIdx === 3 ? pal.rgb[1] : pal.rgb[0];
+        gl.useProgram(this.rProg);
+        gl.uniformMatrix4fv(this.rLoc.u_proj, false, proj);
+        gl.uniformMatrix4fv(this.rLoc.u_view, false, glyphView);
+        gl.uniform2f(this.rLoc.u_center, this.heroCenterX, this.heroCenterY);
+        gl.uniform3f(this.rLoc.u_ringCol, rc[0], rc[1], rc[2]);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.ringUnit);
+        gl.enableVertexAttribArray(this.rLoc.a_unit);
+        gl.vertexAttribPointer(this.rLoc.a_unit, 2, gl.FLOAT, false, 0, 0);
+
+        const rings = sceneIdx === 5 ? [0.78, 1.0] : [0.78];
+        rings.forEach((delay) => {
+          const rp = Math.max(0, Math.min(1, (slideSec - delay) / 1.05));
+          if (rp > 0 && rp < 1) {
+            const rad = 0.16 + (1 - Math.pow(1 - rp, 3)) * 2.45;
+            const ra = (1 - rp) * (1 - rp) * (isLight ? 0.24 : 0.36);
+            gl.uniform1f(this.rLoc.u_radius, rad);
+            gl.uniform1f(this.rLoc.u_ringAlpha, ra);
+            gl.drawArrays(gl.LINE_LOOP, 0, this.ringSegs);
+          }
+        });
+        gl.disableVertexAttribArray(this.rLoc.a_unit);
+      }
+
+      // 3) 4,100 颗电影级 3D 光学粒子（1,500 星云 + 2,600 像素级文字形变粒子）
+      gl.useProgram(this.pProg);
+      gl.uniformMatrix4fv(this.pLoc.u_proj, false, proj);
+      gl.uniformMatrix4fv(this.pLoc.u_view, false, view);
+      gl.uniformMatrix4fv(this.pLoc.u_glyphView, false, glyphView);
+      gl.uniformMatrix4fv(this.pLoc.u_model, false, model);
+      gl.uniform1f(this.pLoc.u_time, t);
+      gl.uniform1f(this.pLoc.u_morph, morphT);
+      gl.uniform1f(this.pLoc.u_slideElapsed, slideSec);
+      gl.uniform1f(this.pLoc.u_exit, exitT);
+      gl.uniform1f(this.pLoc.u_burst, burstT);
+      gl.uniform2f(this.pLoc.u_pointer, 99.0, 99.0);
+      gl.uniform1f(this.pLoc.u_pixelRatio, W / 440);
+      gl.uniform1f(this.pLoc.u_pointScale, isLight ? 15.0 : 17.5);
+      gl.uniform1f(this.pLoc.u_warpMode, sceneIdx === 3 ? 1.0 : 0.0);
+      gl.uniform1f(this.pLoc.u_lightTheme, isLight ? 1.0 : 0.0);
+
+      const bindAttr = (loc, buffer, size) => {
+        if (loc < 0) return;
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+      };
+      bindAttr(this.pLoc.a_fromPos, this.buf.fromPos, 3);
+      bindAttr(this.pLoc.a_toPos, this.buf.toPos, 3);
+      bindAttr(this.pLoc.a_fromCol, this.buf.fromCol, 3);
+      bindAttr(this.pLoc.a_toCol, this.buf.toCol, 3);
+      bindAttr(this.pLoc.a_size, this.buf.size, 1);
+      bindAttr(this.pLoc.a_seed, this.buf.seed, 1);
+      bindAttr(this.pLoc.a_warp, this.buf.warp, 1);
+      bindAttr(this.pLoc.a_glyph, this.buf.glyph, 1);
+      bindAttr(this.pLoc.a_xNorm, this.buf.xNorm, 1);
+      bindAttr(this.pLoc.a_spark, this.buf.spark, 1);
+
+      gl.drawArrays(gl.POINTS, 0, this.glCount);
+      return true;
+    }
+  }
+
+  function ensureVideoWebGLEngine(W, H) {
+    if (!videoWebGLEngine || videoWebGLEngine.W !== W || videoWebGLEngine.H !== H) {
+      videoWebGLEngine = new VideoParticle3DEngine(W, H);
+    }
+    return videoWebGLEngine;
+  }
+
+  function drawVideoHeroWipe(ctx, heroItem, W, slideSec, exitAlpha, useParticleForge) {
+    if (!heroItem || exitAlpha <= 0.002) return;
+    if (!useParticleForge) {
+      ctx.save();
+      ctx.globalAlpha = exitAlpha;
+      ctx.drawImage(heroItem.inkCanvas, 0, VIDEO_HERO_BAND_TOP);
+      ctx.restore();
+      return;
+    }
+    if (slideSec <= 0.60) return;
+    if (slideSec >= 1.46) {
+      ctx.save();
+      ctx.globalAlpha = exitAlpha;
+      ctx.drawImage(heroItem.inkCanvas, 0, VIDEO_HERO_BAND_TOP);
+      ctx.restore();
+      return;
+    }
+    if (!videoWipeScratch || videoWipeScratch.width !== W || videoWipeScratch.height !== VIDEO_HERO_BAND_H) {
+      videoWipeScratch = document.createElement("canvas");
+      videoWipeScratch.width = W;
+      videoWipeScratch.height = VIDEO_HERO_BAND_H;
+    }
+    const sctx = videoWipeScratch.getContext("2d");
+    sctx.clearRect(0, 0, W, VIDEO_HERO_BAND_H);
+    sctx.globalCompositeOperation = "source-over";
+    sctx.globalAlpha = 1;
+    sctx.drawImage(heroItem.inkCanvas, 0, 0);
+
+    // 与 WebGL 着色器 meltStart = 0.62 + a_xNorm * 0.46 / solidT = smoothstep(meltStart, meltStart + 0.36) 1:1 同步
+    const xSolid = heroItem.minX + ((slideSec - 0.98) / 0.46) * heroItem.spanX - 24;
+    const xMelt = heroItem.minX + ((slideSec - 0.62) / 0.46) * heroItem.spanX + 24;
+    const g = sctx.createLinearGradient(xSolid, 0, Math.max(xSolid + 2, xMelt), 0);
+    g.addColorStop(0.00, "rgba(255,255,255,1)");
+    g.addColorStop(0.25, "rgba(255,255,255,0.84)");
+    g.addColorStop(0.50, "rgba(255,255,255,0.50)");
+    g.addColorStop(0.75, "rgba(255,255,255,0.16)");
+    g.addColorStop(1.00, "rgba(255,255,255,0)");
+    sctx.globalCompositeOperation = "destination-in";
+    sctx.fillStyle = g;
+    sctx.fillRect(0, 0, W, VIDEO_HERO_BAND_H);
+    sctx.globalCompositeOperation = "source-over";
+
+    ctx.save();
+    ctx.globalAlpha = exitAlpha;
+    ctx.drawImage(videoWipeScratch, 0, VIDEO_HERO_BAND_TOP);
+    ctx.restore();
+  }
+
   function drawStoryVideoFrame(ctx, W, H, elapsedMs, totalMs, P, d, posterBitmap) {
     const font = currentTheme === "terminal"
       ? '"SF Mono", Menlo, monospace'
       : '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
     const dp = fun.daypart_pct || { day: 34, evening: 33, late: 33 };
     const peakH = late.peak_hour != null ? late.peak_hour : hourly.indexOf(Math.max(...hourly));
-    const scenes = [2400, 2400, 2400, 2400, 2400, 2400, 3000];
+    const scenes = [2400, 2400, 2400, 2400, 2400, 2600, 2800];
     let sceneIdx = scenes.length - 1;
     let acc = 0;
     let localMs = 0;
@@ -4856,9 +5525,20 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     }
     const dur = scenes[sceneIdx];
     const p = Math.max(0, Math.min(1, localMs / dur));
-    const enter = easeOutCubic(Math.min(1, localMs / 620));
-    const exitFade = sceneIdx === scenes.length - 1 ? 1 : (localMs > dur - 260 ? Math.max(0, (dur - localMs) / 260) : 1);
-    const alpha = Math.min(1, enter * 1.15) * exitFade;
+    const slideSec = localMs * 0.001;
+    const elapsedSec = elapsedMs * 0.001;
+    const morphT = Math.max(0, Math.min(1, localMs / 1050));
+
+    // 切幕溶解与终章粒子炸散控制（与实时 Story Mode 完全同频）
+    const exitDur = 320;
+    const burstDur = 380;
+    const exitT = sceneIdx < 5 && localMs > (dur - exitDur)
+      ? Math.max(0, Math.min(1, (localMs - (dur - exitDur)) / exitDur))
+      : 0;
+    const burstT = sceneIdx === 5 && localMs > (dur - burstDur)
+      ? Math.max(0, Math.min(1, (localMs - (dur - burstDur)) / burstDur))
+      : 0;
+    const exitFade = sceneIdx === 6 ? 1 : (1 - easeOutCubic(Math.max(exitT, burstT)));
 
     // 1) 动态深空极光背景
     const bg = ctx.createLinearGradient(0, 0, W, H);
@@ -4880,8 +5560,18 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     g2.addColorStop(0, P.glow2); g2.addColorStop(1, "transparent");
     ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
 
-    // 1.5) 电影级 3D 透视立体粒子宇宙层（480 颗真 3D 景深光晕粒子 + 星轨连线 + Warp 转场）
-    drawVideo3DParticles(ctx, W, H, elapsedMs, sceneIdx, localMs, currentTheme);
+    // 1.5) 优先使用 4,100 颗 WebGL 像素级粒子聚字引擎（与实时 Story Mode 一致），无 WebGL 时自动回退 Canvas2D 3D 粒子
+    const heroItems = buildVideoHeroCache(W, H, P, d, font);
+    const glEngine = ensureVideoWebGLEngine(W, H);
+    const usedWebGL = Boolean(
+      glEngine && glEngine.ready
+      && glEngine.renderFrame(sceneIdx, elapsedSec, slideSec, morphT, exitT, burstT, currentTheme, heroItems, videoHeroCacheKey)
+    );
+    if (usedWebGL) {
+      ctx.drawImage(glEngine.canvas, 0, 0, W, H);
+    } else {
+      drawVideo3DParticles(ctx, W, H, elapsedMs, sceneIdx, localMs, currentTheme);
+    }
 
     // 2) 顶部 7 段式 Story 进度条
     const pad = 74;
@@ -4904,18 +5594,77 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     ctx.font = `800 26px ${font}`;
     ctx.fillText(`${year} AI YEAR REPORT`, pad, 120);
 
-    // 3) 每一幕核心内容（无框大字视觉排版 + 平滑淡入与上移）
+    // 3) 像素级锁定的核心大字层（WebGL 模式下与 2,600 颗聚字粒子 1:1 同步左到右羽化融墨）
+    const kickerEnter = easeOutCubic(Math.min(1, Math.max(0, localMs - 40) / 420));
+    const subEnter = usedWebGL
+      ? easeOutCubic(Math.min(1, Math.max(0, localMs - 920) / 440))
+      : easeOutCubic(Math.min(1, localMs / 620));
+    const kickerAlpha = kickerEnter * exitFade;
+    const subAlpha = subEnter * exitFade;
+    const subSlideY = (1 - subEnter) * 24 + Math.max(exitT, burstT) * 10;
+    const countP = usedWebGL
+      ? easeOutCubic(Math.min(1, Math.max(0, localMs - 880) / 860))
+      : easeOutCubic(Math.min(1, localMs / 1050));
+
+    if (sceneIdx < 6) {
+      drawVideoHeroWipe(
+        ctx,
+        heroItems[sceneIdx],
+        W,
+        slideSec,
+        usedWebGL ? exitFade : (kickerEnter * exitFade),
+        usedWebGL
+      );
+    }
+
+    // 4) 顶部引导语（轻快浮现，不与粒子聚字抢戏）
+    const innerW = W - pad * 2;
+    const textShadowCol = currentTheme === "light" ? "rgba(244,247,251,0.96)" : "rgba(2,6,18,0.92)";
+    const textShadowBlur = currentTheme === "light" ? 18 : 26;
+    const textShadowY = currentTheme === "light" ? 0 : 4;
+
+    if (sceneIdx < 6 && kickerAlpha > 0.005) {
+      ctx.save();
+      ctx.globalAlpha = kickerAlpha;
+      ctx.translate(0, (1 - kickerEnter) * 14);
+      ctx.shadowColor = textShadowCol;
+      ctx.shadowBlur = textShadowBlur;
+      ctx.shadowOffsetY = textShadowY;
+      ctx.fillStyle = P.text;
+      if (sceneIdx === 0) {
+        ctx.font = `800 46px ${font}`;
+        ctx.fillText(L(`${year} 和 AI 一起`, `${year} With AI`), pad, 468);
+      } else if (sceneIdx === 1) {
+        ctx.font = `800 46px ${font}`;
+        ctx.fillText(L("这一年用掉", "Total Usage"), pad, 468);
+      } else if (sceneIdx === 2) {
+        ctx.font = `800 46px ${font}`;
+        ctx.fillText(L("最常用的模型", "Most Used Model"), pad, 444);
+      } else if (sceneIdx === 3) {
+        ctx.font = `800 46px ${font}`;
+        ctx.fillText(L("熬得最晚的一晚", "Latest Night"), pad, 444);
+      } else if (sceneIdx === 4) {
+        ctx.font = `800 46px ${font}`;
+        ctx.fillText(L("在 AI 眼里你是", "Your AI Vibe"), pad, 444);
+      } else if (sceneIdx === 5) {
+        const scoreLine = d.synergyScore > 0 ? ` · ${L(`综合分 ${d.synergyScore}`, `Score ${d.synergyScore}/99`)}` : "";
+        ctx.font = `800 42px ${font}`;
+        ctx.fillText(`${L(`${year} 年度总结`, `${year} Summary`)}${scoreLine}`, pad, 432);
+      }
+      ctx.restore();
+    }
+
+    // 5) 每一幕下方指标与图表内容（在粒子聚字完成后顺滑承接展开）
+    const enter = easeOutCubic(Math.min(1, localMs / 620));
+    const alpha = sceneIdx === 6 ? Math.min(1, enter * 1.15) : subAlpha;
+    if (alpha <= 0.004) return;
+
     ctx.save();
     ctx.globalAlpha = alpha;
-    const slideY = (1 - enter) * 44;
-    ctx.translate(0, slideY);
-
-    ctx.shadowColor = currentTheme === "light" ? "rgba(244,247,251,0.96)" : "rgba(2,6,18,0.92)";
-    ctx.shadowBlur = currentTheme === "light" ? 18 : 26;
-    ctx.shadowOffsetY = currentTheme === "light" ? 0 : 4;
-
-    const innerW = W - pad * 2;
-    const countP = easeOutCubic(Math.min(1, localMs / 1050));
+    ctx.translate(0, sceneIdx === 6 ? (1 - enter) * 36 : subSlideY);
+    ctx.shadowColor = textShadowCol;
+    ctx.shadowBlur = textShadowBlur;
+    ctx.shadowOffsetY = textShadowY;
 
     function drawHairline(y) {
       ctx.save();
@@ -4929,15 +5678,6 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     }
 
     if (sceneIdx === 0) {
-      ctx.fillStyle = P.text; ctx.font = `800 46px ${font}`;
-      ctx.fillText(L(`${year} 和 AI 一起`, `${year} With AI`), pad, 468);
-      const daysVal = Math.round(Number(ov.active_days || 0) * countP);
-      ctx.fillStyle = P.a1; ctx.font = `900 198px ${font}`;
-      ctx.fillText(`${fmtNum(daysVal)}`, pad, 690);
-      const dw = ctx.measureText(`${fmtNum(daysVal)}`).width;
-      ctx.fillStyle = P.text; ctx.font = `900 66px ${font}`;
-      ctx.fillText(L("天", "days"), pad + dw + 20, 682);
-
       drawHairline(776);
 
       const stats = [
@@ -4958,16 +5698,6 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         ctx.fillText(l, cx, cy + 56);
       });
     } else if (sceneIdx === 1) {
-      ctx.fillStyle = P.text; ctx.font = `800 46px ${font}`;
-      ctx.fillText(L("这一年用掉", "Total Usage"), pad, 468);
-      const tokStr = fmtTokensZh(Number(ov.estimated_tokens || 0) * countP);
-      const tSz = fitFontSize(ctx, tokStr, innerW - 190, 166, 92, font, 900);
-      ctx.fillStyle = P.a1; ctx.font = `900 ${tSz}px ${font}`;
-      ctx.fillText(tokStr, pad, 668);
-      const tw = ctx.measureText(tokStr).width;
-      ctx.fillStyle = P.text; ctx.font = `800 50px ${font}`;
-      ctx.fillText(L("Token", "Tokens"), pad + tw + 18, 660);
-
       const books = Number(ov.books_equivalent || 0);
       ctx.fillStyle = P.sub; ctx.font = `800 44px ${font}`;
       ctx.fillText(
@@ -5001,15 +5731,6 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.fillStyle = P.sub; ctx.font = `800 38px ${font}`;
       ctx.fillText(rightLbl, pad + halfW, 1086);
     } else if (sceneIdx === 2) {
-      ctx.fillStyle = P.text; ctx.font = `800 46px ${font}`;
-      ctx.fillText(L("最常用的模型", "Most Used Model"), pad, 444);
-      const mSz = fitFontSize(ctx, d.topModel.family, innerW - 250, 146, 78, font, 900);
-      ctx.fillStyle = P.a1; ctx.font = `900 ${mSz}px ${font}`;
-      ctx.fillText(d.topModel.family, pad, 610);
-      const mw = ctx.measureText(d.topModel.family).width;
-      ctx.fillStyle = P.text; ctx.font = `800 58px ${font}`;
-      ctx.fillText(`${Number(d.topModel.displayPct || 0).toFixed(1)}%`, pad + mw + 22, 602);
-
       const list = d.modelView.list.slice(0, 4);
       list.forEach((m, mi) => {
         const y0 = 768 + mi * 124;
@@ -5042,10 +5763,6 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         ctx.fillText(srcLine, pad, 1404);
       }
     } else if (sceneIdx === 3) {
-      ctx.fillStyle = P.text; ctx.font = `800 46px ${font}`;
-      ctx.fillText(L("熬得最晚的一晚", "Latest Night"), pad, 444);
-      ctx.fillStyle = P.a2; ctx.font = `900 194px ${font}`;
-      ctx.fillText(d.latest.time || "--:--", pad, 654);
       ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
       const ld = fmtDateShort(d.latest.date) ? `${fmtDateShort(d.latest.date)} · ` : "";
       ctx.fillText(L(`${ld}熬夜占 ${dp.late}% · 最忙 ${String(peakH).padStart(2, "0")}:00`, `${ld}Late Nights ${dp.late}% · Peak ${String(peakH).padStart(2, "0")}:00`), pad, 742);
@@ -5084,12 +5801,6 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.fillText(`${L("聊得最长的一次", "Longest Chat")} · ${d.longest.source || "AI"}`, W - pad, 1292);
       ctx.textAlign = "left";
     } else if (sceneIdx === 4) {
-      ctx.fillStyle = P.text; ctx.font = `800 46px ${font}`;
-      ctx.fillText(L("在 AI 眼里你是", "Your AI Vibe"), pad, 444);
-      const stSz = fitFontSize(ctx, d.styleLabel, innerW, 134, 72, font, 900);
-      ctx.fillStyle = P.a1; ctx.font = `900 ${stSz}px ${font}`;
-      ctx.fillText(d.styleLabel, pad, 600);
-
       const politeCnt = Number(tone.polite_count || 0);
       const impCnt = Number(tone.impatient_count || 0);
       const totalT = Math.max(1, politeCnt + impCnt);
@@ -5129,13 +5840,6 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
       ctx.fillText(L(`口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`, `Top Phrase · ${fmtNum(d.topPhrase.count)} times`), pad, 1188);
     } else if (sceneIdx === 5) {
-      const scoreLine = d.synergyScore > 0 ? ` · ${L(`综合分 ${d.synergyScore}`, `Score ${d.synergyScore}/99`)}` : "";
-      ctx.fillStyle = P.text; ctx.font = `800 42px ${font}`;
-      ctx.fillText(`${L(`${year} 年度总结`, `${year} Summary`)}${scoreLine}`, pad, 432);
-      const pSz = fitFontSize(ctx, d.personaTitle, innerW, 128, 72, font, 900);
-      ctx.fillStyle = P.a1; ctx.font = `900 ${pSz}px ${font}`;
-      ctx.fillText(d.personaTitle, pad, 586);
-
       const qText = d.roastLine
         ? d.roastLine
         : L(`${year} 年和 AI 一起走过 ${fmtNum(ov.active_days)} 天。`, `Shipped with AI across ${fmtNum(ov.active_days)} days in ${year}.`);
