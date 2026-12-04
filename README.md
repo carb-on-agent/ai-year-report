@@ -1,19 +1,20 @@
 # AI Year Report · 你的 2026 AI 年度报告
 
-把本机的年度 AI 对话记录做成一张高清海报，并让你的 AI 结合数据给你写一句年度评语。
+把本机的年度 AI 对话记录做成**高清海报** + **6 幕沉浸式年度动画** + **9:16 竖屏短视频**，并让你的 AI 结合数据给你写一句毒舌/走心年度评语。
 
-- **100% 本地离线**：统计与画图全部在本机完成，绝不上传原始对话。
-- **零第三方依赖**：仅需 Python 3.9+ 标准库；检测到 Chrome / Edge 时后台直出高清 PNG。
+- **100% 本地离线**：统计、画图、动画与短视频合成全部在本机完成，绝不上传原始对话。
+- **零第三方依赖**：仅需 Python 3.9+ 标准库；检测到 Chrome / Edge 时后台直出高清 PNG，打开离线 HTML 还能直接播放美团/支付宝风格 6 幕年度动画并**一键离线导出 9:16 短视频**（直发抖音 / 小红书 / X）。
 - **自动多端去重**：自动扫描本机 **Claude Code、Codex CLI、Cursor、Antigravity、OpenCode、Gemini CLI、Cline / Roo Code / Kilo Code、Kiro、DeepSeek Harness** 共 11 款主流 AI 编程工具（含同机多账号与多 Profile）。
 
 <table>
   <tr>
     <td><img src="assets/demo-3x4-cyber.png" alt="暗黑霓虹 3:4 示范海报" /></td>
     <td><img src="assets/demo-3x4-light.png" alt="极简杂志白 3:4 示范海报" /></td>
+    <td><img src="assets/demo-story-cyber.png" alt="6 幕沉浸式年度动画与 9:16 短视频示范" /></td>
   </tr>
 </table>
 
-> 以上为合成数据示范图。打开生成的离线 HTML 可一键切换 **4 套皮肤**（暗黑霓虹 / 网易红黑 / 极简杂志白 / 复古终端）、**3 种画幅**（小红书 `3:4` / 朋友圈 `9:16` / 横图 `16:9`），并支持一键**「隐去金额与日期」**方便发工作群。
+> 以上为合成数据示范图。打开生成的离线 HTML 可一键体验 **6 幕年度回忆动画**、**本地合成 9:16 竖屏短视频**、一键切换 **中/英文（EN）**、**4 套皮肤**（暗黑霓虹 / 网易红黑 / 极简杂志白 / 复古终端）与 **3 种画幅**（小红书 `3:4` / 抖音朋友圈 `9:16` / X 横图 `16:9`），内置**小红书 / X / 抖音专属文案**与**「隐去金额与日期」**防社死开关。
 
 ---
 
@@ -83,8 +84,10 @@ claude plugin install ai-year-report@ai-year-report
 | 选项 | 说明 |
 | :--- | :--- |
 | `--year` | 统计年份，默认当年 |
-| `--ratio` | `3:4` 小红书/评论区（默认）、`9:16` 朋友圈、`16:9` 横图 |
+| `--ratio` | `3:4` 小红书/图文（默认）、`9:16` 抖音/朋友圈、`16:9` X/横图 |
 | `--theme` | `cyber` 暗黑霓虹（默认）、`netease` 网易红黑、`light` 极简杂志白、`terminal` 复古终端 |
+| `--mode` | `poster` 海报工作台（默认）或 `story`（打开浏览器直进 6 幕沉浸式年度动画） |
+| `--lang` | `zh` 中文（默认）或 `en` 英文海报与动画（适合发 X / 海外社区） |
 | `--sources` | 逗号限定扫描来源，如 `claude_code,codex,cursor,opencode,gemini_cli,cline_family,kiro,deepseek_harness` |
 | `--extra-file` | 导入 ChatGPT、Claude.ai、DeepSeek、Cherry Studio 或 Chatbox 的 `.zip` / `.json` 导出文件，可重复指定 |
 | `--output` | HTML 输出路径，PNG 默认存为同目录同名文件 |

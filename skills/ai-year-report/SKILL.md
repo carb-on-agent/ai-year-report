@@ -39,12 +39,14 @@ python3 "<skill_dir>/scripts/run.py" --year <YYYY> --json-out ./.ai-year-report-
 python3 "<skill_dir>/scripts/run.py" --from-json ./.ai-year-report-tmp/report.json --commentary ./.ai-year-report-tmp/commentary.json --output ./ai-year-report-<YYYY>.html --no-open
 ```
 
-随后删除 `./.ai-year-report-tmp/`，将实际生成的 `./ai-year-report-<YYYY>.png` 和同名离线 HTML 以相对路径交给用户。默认海报为 3:4 暗黑霓虹版；若命令提示跳过 PNG，说明原因并提示在 HTML 中保存高清 PNG。
+随后删除 `./.ai-year-report-tmp/`，将实际生成的 `./ai-year-report-<YYYY>.png` 和同名离线 HTML 以相对路径交给用户，并简短提示：打开 HTML 可播放 **6 幕年度动画**、**一键离线导出 9:16 短视频**（适合抖音/小红书/X）以及一键复制三平台专属文案。默认海报为 3:4 暗黑霓虹版；若命令提示跳过 PNG，说明原因并提示在 HTML 中保存高清 PNG。
 
 ## 可选参数（仅在用户明确要求时追加）
 
 - `--ratio` 可选 `3:4`、`9:16` 或 `16:9`（加在第 3 步）。
 - `--theme` 可选 `cyber`、`netease`、`light` 或 `terminal`（加在第 3 步）。
+- `--mode` 可选 `poster`（默认）或 `story`（打开浏览器时直接进入 6 幕沉浸式年度动画，加在第 3 步）。
+- `--lang` 可选 `zh`（中文，默认）或 `en`（英文海报与动画，适合发 X / 海外社区，加在第 3 步）。
 - `--sources` 接受逗号分隔的来源名，如 `claude_code,codex,antigravity,cursor,opencode,gemini_cli,cline_family,kiro,deepseek_harness`（加在第 1 步）。
 - `--extra-file` 导入用户指定的聊天导出 `.zip` 或 `.json` 文件，可重复传入（加在第 1 步）。
 

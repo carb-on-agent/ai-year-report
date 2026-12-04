@@ -9,6 +9,7 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
+from urllib.parse import urlencode
 
 from ai_year_report import __version__
 from ai_year_report.analytics import analyze_sessions, merge_commentary
@@ -99,6 +100,20 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("cyber", "netease", "light", "terminal"),
         default="cyber",
         help="PNG 海报皮肤：cyber（暗黑霓虹）、netease（网易红黑）、light（极简杂志白）、terminal（复古终端）",
+    )
+    parser.add_argument(
+        "--mode",
+        type=str,
+        choices=("poster", "story"),
+        default="poster",
+        help="交互式 HTML 默认打开视图：poster（海报工作台，默认）或 story（6 幕沉浸式年度动画）",
+    )
+    parser.add_argument(
+        "--lang",
+        type=str,
+        choices=("zh", "en"),
+        default="zh",
+        help="海报与动画界面语言：zh（中文，默认）或 en（英文，适合发 X / 海外社区）",
     )
     parser.add_argument(
         "--no-png",
@@ -215,9 +230,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     png_path=png_target,
                     ratio=args.ratio,
                     theme=args.theme,
+                    lang=args.lang,
                 )
                 if ok:
-                    print(f"[ai-year-report] 已直接导出高清 PNG 海报 ({args.ratio}/{args.theme}): {info}")
+                    print(f"[ai-year-report] 已直接导出高清 PNG 海报 ({args.ratio}/{args.theme}/{args.lang}): {info}")
                 else:
                     print(f"[ai-year-report] 跳过直出 PNG（{info}）")
 
@@ -233,7 +249,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
         if not args.no_open:
             try:
-                webbrowser.open(output_path.resolve().as_uri())
+                open_uri = output_path.resolve().as_uri()
+                query_params: Dict[str, str] = {}
+                if args.theme and args.theme != "cyber":
+                    query_params["theme"] = args.theme
+                if args.ratio and args.ratio != "3:4":
+                    query_params["ratio"] = args.ratio
+                if args.mode == "story":
+                    query_params["mode"] = "story"
+                if args.lang == "en":
+                    query_params["lang"] = "en"
+                if query_params:
+                    open_uri = f"{open_uri}?{urlencode(query_params)}"
+                webbrowser.open(open_uri)
             except Exception:
                 pass
 
