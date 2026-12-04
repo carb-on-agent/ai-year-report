@@ -344,7 +344,7 @@
     position: relative;
     z-index: 4;
     flex: 1;
-    padding: 12px 24px 18px;
+    padding: 12px 24px 28px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -356,7 +356,7 @@
   /* 左右隐形点击切页区，交互按钮位于 z-index: 7 之上不受阻挡 */
   .story-tap-zone {
     position: absolute;
-    inset: 76px 0 60px 0;
+    inset: 76px 0 24px 0;
     z-index: 5;
     display: grid;
     grid-template-columns: 34% 66%;
@@ -596,19 +596,6 @@
     text-shadow: var(--story-text-shadow, 0 2px 20px rgba(3, 6, 18, 0.88));
   }
 
-  .story-foot {
-    position: relative;
-    z-index: 6;
-    padding: 10px 18px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 10.5px;
-    font-weight: 700;
-    white-space: nowrap;
-    color: var(--story-muted, #94a3b8);
-  }
-
   /* ===== 通用弹层（三平台文案 / 短视频导出） ===== */
   .modal-mask {
     position: fixed;
@@ -784,10 +771,6 @@
     </div>
 
     <div class="story-body" id="storyBody"></div>
-
-    <div class="story-foot">
-      <span>github.com/carb-on-agent/ai-year-report</span>
-    </div>
   </div>
 </div>
 
@@ -5130,18 +5113,30 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         ctx.fillText(l, cx, cy + 48);
       });
     } else {
-      // 第 7 幕：终极海报定格 + 极简无框回流收尾
+      // 第 7 幕：终极海报定格（无推广水印，垂直居中留白）
+      const finaleTitle = `${year} AI Wrapped · ${d.personaTitle}`;
+      const finaleSz = fitFontSize(ctx, finaleTitle, W - pad * 2, isEn() ? 52 : 58, 34, font, 900);
       ctx.textAlign = "center";
-      ctx.fillStyle = P.a1; ctx.font = `900 ${isEn() ? 52 : 58}px ${font}`;
-      ctx.fillText(`${year} AI Wrapped · ${d.personaTitle}`, W / 2, 246);
+      ctx.fillStyle = P.a1; ctx.font = `900 ${finaleSz}px ${font}`;
+      ctx.fillText(finaleTitle, W / 2, 336);
       ctx.textAlign = "left";
 
       if (posterBitmap) {
         const scale = 0.94 + 0.06 * enter;
-        const pw = Math.round(860 * scale);
+        const baseW = 880;
+        const baseH = Math.round(baseW * (4 / 3));
+        const pw = Math.round(baseW * scale);
         const ph = Math.round(pw * (4 / 3));
         const px = Math.round((W - pw) / 2);
-        const py = Math.round(330 + (1146 - ph) / 2);
+        const py = Math.round(412 + (baseH - ph) / 2);
+        ctx.save();
+        ctx.shadowColor = currentTheme === "light" ? "rgba(15,23,42,0.16)" : "rgba(2,6,18,0.68)";
+        ctx.shadowBlur = 42;
+        ctx.shadowOffsetY = 18;
+        rr(ctx, px, py, pw, ph, 34);
+        ctx.fillStyle = P.bg1;
+        ctx.fill();
+        ctx.restore();
         ctx.save();
         ctx.shadowBlur = 0;
         rr(ctx, px, py, pw, ph, 34);
@@ -5156,22 +5151,8 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         ctx.stroke();
         ctx.restore();
       }
-
-      ctx.textAlign = "center";
-      ctx.fillStyle = P.text; ctx.font = `900 ${isEn() ? 38 : 40}px ${font}`;
-      ctx.fillText(L("GitHub 搜 ai-year-report", "GitHub: ai-year-report"), W / 2, 1618);
-      const installCmd = "npx skills add carb-on-agent/ai-year-report --skill ai-year-report";
-      const cmdSz = fitFontSize(ctx, installCmd, W - pad * 2, 32, 22, font, 800);
-      ctx.fillStyle = P.a1; ctx.font = `800 ${cmdSz}px ${font}`;
-      ctx.fillText(installCmd, W / 2, 1682);
-      ctx.textAlign = "left";
     }
     ctx.restore();
-
-    // 底部常驻极简水印
-    ctx.fillStyle = P.muted;
-    ctx.font = `700 26px ${font}`;
-    ctx.fillText("GitHub: carb-on-agent/ai-year-report", pad, H - 52);
   }
 
   function cancelVideoExport() {

@@ -218,15 +218,21 @@ class TestRenderer(unittest.TestCase):
             "ui_defaults",
             "drawStoryVideoFrame",
             "AI Year in Review",
-            "carb-on-agent/ai-year-report",
             "drawRoastBanner",
             "API 等价账单",
             "maskSensitive",
         ):
             self.assertIn(marker, html)
 
-        # 确认已清理不存在的 #posterCanvas 死引用
-        self.assertNotIn("posterCanvas", html)
+        # 确认已清理不存在的 #posterCanvas 死引用与固定作者推广水印
+        for forbidden in (
+            "posterCanvas",
+            "carb-on-agent/ai-year-report",
+            "GitHub 搜 ai-year-report",
+            "npx skills add",
+            "story-foot",
+        ):
+            self.assertNotIn(forbidden, html)
 
         # 确认零外部 CDN 依赖（含 script / link / audio）
         self.assertIsNone(re.search(r'<script[^>]+src=["\']https?://', html, re.IGNORECASE))
