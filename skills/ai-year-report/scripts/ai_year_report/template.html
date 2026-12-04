@@ -105,7 +105,8 @@
     gap: 10px;
   }
 
-  #posterImg {
+  #posterImg,
+  #posterImg2 {
     display: block;
     width: 100%;
     max-width: 920px;
@@ -115,6 +116,7 @@
     border: 1px solid var(--border);
     background: var(--bg);
   }
+  #posterImg2[hidden] { display: none; }
 
   .hint {
     font-size: 12px;
@@ -126,6 +128,7 @@
   body.poster-only { padding: 0; margin: 0; overflow: hidden; background: transparent; }
   body.poster-only .toolbar,
   body.poster-only .hint,
+  body.poster-only #posterImg2,
   body.poster-only .story-overlay,
   body.poster-only .modal-mask { display: none !important; }
   body.poster-only .wrap, body.poster-only .stage { max-width: none; gap: 0; }
@@ -722,7 +725,7 @@
       </div>
       <div class="btn-group">
         <button type="button" data-ratio-btn="3:4" class="active">竖版 3:4</button>
-        <button type="button" data-ratio-btn="9:16">长图 9:16</button>
+        <button type="button" data-ratio-btn="9:16">一体长图</button>
         <button type="button" data-ratio-btn="16:9">横版 16:9</button>
       </div>
     </div>
@@ -748,6 +751,7 @@
 
   <div class="stage">
     <img id="posterImg" alt="AI Year Report Poster" />
+    <img id="posterImg2" alt="AI Year Report Detailed Insights" hidden />
     <div class="hint" id="stageHint">点击「▶ 播放年度动画」查看 6 幕动态回忆，或点击「导出短视频」本地生成 9:16 竖屏视频</div>
   </div>
 </div>
@@ -930,6 +934,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   let currentLang = langPref === "en" ? "en" : "zh";
   let maskSensitive = params.get("mask") === "1";
   let lastDataUrl = "";
+  let lastPage2Url = "";
   const isEn = () => currentLang === "en";
   const L = (zh, en) => (currentLang === "en" ? en : zh);
   const EN_MONTHS = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -1507,9 +1512,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   }
 
   // 详细数据洞察 6 宫格（由内联模块 insights_viz.js 渲染：五边形雷达 / 成就勋章 / 数据源占比条 / 趋势面积图 / 螺旋词云 / 2×2 统计卡）
-  function drawInsightsSection(ctx, x, y, w, h, P, font, d, isWide) {
+  function drawInsightsSection(ctx, x, y, w, h, P, font, d, isWide, extra) {
     if (typeof window.drawInsightsSection === "function") {
-      window.drawInsightsSection(ctx, x, y, w, h, P, font, d, isWide, {
+      window.drawInsightsSection(ctx, x, y, w, h, P, font, d, isWide, Object.assign({
         REPORT,
         fun,
         ov,
@@ -1523,15 +1528,87 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         fmtNum,
         SOURCE_COLORS,
         EN_ACH_MAP
-      });
+      }, extra || {}));
     }
   }
 
+  // 独立 P2 详细数据洞察精装页（严格 3:4 1500×2000 2×3 大画布，或严格 16:9 2400×1350 3×2 宽屏画布）
+  function renderInsightsPageCanvas(ratio, theme) {
+    const isWide = ratio === "16:9";
+    const [W, H] = isWide ? [2400, 1350] : [1500, 2000];
+    const canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    const P = PALETTES[theme] || PALETTES.cyber;
+    const d = getData();
+    const font = theme === "terminal"
+      ? '"SF Mono", Menlo, monospace'
+      : '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+
+    const bgG = ctx.createLinearGradient(0, 0, W, H);
+    bgG.addColorStop(0, P.bg1); bgG.addColorStop(1, P.bg2);
+    ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
+
+    const g1 = ctx.createRadialGradient(W * 0.14, H * 0.08, 20, W * 0.14, H * 0.08, W * 0.52);
+    g1.addColorStop(0, P.glow1); g1.addColorStop(1, "transparent");
+    ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+
+    const g2 = ctx.createRadialGradient(W * 0.86, H * 0.84, 20, W * 0.86, H * 0.84, W * 0.46);
+    g2.addColorStop(0, P.glow2); g2.addColorStop(1, "transparent");
+    ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = P.wm;
+    ctx.font = `900 ${isWide ? 220 : 230}px ${font}`;
+    ctx.fillText(String(year), W - (isWide ? 660 : 620), 196);
+
+    const pad = isWide ? 76 : 68;
+    const innerW = W - pad * 2;
+
+    // 顶部精简刊头，与 P1 主报告同源呼应
+    ctx.fillStyle = P.text;
+    ctx.font = `900 ${isWide ? 60 : 64}px ${font}`;
+    ctx.fillText(L(`${year} 详细数据洞察`, `${year} Detailed Insights`), pad, pad + 62);
+
+    const scorePart = d.synergyScore > 0 ? L(`  ·  协同分 ${d.synergyScore}`, `  ·  Synergy ${d.synergyScore}/100`) : "";
+    const subLine = L(
+      `${d.personaTitle}${scorePart}  ·  ${fmtNum(ov.active_days)} 天活跃`,
+      `${d.personaTitle}${scorePart}  ·  ${fmtNum(ov.active_days)} active days`
+    );
+    ctx.fillStyle = P.sub;
+    ctx.font = `700 24px ${font}`;
+    ctx.fillText(subLine, pad, pad + 110);
+
+    // 右上角极简页码胶囊
+    const badgeTxt = "02 / 02";
+    ctx.font = `800 21px ${font}`;
+    const bw = ctx.measureText(badgeTxt).width + 32;
+    const bx = W - pad - bw;
+    const by = pad + 26;
+    rr(ctx, bx, by, bw, 40, 20);
+    ctx.fillStyle = P.subCard; ctx.fill();
+    ctx.lineWidth = 1.4; ctx.strokeStyle = P.border; ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.fillStyle = P.a1;
+    ctx.fillText(badgeTxt, bx + bw / 2, by + 27);
+    ctx.textAlign = "left";
+
+    const gridTop = pad + 148;
+    const gridH = H - gridTop - pad;
+    drawInsightsSection(ctx, pad, gridTop, innerW, gridH, P, font, d, isWide, {
+      cols: isWide ? 3 : 2,
+      showHeading: false
+    });
+
+    return canvas.toDataURL("image/png");
+  }
+
   function renderPosterCanvas(ratio, theme, opts) {
-    const withInsights = !(opts && opts.includeInsights === false);
-    const dims = withInsights
-      ? (ratio === "9:16" ? [1440, 3100] : (ratio === "16:9" ? [2400, 1950] : [1500, 2680]))
-      : (ratio === "9:16" ? [1440, 2560] : (ratio === "16:9" ? [2400, 1350] : [1500, 2000]));
+    // 3:4（1500×2000）与 16:9（2400×1350）保持严格几何比例，详细洞察独立呈现为同风格 P2 放大页；
+    // 9:16（一体长图 1440×3100）则将核心报告与 6 宫格详细洞察合为一整张长图。
+    const withInsights = ratio === "9:16" && !(opts && opts.includeInsights === false);
+    const dims = ratio === "9:16"
+      ? (withInsights ? [1440, 3100] : [1440, 2560])
+      : (ratio === "16:9" ? [2400, 1350] : [1500, 2000]);
     const [W, H] = dims;
     const canvas = document.createElement("canvas");
     canvas.width = W; canvas.height = H;
@@ -5303,8 +5380,8 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     });
 
     const ratioLabels = isEn()
-      ? { "3:4": "Portrait 3:4", "9:16": "Tall 9:16", "16:9": "Wide 16:9" }
-      : { "3:4": "竖版 3:4", "9:16": "长图 9:16", "16:9": "横版 16:9" };
+      ? { "3:4": "Portrait 3:4", "9:16": "Full Long", "16:9": "Wide 16:9" }
+      : { "3:4": "竖版 3:4", "9:16": "一体长图", "16:9": "横版 16:9" };
     document.querySelectorAll("[data-ratio-btn]").forEach(btn => {
       const k = btn.getAttribute("data-ratio-btn");
       if (ratioLabels[k]) btn.textContent = ratioLabels[k];
@@ -5312,7 +5389,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
     document.getElementById("playStoryBtn").textContent = L("▶ 播放年度动画", "▶ Play Story");
     document.getElementById("exportVideoBtn").textContent = L("导出短视频", "Export Video");
-    document.getElementById("downloadPngBtn").textContent = L("保存高清 PNG", "Save HD PNG");
+    document.getElementById("downloadPngBtn").textContent = currentRatio === "9:16"
+      ? L("保存高清 PNG", "Save HD PNG")
+      : L("保存组图 PNG", "Save 2-Page PNG");
     document.getElementById("copyShareBtn").textContent = L("总结", "Summary");
 
     const stageHint = document.getElementById("stageHint");
@@ -5362,8 +5441,28 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     }
     applyUiLocale();
 
-    lastDataUrl = renderPosterCanvas(currentRatio, currentTheme);
-    document.getElementById("posterImg").src = lastDataUrl;
+    const isPosterOnly = document.body.classList.contains("poster-only");
+    const wantPage2Only = isPosterOnly && params.get("page") === "2" && currentRatio !== "9:16";
+    const img2 = document.getElementById("posterImg2");
+
+    if (wantPage2Only) {
+      lastPage2Url = renderInsightsPageCanvas(currentRatio, currentTheme);
+      document.getElementById("posterImg").src = lastPage2Url;
+      if (img2) img2.hidden = true;
+    } else {
+      lastDataUrl = renderPosterCanvas(currentRatio, currentTheme);
+      document.getElementById("posterImg").src = lastDataUrl;
+      if (!isPosterOnly && currentRatio !== "9:16") {
+        lastPage2Url = renderInsightsPageCanvas(currentRatio, currentTheme);
+        if (img2) {
+          img2.src = lastPage2Url;
+          img2.hidden = false;
+        }
+      } else {
+        lastPage2Url = "";
+        if (img2) img2.hidden = true;
+      }
+    }
     if (storyOpen) {
       applyStoryPalette();
       renderStorySlide(storyIndex);
@@ -5372,12 +5471,30 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   }
 
   function downloadRatio(ratio) {
-    const url = ratio === currentRatio && lastDataUrl ? lastDataUrl : renderPosterCanvas(ratio, currentTheme);
-    const a = document.createElement("a");
-    a.download = `ai-year-report-${year}-${ratio.replace(":", "x")}${isEn() ? "-en" : ""}.png`;
-    a.href = url;
-    a.click();
-    showToast(L(`已保存 ${ratio} 高清 PNG`, `Saved ${ratio} HD PNG`));
+    const langSuffix = isEn() ? "-en" : "";
+    if (ratio === "9:16") {
+      const url = ratio === currentRatio && lastDataUrl ? lastDataUrl : renderPosterCanvas(ratio, currentTheme);
+      const a = document.createElement("a");
+      a.download = `ai-year-report-${year}-long${langSuffix}.png`;
+      a.href = url;
+      a.click();
+      showToast(L("已保存一体长图高清 PNG", "Saved full long HD PNG"));
+      return;
+    }
+    const rTag = ratio.replace(":", "x");
+    const url1 = ratio === currentRatio && lastDataUrl ? lastDataUrl : renderPosterCanvas(ratio, currentTheme);
+    const url2 = ratio === currentRatio && lastPage2Url ? lastPage2Url : renderInsightsPageCanvas(ratio, currentTheme);
+    const a1 = document.createElement("a");
+    a1.download = `ai-year-report-${year}-${rTag}-p1${langSuffix}.png`;
+    a1.href = url1;
+    a1.click();
+    setTimeout(() => {
+      const a2 = document.createElement("a");
+      a2.download = `ai-year-report-${year}-${rTag}-p2${langSuffix}.png`;
+      a2.href = url2;
+      a2.click();
+    }, 220);
+    showToast(L(`已保存 ${ratio} 高清组图（P1 + P2）`, `Saved ${ratio} 2-page HD PNGs (P1 + P2)`));
   }
 
   document.querySelectorAll("[data-theme-btn]").forEach(btn => {

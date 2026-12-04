@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Mapping, Optional, Tuple, Union
+from typing import Any, Dict, Mapping, Optional, Tuple, Union
 from urllib.parse import urlencode
 
 DATA_PLACEHOLDER = "/*__WRAPPED_DATA__*/"
@@ -24,9 +24,9 @@ STORY_AUDIO_PATH = Path(__file__).with_name("story_audio.js")
 BGM_AUDIO_PATH = Path(__file__).with_name("bgm.m4a")
 
 POSTER_DIMENSIONS = {
-    "3:4": (1500, 2680),
+    "3:4": (1500, 2000),
     "9:16": (1440, 3100),
-    "16:9": (2400, 1950),
+    "16:9": (2400, 1350),
 }
 VALID_THEMES = ("cyber", "obsidian", "netease", "light", "terminal")
 
@@ -174,22 +174,23 @@ def export_png_headless(
     theme_key = theme if theme in VALID_THEMES else "cyber"
     lang_key = lang if lang in ("zh", "en") else "zh"
     width, height = POSTER_DIMENSIONS[ratio_key]
-    query = urlencode({"poster-only": "1", "ratio": ratio_key, "theme": theme_key, "lang": lang_key})
-    target_url = f"{html_resolved.as_uri()}?{query}"
-
-    cmd = [
-        browser,
-        "--headless=new",
-        "--disable-gpu",
-        "--no-first-run",
-        "--no-default-browser-check",
-        "--hide-scrollbars",
-        "--force-device-scale-factor=1",
-        f"--window-size={width},{height}",
-        f"--screenshot={png_dest}",
-        target_url,
-    ]
-    try:
+    def _capture(target: Path, extra_query: Optional[Dict[str, str]] = None) -> Tuple[int, str]:
+        q = {"poster-only": "1", "ratio": ratio_key, "theme": theme_key, "lang": lang_key}
+        if extra_query:
+            q.update(extra_query)
+        url = f"{html_resolved.as_uri()}?{urlencode(q)}"
+        cmd = [
+            browser,
+            "--headless=new",
+            "--disable-gpu",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--hide-scrollbars",
+            "--force-device-scale-factor=1",
+            f"--window-size={width},{height}",
+            f"--screenshot={target}",
+            url,
+        ]
         proc = subprocess.run(
             cmd,
             stdout=subprocess.DEVNULL,
@@ -197,11 +198,23 @@ def export_png_headless(
             timeout=timeout,
             check=False,
         )
+        return proc.returncode, proc.stderr.decode("utf-8", errors="ignore").strip()[-160:]
+
+    try:
+        rc, err_tail = _capture(png_dest)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return False, f"无头导出超时或失败: {exc}"
 
-    if proc.returncode == 0 and png_dest.is_file() and png_dest.stat().st_size > 1024:
+    if rc == 0 and png_dest.is_file() and png_dest.stat().st_size > 1024:
+        # 3:4 与 16:9 采用严格比例双图（P1 主报告 + P2 详细数据洞察放大页），自动同步导出 P2
+        if ratio_key in ("3:4", "16:9"):
+            p2_dest = png_dest.with_name(f"{png_dest.stem}-p2{png_dest.suffix}")
+            try:
+                rc2, _ = _capture(p2_dest, {"page": "2"})
+                if rc2 == 0 and p2_dest.is_file() and p2_dest.stat().st_size > 1024:
+                    return True, f"{png_dest} & {p2_dest}"
+            except (OSError, subprocess.TimeoutExpired):
+                pass
         return True, str(png_dest)
 
-    err_tail = proc.stderr.decode("utf-8", errors="ignore").strip()[-160:]
-    return False, f"无头浏览器退出码 {proc.returncode}: {err_tail}"
+    return False, f"无头浏览器退出码 {rc}: {err_tail}"

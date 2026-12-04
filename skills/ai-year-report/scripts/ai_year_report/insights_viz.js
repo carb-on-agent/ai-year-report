@@ -208,18 +208,20 @@
     }
 
     const n = radar.length;
-    const areaTop = cy + 50;
-    const areaBot = cy + ch - 12;
+    const isLarge = ch >= 400;
+    const areaTop = cy + (isLarge ? 56 : 50);
+    const areaBot = cy + ch - (isLarge ? 18 : 12);
     const areaH = Math.max(40, areaBot - areaTop);
 
-    // 针对 16:9 宽扁卡片与 3:4 / 9:16 竖版卡片分别计算最优雷达半径与中心
-    const topLabelBand = isWide ? 24 : 30;
-    const botLabelBand = isWide ? 20 : 34;
-    const sideLabelReserve = isWide ? 140 : (cw < 425 ? 112 : 118);
+    // 针对独立放大页、16:9 宽扁卡片与紧凑竖版卡片分别计算最优雷达半径与中心
+    const topLabelBand = isLarge ? 36 : (isWide ? 24 : 30);
+    const botLabelBand = isLarge ? 40 : (isWide ? 20 : 34);
+    const sideLabelReserve = isLarge ? 148 : (isWide ? 140 : (cw < 425 ? 112 : 118));
 
     const maxRv = Math.max(24, (areaH - topLabelBand - botLabelBand) / 1.81);
     const maxRh = Math.max(24, (cw / 2 - sideLabelReserve) / 0.96);
-    const R = Math.max(30, Math.min(isWide ? 78 : 84, maxRv, maxRh));
+    const rCap = isLarge ? 152 : (isWide ? 78 : 84);
+    const R = Math.max(30, Math.min(rCap, maxRv, maxRh));
 
     const centerX = cx + cw / 2;
     const verticalSlack = Math.max(0, areaH - topLabelBand - botLabelBand - R * 1.81);
@@ -321,8 +323,8 @@
     });
 
     // 5. 外围五维标签与分值（严格防碰撞）
-    const baseLabelFs = isWide ? 15 : 15;
-    const baseScoreFs = isWide ? 16 : 16;
+    const baseLabelFs = isLarge ? 20 : 15;
+    const baseScoreFs = isLarge ? 21 : 16;
 
     function drawInlineLabelScore(ax, ay, align, lbl, scStr, maxW) {
       const combined = `${lbl} ${scStr}`;
@@ -420,13 +422,14 @@
       return;
     }
 
+    const isLarge = ch >= 400;
     const accentCycle = [P.a1, P.a2, P.dayC || P.a1, P.eveC || P.a2, P.lateC || P.a1];
-    const areaTop = cy + (isWide ? 52 : 56);
-    const areaBot = cy + ch - (isWide ? 14 : 16);
+    const areaTop = cy + (isLarge ? 64 : (isWide ? 52 : 56));
+    const areaBot = cy + ch - (isLarge ? 22 : (isWide ? 14 : 16));
     const availH = Math.max(40, areaBot - areaTop);
     const n = achs.length;
-    const rowGap = isWide ? 7 : 9;
-    const rowH = Math.max(26, Math.min(isWide ? 36 : 42, Math.floor((availH - rowGap * Math.max(0, n - 1)) / n)));
+    const rowGap = isLarge ? 14 : (isWide ? 7 : 9);
+    const rowH = Math.max(26, Math.min(isLarge ? 72 : (isWide ? 36 : 42), Math.floor((availH - rowGap * Math.max(0, n - 1)) / n)));
     const blockH = n * rowH + Math.max(0, n - 1) * rowGap;
     const startY = areaTop + Math.floor((availH - blockH) / 2);
 
@@ -471,10 +474,10 @@
       const titleTxt = enMode ? (EN_ACH_MAP[titleRaw] || titleRaw) : titleRaw;
       const proofRaw = localizeAchievementProof(a.proof, enMode);
 
-      const titleX = badgeCx + badgeR + 10;
-      const rightEdge = rx + rw - 12;
-      const titleFs = isWide ? 17 : 17;
-      const proofFs = isWide ? 15 : 14.5;
+      const titleX = badgeCx + badgeR + (isLarge ? 14 : 10);
+      const rightEdge = rx + rw - (isLarge ? 18 : 12);
+      const titleFs = isLarge ? 22 : 17;
+      const proofFs = isLarge ? 18 : (isWide ? 15 : 14.5);
 
       ctx.font = `800 ${titleFs}px ${font}`;
       const rawTitleW = ctx.measureText(titleTxt).width;
@@ -510,11 +513,12 @@
       return;
     }
 
-    const areaTop = cy + (isWide ? 52 : 56);
-    const areaBot = cy + ch - (isWide ? 14 : 16);
+    const isLarge = ch >= 400;
+    const areaTop = cy + (isLarge ? 68 : (isWide ? 52 : 56));
+    const areaBot = cy + ch - (isLarge ? 24 : (isWide ? 14 : 16));
     const availH = Math.max(40, areaBot - areaTop);
     const n = srcRows.length;
-    const rowStep = Math.max(30, Math.min(isWide ? 39 : 48, Math.floor(availH / n)));
+    const rowStep = Math.max(30, Math.min(isLarge ? 82 : (isWide ? 39 : 48), Math.floor(availH / n)));
     const blockH = n * rowStep;
     const startY = areaTop + Math.floor((availH - blockH) / 2);
 
@@ -542,8 +546,8 @@
       const minGap = 10;
 
       // 优先保持工具名完整显示（如 DeepSeek Harness 绝不截断），动态调节字号
-      let nameFs = isWide ? 18 : 17;
-      let detailFs = isWide ? 15.5 : 14.5;
+      let nameFs = isLarge ? 23 : (isWide ? 18 : 17);
+      let detailFs = isLarge ? 19 : (isWide ? 15.5 : 14.5);
       let metaStr = metaFull;
 
       const measurePair = (nFs, dFs, mStr) => {
@@ -935,8 +939,9 @@
     const logMax = Math.log(maxC + 1);
     const logMin = Math.log(minC + 1);
 
-    const maxFs = isWide ? 40 : 37;
-    const minFs = isWide ? 13.5 : 12.5;
+    const isLarge = ch >= 400;
+    const maxFs = isLarge ? 56 : (isWide ? 40 : 37);
+    const minFs = isLarge ? 18 : (isWide ? 13.5 : 12.5);
 
     // 多层次主题调色板：大词高对比，中词多色呼应，小词柔和补白
     const midColors = [P.text, P.dayC || P.a1, P.eveC || P.a2, P.a1, P.a2];
@@ -1156,11 +1161,12 @@
       }
     ];
 
+    const isLarge = ch >= 400;
     const gx = cx + cardPad;
-    const gy = cy + (isWide ? 52 : 56);
+    const gy = cy + (isLarge ? 66 : (isWide ? 52 : 56));
     const gw = Math.max(80, cw - cardPad * 2);
-    const gh = Math.max(60, ch - (isWide ? 52 : 56) - (isWide ? 16 : 18));
-    const tileGap = isWide ? 14 : 12;
+    const gh = Math.max(60, ch - (isLarge ? 66 : (isWide ? 52 : 56)) - (isLarge ? 24 : (isWide ? 16 : 18)));
+    const tileGap = isLarge ? 18 : (isWide ? 14 : 12);
     const tw = Math.floor((gw - tileGap) / 2);
     const th = Math.floor((gh - tileGap) / 2);
     if (!(tw > 0 && th > 0)) return;
@@ -1186,39 +1192,39 @@
       ctx.fill();
 
       // 上方小号退灰标签（保持单一清晰标签，绝不与副标签在窄卡里拥挤碰撞）
-      const labelY = ty + (isWide ? 30 : 33);
-      const labelFs = 15;
+      const labelY = ty + (isLarge ? 44 : (isWide ? 30 : 33));
+      const labelFs = isLarge ? 20 : 15;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillStyle = P.muted;
       ctx.font = `700 ${labelFs}px ${font}`;
-      ctx.fillText(truncateWithEllipsis(ctx, tile.label, tw - 28), tx + 14, labelY);
+      ctx.fillText(truncateWithEllipsis(ctx, tile.label, tw - 28), tx + (isLarge ? 20 : 14), labelY);
 
       // 右上角副标签：仅在宽屏且留白充裕时放右上，窄卡则移至大号数值右下角呼吸留白处
       let tagPlacedTop = false;
-      if (tile.tag && isWide) {
+      if (tile.tag && (isWide || isLarge)) {
         const lblW = ctx.measureText(tile.label).width;
-        ctx.font = `700 13px ${font}`;
+        ctx.font = `700 ${isLarge ? 16 : 13}px ${font}`;
         const tagW = ctx.measureText(tile.tag).width;
-        if (14 + lblW + 18 + tagW + 14 <= tw) {
+        if ((isLarge ? 20 : 14) + lblW + 18 + tagW + 14 <= tw) {
           ctx.textAlign = "right";
           ctx.fillStyle = colorWithAlpha(P.muted, 0.85);
-          ctx.fillText(tile.tag, tx + tw - 14, labelY);
+          ctx.fillText(tile.tag, tx + tw - (isLarge ? 18 : 14), labelY);
           ctx.textAlign = "left";
           tagPlacedTop = true;
         }
       }
 
       // 下方大号加粗高对比数值
-      const valMaxW = Math.max(40, tw - 28);
-      const valMaxFs = isWide ? 30 : 31;
+      const valMaxW = Math.max(40, tw - (isLarge ? 40 : 28));
+      const valMaxFs = isLarge ? 46 : (isWide ? 30 : 31);
       const valFs = fitFontSize(ctx, tile.value, valMaxW, valMaxFs, 17, font, 900);
-      const valY = ty + th - (isWide ? 22 : 27);
+      const valY = ty + th - (isLarge ? 42 : (isWide ? 22 : 27));
       ctx.fillStyle = tile.valColor;
       ctx.font = `900 ${valFs}px ${font}`;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillText(tile.value, tx + 14, valY);
+      ctx.fillText(tile.value, tx + (isLarge ? 20 : 14), valY);
 
       if (tile.tag && !tagPlacedTop) {
         const valW = ctx.measureText(tile.value).width;
@@ -1268,10 +1274,11 @@
     const safeFont = font || '-apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     const isLight = isLightPalette(palette);
 
-    const gap = 20;
-    const cols = 3;
-    const rows = 2;
-    const headH = 44;
+    const gap = H.cols === 2 ? 24 : 20;
+    const cols = H.cols === 2 ? 2 : 3;
+    const rows = cols === 2 ? 3 : 2;
+    const showHeading = H.showHeading !== false;
+    const headH = showHeading ? 44 : 0;
     const cw = Math.floor((w - gap * (cols - 1)) / cols);
     const ch = Math.floor((h - headH - gap * (rows - 1)) / rows);
     if (cw <= 0 || ch <= 0) return;
@@ -1281,19 +1288,22 @@
     ctx.textBaseline = "alphabetic";
     ctx.globalAlpha = 1;
 
-    // 统一小节标题
-    rr(ctx, x, y + 6, 6, 26, 3);
-    ctx.fillStyle = palette.a1;
-    ctx.fill();
-    ctx.fillStyle = palette.text;
-    ctx.font = `900 26px ${safeFont}`;
-    ctx.fillText(L("详细数据洞察", "Detailed Insights"), x + 16, y + 28);
+    // 统一小节标题（独立 P2 页自带刊头，可传 showHeading: false 省略）
+    if (showHeading) {
+      rr(ctx, x, y + 6, 6, 26, 3);
+      ctx.fillStyle = palette.a1;
+      ctx.fill();
+      ctx.fillStyle = palette.text;
+      ctx.font = `900 26px ${safeFont}`;
+      ctx.fillText(L("详细数据洞察", "Detailed Insights"), x + 16, y + 28);
+    }
 
     const gridY0 = y + headH;
-    const cardPad = isWide ? 26 : 22;
+    const isLargeCard = ch >= 400;
+    const cardPad = isLargeCard ? 30 : (isWide ? 26 : 22);
 
     function drawCardShell(cx, cy, title, accentCol) {
-      rr(ctx, cx, cy, cw, ch, 24);
+      rr(ctx, cx, cy, cw, ch, isLargeCard ? 28 : 24);
       ctx.fillStyle = palette.card;
       ctx.fill();
       ctx.lineWidth = 1.6;
@@ -1308,64 +1318,50 @@
       ctx.stroke();
 
       // 标题前精致短竖条
-      rr(ctx, cx + cardPad, cy + 20, 4, 18, 2);
+      rr(ctx, cx + cardPad, cy + (isLargeCard ? 24 : 20), 5, isLargeCard ? 22 : 18, 2.5);
       ctx.fillStyle = accentCol || palette.a1;
       ctx.fill();
 
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
       ctx.fillStyle = palette.sub;
-      ctx.font = `800 21px ${safeFont}`;
-      ctx.fillText(title, cx + cardPad + 12, cy + 37);
+      ctx.font = `800 ${isLargeCard ? 25 : 21}px ${safeFont}`;
+      ctx.fillText(title, cx + cardPad + 14, cy + (isLargeCard ? 44 : 37));
     }
 
-    // 卡片 1：五维能力雷达
-    {
-      const cx = x;
-      const cy = gridY0;
-      drawCardShell(cx, cy, L("五维能力雷达", "5-Axis Profile"), palette.a1);
-      drawRadarCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, fun, enMode, L, fitFontSize);
-    }
+    const cellOrigin = (idx) => ({
+      cx: x + (idx % cols) * (cw + gap),
+      cy: gridY0 + Math.floor(idx / cols) * (ch + gap)
+    });
 
-    // 卡片 2：已解锁成就勋章
-    {
-      const cx = x + (cw + gap);
-      const cy = gridY0;
-      drawCardShell(cx, cy, L("已解锁成就勋章", "Achievements"), palette.a2);
-      drawAchievementsCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, fun, enMode, L, rr, EN_ACH_MAP);
-    }
+    // 2 列 3 行（独立 3:4 P2 精装页）按视觉焦点配对：雷达+词云 / 趋势+勋章 / 数据源+统计
+    // 3 列 2 行（一体长图 / 16:9 宽屏）保持：雷达+勋章+数据源 / 趋势+词云+统计
+    const order = cols === 2
+      ? ["radar", "wordcloud", "monthly", "achievements", "sources", "stats"]
+      : ["radar", "achievements", "sources", "monthly", "wordcloud", "stats"];
 
-    // 卡片 3：本地数据源明细
-    {
-      const cx = x + (cw + gap) * 2;
-      const cy = gridY0;
-      drawCardShell(cx, cy, L("本地数据源明细", "Local Sources"), palette.a1);
-      drawSourcesCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, sources, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS);
-    }
-
-    // 卡片 4：活跃月份走势
-    {
-      const cx = x;
-      const cy = gridY0 + ch + gap;
-      drawCardShell(cx, cy, L("活跃月份走势", "Monthly Trend"), palette.a1);
-      drawMonthlyTrendCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, REPORT, enMode, L, rr, fmtNum);
-    }
-
-    // 卡片 5：高频技术词云
-    {
-      const cx = x + (cw + gap);
-      const cy = gridY0 + ch + gap;
-      drawCardShell(cx, cy, L("高频技术词云", "Tech Word Cloud"), palette.a2);
-      drawWordCloudCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, REPORT, L);
-    }
-
-    // 卡片 6：更多统计参考
-    {
-      const cx = x + (cw + gap) * 2;
-      const cy = gridY0 + ch + gap;
-      drawCardShell(cx, cy, L("更多统计参考", "More Stats"), palette.a1);
-      drawMoreStatsCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, d, fun, ov, maskSensitive, enMode, L, rr, fitFontSize, fmtNum);
-    }
+    order.forEach((kind, idx) => {
+      const { cx, cy } = cellOrigin(idx);
+      if (kind === "radar") {
+        drawCardShell(cx, cy, L("五维能力雷达", "5-Axis Profile"), palette.a1);
+        drawRadarCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, fun, enMode, L, fitFontSize);
+      } else if (kind === "achievements") {
+        drawCardShell(cx, cy, L("已解锁成就勋章", "Achievements"), palette.a2);
+        drawAchievementsCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, fun, enMode, L, rr, EN_ACH_MAP);
+      } else if (kind === "sources") {
+        drawCardShell(cx, cy, L("本地数据源明细", "Local Sources"), palette.a1);
+        drawSourcesCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, sources, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS);
+      } else if (kind === "monthly") {
+        drawCardShell(cx, cy, L("活跃月份走势", "Monthly Trend"), palette.a1);
+        drawMonthlyTrendCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, REPORT, enMode, L, rr, fmtNum);
+      } else if (kind === "wordcloud") {
+        drawCardShell(cx, cy, L("高频技术词云", "Tech Word Cloud"), palette.a2);
+        drawWordCloudCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, REPORT, L);
+      } else if (kind === "stats") {
+        drawCardShell(cx, cy, L("更多统计参考", "More Stats"), palette.a1);
+        drawMoreStatsCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, d, fun, ov, maskSensitive, enMode, L, rr, fitFontSize, fmtNum);
+      }
+    });
 
     ctx.restore();
   }
