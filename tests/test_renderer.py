@@ -163,9 +163,10 @@ class TestRenderer(unittest.TestCase):
         self.assertIn("secret-finance-bot", html)
         self.assertIn("Generated locally with AI Year Report 2026", html)
 
-        # 确认 4 套皮肤、防社死开关、3 种 Canvas 导出比例、Story 动画、短视频导出与三平台文案齐全
+        # 确认 5 套皮肤、防社死开关、3 种 Canvas 导出比例、Story 动画、短视频导出、一体数据洞察与双语总结齐全
         for marker in (
             'data-theme-btn="cyber"',
+            'data-theme-btn="obsidian"',
             'data-theme-btn="netease"',
             'data-theme-btn="light"',
             'data-theme-btn="terminal"',
@@ -182,10 +183,10 @@ class TestRenderer(unittest.TestCase):
             "StoryParticle3DEngine",
             "generate3DFormation",
             "drawVideo3DParticles",
-            'data-share-tab="xhs"',
-            'data-share-tab="x"',
-            'data-share-tab="douyin"',
-            'data-share-tab="custom"',
+            'data-share-tab="zh"',
+            'data-share-tab="en"',
+            "drawInsightsSection",
+            "computeSegmentWidths",
             "ui_defaults",
             "drawStoryVideoFrame",
             "AI Year in Review",

@@ -387,6 +387,14 @@ def _extract_keywords(user_texts: Sequence[str], limit: int = 20) -> List[Dict[s
     return [{"word": w, "count": c} for w, c in counter.most_common(limit)]
 
 
+def _tone_scan_window(text: str) -> str:
+    """对超长粘贴消息仅截取首尾人类指令窗口，防止粘贴文档/报错里的词污染礼貌率。"""
+    stripped = text.strip()
+    if len(stripped) <= 600:
+        return stripped
+    return stripped[:350] + "\n" + stripped[-150:]
+
+
 def _analyze_tone(user_texts: Sequence[str]) -> Dict[str, Any]:
     """统计礼貌度、暴躁/纠偏度、风格称号与口头禅。"""
     polite_counts: Counter[str] = Counter()
@@ -395,12 +403,13 @@ def _analyze_tone(user_texts: Sequence[str]) -> Dict[str, Any]:
     for text in user_texts:
         if not text:
             continue
+        window = _tone_scan_window(text)
         for label, pat in _POLITE_PATTERNS:
-            hits = len(pat.findall(text))
+            hits = len(pat.findall(window))
             if hits:
                 polite_counts[label] += hits
         for label, pat in _IMPATIENT_PATTERNS:
-            hits = len(pat.findall(text))
+            hits = len(pat.findall(window))
             if hits:
                 impatient_counts[label] += hits
 
@@ -429,11 +438,11 @@ def _analyze_tone(user_texts: Sequence[str]) -> Dict[str, Any]:
 
 def _determine_chronotype(peak_hour: int, late_pct: float) -> str:
     """根据峰值时段与凌晨占比判定作息类型。"""
-    if late_pct >= 18.0 or peak_hour in (0, 1, 2, 3, 4):
+    if late_pct >= 18.0 or peak_hour in (0, 1, 2, 3, 4, 5):
         return "深夜架构师"
     if peak_hour in (21, 22, 23):
         return "夜航极客"
-    if peak_hour in (5, 6, 7, 8, 9):
+    if peak_hour in (6, 7, 8, 9):
         return "晨光早鸟"
     if peak_hour in (10, 11, 12, 13, 14, 15, 16, 17):
         return "白昼引擎"
@@ -461,7 +470,7 @@ def _determine_persona(
     top_model = models[0]["family"] if models else "AI"
 
     # 1. 深夜架构师
-    if late_pct >= 18.0 or (overview["total_sessions"] > 0 and peak_hour in (0, 1, 2, 3, 4)):
+    if late_pct >= 18.0 or (overview["total_sessions"] > 0 and peak_hour in (0, 1, 2, 3, 4, 5)):
         return {
             "code": "NIGHT-ARCHITECT",
             "title": "深夜架构师",
@@ -613,9 +622,8 @@ def _build_default_commentary(
     score_desc = f"，AI 协同分 {synergy_score}/100" if synergy_score > 0 else ""
     late_desc = f"，最晚用到 {latest_time}" if latest_time else ""
     share_copy = (
-        f"我的 {year} AI 年度报告：年度人格【{persona['title']}】{score_desc}\n"
-        f"{tok_desc}{late_desc}，礼貌率 {polite_pct:.1f}%，主力模型 {top_model}。\n"
-        f"评论区晒出你的 AI 协同分和最晚时间 👇 #AIYearReport{year}"
+        f"我的 {year} AI 年度总结：年度人格【{persona['title']}】{score_desc}。\n"
+        f"{tok_desc}{late_desc}，礼貌率 {polite_pct:.1f}%，主力模型 {top_model}。"
     )
 
     highlights: List[Dict[str, str]] = []
@@ -771,7 +779,7 @@ def analyze_sessions(
     total_user_chars = 0
 
     late_sessions = 0
-    # latest_moment 评分规则：优先 00:00–04:59 中最晚（分钟数越大越晚）；若无凌晨互动则取全天最晚
+    # latest_moment 评分规则：优先 00:00–05:59 中最晚（分钟数越大越晚），与 00–06 点分段口径一致；若无凌晨互动则取全天最晚
     best_late_moment: Optional[Tuple[int, int, Dict[str, str]]] = None
     longest_session_tuple: Optional[Tuple[int, int, Dict[str, Any]]] = None
 
@@ -785,21 +793,21 @@ def analyze_sessions(
             m for m in s_user_msgs if not is_synthetic_user_message((m.text or "").strip())
         ]
         s_asst_msgs = [m for m in s.messages if m.role == "assistant"]
-        # 优先仅统计真实用户发言，避免系统/多智能体心跳消息虚增对话轮数与凌晨活跃度
-        counted_user_msgs = s_real_user_msgs if s_real_user_msgs else s_user_msgs
-        s_turns = len(counted_user_msgs) if counted_user_msgs else len(s.messages)
+        # 严格仅统计真实用户发言，不再将已被过滤的伪系统消息或全部 assistant 回复折算为对话轮数
+        counted_user_msgs = s_real_user_msgs
+        if s_user_msgs:
+            s_turns = len(s_real_user_msgs)
+        else:
+            s_turns = 1 if s_asst_msgs else 0
 
         user_messages += len(counted_user_msgs)
         assistant_messages += len(s_asst_msgs)
         total_turns += s_turns
 
-        # 字符与 Token 计算（优先真实 token，缺失时按中英文字符估算）
-        s_user_chars = sum(len(m.text or "") for m in s_user_msgs)
+        # 字符与 Token 计算：仅累计真实用户消息与 AI 回复字符，防止系统注入块拉高《三体》换算与输入均值
+        s_user_chars = sum(len(m.text or "") for m in s_real_user_msgs)
         s_asst_chars = sum(len(m.text or "") for m in s_asst_msgs)
-        s_other_chars = sum(
-            len(m.text or "") for m in s.messages if m.role not in ("user", "assistant")
-        )
-        s_chars = s_user_chars + s_asst_chars + s_other_chars
+        s_chars = s_user_chars + s_asst_chars
         total_chars += s_chars
         total_user_chars += s_user_chars
 
@@ -811,7 +819,7 @@ def analyze_sessions(
         s_out_tokens = max(max(0, s.output_tokens), msg_out_tokens)
 
         if s_in_tokens == 0 and s_user_chars > 0:
-            s_in_tokens = sum(_estimate_tokens_from_text(m.text or "") for m in s_user_msgs)
+            s_in_tokens = sum(_estimate_tokens_from_text(m.text or "") for m in s_real_user_msgs)
         if s_out_tokens == 0 and s_asst_chars > 0:
             s_out_tokens = sum(_estimate_tokens_from_text(m.text or "") for m in s_asst_msgs)
 
@@ -856,7 +864,7 @@ def analyze_sessions(
             monthly_turns[m_key] += s_turns
             monthly_source_turns[m_key][src_label] += max(1, s_turns)
             monthly_model_turns[m_key][fam] += max(1, s_turns)
-            if 0 <= start_dt.hour < 5:
+            if s_turns > 0 and 0 <= start_dt.hour < 6:
                 session_is_late = True
 
         dated_user_msgs = 0
@@ -873,12 +881,12 @@ def analyze_sessions(
                 active_date_objs.append(m_dt.date())
                 hourly[m_dt.hour] += 1
 
-                if 0 <= m_dt.hour < 5:
+                if 0 <= m_dt.hour < 6:
                     session_is_late = True
 
                 # 仅以真实用户消息作为“最晚一次互动时刻”，safe 版本绝不暴露对话原文
                 if is_real_user_msg:
-                    is_after_midnight = 1 if 0 <= m_dt.hour < 5 else 0
+                    is_after_midnight = 1 if 0 <= m_dt.hour < 6 else 0
                     minute_of_day = m_dt.hour * 60 + m_dt.minute
                     raw_snip = re.sub(r"\s+", " ", text_raw)[:100]
                     time_str = m_dt.strftime("%H:%M")
@@ -903,12 +911,12 @@ def analyze_sessions(
                     ):
                         best_late_moment = candidate
 
-        # 若会话无带时间戳的用户消息，则按会话开始时间计入当日与小时分布
-        if dated_user_msgs == 0 and start_dt is not None and start_dt.year == year:
+        # 若会话存在有效轮数但无带时间戳的用户消息，则按会话开始时间计入当日与小时分布
+        if dated_user_msgs == 0 and s_turns > 0 and start_dt is not None and start_dt.year == year:
             day_key = start_dt.date().isoformat()
-            daily_counts[day_key] += max(1, s_turns)
+            daily_counts[day_key] += s_turns
             active_date_objs.append(start_dt.date())
-            hourly[start_dt.hour] += max(1, s_turns)
+            hourly[start_dt.hour] += s_turns
 
         if session_is_late:
             late_sessions += 1
@@ -932,20 +940,30 @@ def analyze_sessions(
         ):
             longest_session_tuple = longest_cand
 
-    # 3. 整理模型与来源占比
+    # 3. 整理模型与来源占比（模型优先按 Token 占比，与前端海报卡片口径完全统一）
     total_turns_for_pct = max(1, total_turns) if total_turns > 0 else max(1, total_sessions)
+    total_model_tokens = sum(st["tokens"] for st in model_stats.values())
+    use_token_pct = total_model_tokens > 0
     models_list: List[Dict[str, Any]] = []
     for fam, st in sorted(
-        model_stats.items(), key=lambda kv: (kv[1]["turns"], kv[1]["sessions"]), reverse=True
+        model_stats.items(),
+        key=lambda kv: (kv[1]["tokens"], kv[1]["turns"], kv[1]["sessions"])
+        if use_token_pct
+        else (kv[1]["turns"], kv[1]["sessions"]),
+        reverse=True,
     ):
-        num = st["turns"] if total_turns > 0 else st["sessions"]
+        if use_token_pct:
+            pct_val = round(st["tokens"] / total_model_tokens * 100.0, 1)
+        else:
+            num = st["turns"] if total_turns > 0 else st["sessions"]
+            pct_val = round(num / total_turns_for_pct * 100.0, 1) if total_sessions > 0 else 0.0
         models_list.append(
             {
                 "family": fam,
                 "sessions": st["sessions"],
                 "turns": st["turns"],
                 "tokens": st["tokens"],
-                "pct": round(num / total_turns_for_pct * 100.0, 1) if total_sessions > 0 else 0.0,
+                "pct": pct_val,
             }
         )
 
@@ -1320,7 +1338,7 @@ def _build_fun_stats_and_milestones(
     # 动态解锁年度成就勋章（名实一致阈值，最多展示 6 枚最具辨识度）
     achievements: List[Dict[str, str]] = []
     latest_time = (late_night.get("latest_moment") or {}).get("time") or ""
-    if latest_time and latest_time < "05:00":
+    if latest_time and latest_time < "06:00":
         achievements.append({"icon": "🌙", "title": "修仙大成", "proof": f"最晚 {latest_time} 还在敲回车"})
     if polite_ratio_val >= 0.72 and polite_samples >= 5:
         achievements.append({"icon": "😇", "title": "赛博圣人", "proof": f"{round(polite_ratio_val * 100, 1)}% 极高礼貌率"})
@@ -1438,6 +1456,10 @@ def _build_fun_stats_and_milestones(
                 "line_en": h_line_en,
             }
 
+    first_active_date = active_dates_sorted[0] if active_dates_sorted else ""
+    last_active_date = active_dates_sorted[-1] if active_dates_sorted else ""
+    is_partial_year = bool(active_span_days > 0 and active_span_days < 180)
+
     fun_stats: Dict[str, Any] = {
         "weekend_pct": weekend_pct,
         "weekend_label": weekend_label,
@@ -1453,6 +1475,9 @@ def _build_fun_stats_and_milestones(
         "ai_output_chars": ai_chars,
         "user_typed_chars": real_typed_chars,
         "active_span_days": active_span_days,
+        "first_active_date": first_active_date,
+        "last_active_date": last_active_date,
+        "is_partial_year": is_partial_year,
         "peak_tool_session": peak_tool_session or {},
         "saved_hours": saved_hours,
         "saved_workdays": saved_workdays,

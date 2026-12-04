@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
+import time
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 
 from ai_year_report.adapters import (
@@ -23,23 +25,29 @@ SOURCE_LABEL = "Codex CLI"
 
 _ROLLOUT_YEAR_RE = re.compile(r"^rollout-(\d{4})-")
 
-# 在调用 json.loads 之前按行首快速跳过超大且无需统计的日志项
-_SKIP_HEAD_MARKERS = (
-    b'"function_call_output"',
-    b'"custom_tool_call_output"',
-    b'"local_shell_call_output"',
-    b'"type":"reasoning"',
-    b'"type": "reasoning"',
-    b'"agent_reasoning"',
-    b'"exec_command_begin"',
-    b'"exec_command_end"',
-    b'"exec_command_output_delta"',
-    b'"patch_apply_begin"',
-    b'"patch_apply_end"',
-    b'"mcp_tool_call_begin"',
-    b'"mcp_tool_call_end"',
-    b'"ghost_snapshot"',
-    b'"turn_diff"',
+# 白名单行首过滤：仅对实际需要提取信息的日志行调用 json.loads，其余大块输出直接 O(1) 跳过
+_TOOL_CALL_HEAD_MARKERS = (
+    b'"type":"function_call"',
+    b'"type": "function_call"',
+    b'"type":"custom_tool_call"',
+    b'"type": "custom_tool_call"',
+    b'"type":"local_shell_call"',
+    b'"type": "local_shell_call"',
+    b'"type":"web_search_call"',
+    b'"type": "web_search_call"',
+    b'"type":"mcp_tool_call"',
+    b'"type": "mcp_tool_call"',
+)
+_PARSE_HEAD_MARKERS = (
+    b'"session_meta"',
+    b'"turn_context"',
+    b'"token_usage_record"',
+    b'"token_count"',
+    b'"thread_settings_applied"',
+    b'"user_message"',
+    b'"agent_message"',
+    b'"type":"message"',
+    b'"type": "message"',
 )
 
 _TOOL_CALL_PAYLOAD_TYPES = frozenset(
@@ -56,6 +64,7 @@ _BOILERPLATE_PREFIXES = (
     "<environment_context>",
     "<agents.md",
     "# agents.md",
+    "agents.md instructions",
     "<instructions>",
     "<permissions instructions>",
     "<collaboration_mode>",
@@ -65,9 +74,32 @@ _BOILERPLATE_PREFIXES = (
     "<external_codex_",
     "<heartbeat>",
     "<send_user_message_question_reply>",
+    "<guardian_tool_descriptions>",
+    "<oai-mem-citation>",
+    "<skill>",
     "the following is the codex agent history",
     ">>> transcript delta start",
 )
+
+_BOILERPLATE_SUBSTRINGS = (
+    "<guardian_tool_descriptions>",
+    "<oai-mem-citation>",
+    "<rollout_ids>",
+    "<citation_entries>",
+    "# agents.md instructions",
+)
+
+# Codex 内部自动派生的非用户对话后台子会话（安全审批、记忆整理、标题摘要等）
+_INTERNAL_SUBAGENT_KINDS = frozenset(
+    {"guardian", "memory_consolidation", "memory", "compact", "title", "summary", "review"}
+)
+
+# 在不调用完整 json.loads 的前提下，快速提取 total_token_usage 中的三个整数字段
+_TOTAL_USAGE_BLOCK_RE = re.compile(rb'"total_token_usage"\s*:\s*\{([^}]*)\}')
+_INT_FIELD_IN_RE = re.compile(rb'"input_tokens"\s*:\s*(\d+)')
+_INT_FIELD_CACHED_RE = re.compile(rb'"cached_input_tokens"\s*:\s*(\d+)')
+_INT_FIELD_OUT_RE = re.compile(rb'"output_tokens"\s*:\s*(\d+)')
+_TS_FIELD_RE = re.compile(rb'"timestamp"\s*:\s*"([^"]+)"')
 
 
 class _ZstdUnavailableError(RuntimeError):
@@ -152,11 +184,36 @@ def _extract_usage_tokens(usage: Any) -> Tuple[int, int, int]:
 
 
 def _is_boilerplate_user_block(text: str) -> bool:
-    """过滤 Codex 注入在 user content 中的系统环境上下文块。"""
-    stripped = text.strip().lower()
+    """过滤 Codex 注入在 user content 中的系统环境上下文、内部协议与机器 JSON 块。"""
+    stripped = text.strip()
     if not stripped:
         return True
-    return any(stripped.startswith(prefix) for prefix in _BOILERPLATE_PREFIXES)
+    lower = stripped.lower()
+    if any(lower.startswith(prefix) for prefix in _BOILERPLATE_PREFIXES):
+        return True
+    if any(marker in lower for marker in _BOILERPLATE_SUBSTRINGS):
+        return True
+    if len(stripped) >= 60 and (
+        (stripped.startswith("{") and stripped.endswith("}"))
+        or (stripped.startswith("[") and stripped.endswith("]"))
+    ):
+        if '":' in stripped or '": ' in stripped:
+            return True
+    return False
+
+
+def _is_internal_subagent_source(source_val: Any) -> bool:
+    """判断 session_meta.payload.source 是否属于 Codex 平台内部隐形后台任务。"""
+    if not isinstance(source_val, dict):
+        return False
+    subagent = source_val.get("subagent")
+    if isinstance(subagent, str):
+        return subagent.strip().lower() in _INTERNAL_SUBAGENT_KINDS
+    if isinstance(subagent, dict):
+        other = subagent.get("other")
+        if isinstance(other, str) and other.strip().lower() in _INTERNAL_SUBAGENT_KINDS:
+            return True
+    return False
 
 
 def _extract_codex_text(content: Any, *, filter_boilerplate: bool = False) -> str:
@@ -226,15 +283,48 @@ def parse_file(
     has_last_usage = False
 
     bad_json_count = 0
+    last_total_token_line: Optional[bytes] = None
 
     try:
         for raw_line in _iter_raw_lines(path, zstd_bin=zstd_bin):
             line = raw_line.strip()
             if not line:
                 continue
-            head = line[:200]
-            if any(marker in head for marker in _SKIP_HEAD_MARKERS):
+            head = line[:240]
+            # 工具调用仅统计次数，直接按行首计数，跳过巨型参数 JSON 解析
+            if b'"response_item"' in head and any(m in head for m in _TOOL_CALL_HEAD_MARKERS):
+                tool_calls_total += 1
                 continue
+            if not any(m in head for m in _PARSE_HEAD_MARKERS):
+                continue
+            if b'"role":"developer"' in head or b'"role": "developer"' in head:
+                continue
+            # 含 total_token_usage 的 token_count 用正则极速逐条取最大值，防中途 reset 或末行损坏少算
+            if b'"token_count"' in head:
+                if b'"info":null' in head or b'"info": null' in head:
+                    continue
+                tot_match = _TOTAL_USAGE_BLOCK_RE.search(line)
+                if tot_match is not None:
+                    block = tot_match.group(1)
+                    in_m = _INT_FIELD_IN_RE.search(block)
+                    out_m = _INT_FIELD_OUT_RE.search(block)
+                    if in_m is not None or out_m is not None:
+                        cached_m = _INT_FIELD_CACHED_RE.search(block)
+                        u_in = int(in_m.group(1)) if in_m else 0
+                        u_cached = min(u_in, int(cached_m.group(1))) if cached_m else 0
+                        u_out = int(out_m.group(1)) if out_m else 0
+                        has_total_usage = True
+                        max_total_in = max(max_total_in, u_in)
+                        max_total_cached = max(max_total_cached, u_cached)
+                        max_total_out = max(max_total_out, u_out)
+                        ts_m = _TS_FIELD_RE.search(head)
+                        if ts_m:
+                            ts_iso_fast, _ = parse_timestamp(ts_m.group(1).decode("ascii", errors="ignore"))
+                            if ts_iso_fast:
+                                fallback_timestamps.append(ts_iso_fast)
+                        continue
+                    last_total_token_line = line
+                    continue
             try:
                 obj = json.loads(line)
             except (json.JSONDecodeError, UnicodeDecodeError):
@@ -253,6 +343,8 @@ def parse_file(
                 payload = {}
 
             if entry_type == "session_meta":
+                if _is_internal_subagent_source(payload.get("source")):
+                    return None, warnings
                 sid = payload.get("id") or payload.get("session_id")
                 if isinstance(sid, str) and sid.strip():
                     session_id = sid.strip()
@@ -367,6 +459,22 @@ def parse_file(
         warnings.append(f"读取 Codex 日志失败 ({path.name}): {exc}")
         return None, warnings
 
+    if last_total_token_line is not None:
+        try:
+            tok_obj = json.loads(last_total_token_line)
+            ts_iso, _ = parse_timestamp(tok_obj.get("timestamp"))
+            if ts_iso:
+                fallback_timestamps.append(ts_iso)
+            tot = ((tok_obj.get("payload") or {}).get("info") or {}).get("total_token_usage")
+            if isinstance(tot, dict):
+                has_total_usage = True
+                u_in, u_cached, u_out = _extract_usage_tokens(tot)
+                max_total_in = max(max_total_in, u_in)
+                max_total_cached = max(max_total_cached, u_cached)
+                max_total_out = max(max_total_out, u_out)
+        except (json.JSONDecodeError, UnicodeDecodeError, AttributeError):
+            bad_json_count += 1
+
     if bad_json_count > 0:
         warnings.append(f"Codex 日志含 {bad_json_count} 行损坏 JSON，已跳过 ({path.name})")
 
@@ -450,10 +558,30 @@ def collect_sessions(
         except _ZstdUnavailableError:
             return None, [], True
 
-    if len(candidate_files) > 16:
+    total_candidates = len(candidate_files)
+    show_progress = total_candidates >= 50
+    if show_progress:
+        print(
+            f"[ai-year-report] 正在扫描 Codex CLI（共 {total_candidates} 个日志）...",
+            file=sys.stderr,
+            flush=True,
+        )
+
+    if total_candidates > 16:
         workers = min(8, os.cpu_count() or 4)
+        results = []
+        last_tick = time.monotonic()
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            results = list(pool.map(_run_one, candidate_files))
+            for idx, item in enumerate(pool.map(_run_one, candidate_files), start=1):
+                results.append(item)
+                if show_progress and (idx == total_candidates or time.monotonic() - last_tick >= 2.0):
+                    pct = int(idx * 100 / total_candidates)
+                    print(
+                        f"[ai-year-report] Codex CLI 进度：{idx}/{total_candidates} ({pct}%)",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                    last_tick = time.monotonic()
     else:
         results = [_run_one(p) for p in candidate_files]
 
@@ -473,7 +601,7 @@ def collect_sessions(
 
     if skipped_zst > 0:
         warnings.append(
-            f"跳过 {skipped_zst} 个 Codex .jsonl.zst 压缩历史日志（未检测到 zstd 解压工具；安装 zstd 或升级 Python 3.14+ 可完整统计）"
+            f"跳过 {skipped_zst} 个 Codex .jsonl.zst 压缩历史日志（未检测到 zstd；macOS 可运行 brew install zstd，Windows 可运行 winget install facebook.zstd，或升级 Python 3.14+）"
         )
 
     sessions = sorted(by_session_id.values(), key=lambda s: (s.started_at or "", s.session_id))

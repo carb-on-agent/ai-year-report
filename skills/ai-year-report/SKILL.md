@@ -52,7 +52,7 @@ python3 "<skill_dir>/scripts/run.py" --year <YYYY> --json-out ./.ai-year-report-
   "persona_title_en": "2 to 4 word English persona title (e.g. Night Architect, Prompt Alchemist)",
   "roast_line": "1句24到46字中文年度评语，抓住2个真实数据的反差感，犀利但有温度",
   "roast_line_en": "1 punchy English sentence (<110 chars) grounded in the same real stats",
-  "share_copy": "2到3行可直接发社交平台的短文案，自然带上 AI 协同分与1个记忆点数字，末尾附一句轻松互动收尾"
+  "share_copy": "2行简明客观的年度总结，自然带上 AI 协同分与核心真实数据，不加评论区互动钩子"
 }
 ```
 
@@ -78,7 +78,7 @@ python3 "<skill_dir>/scripts/run.py" --from-json ./.ai-year-report-tmp/report.js
 ```
 
 随后删除 `./.ai-year-report-tmp/`，将实际生成的 `./ai-year-report-<YYYY>.png` 和同名离线 HTML 以相对路径交给用户，并简短提示：
-- 打开离线 HTML 可体验 **6 幕 3D 粒子年度动画**、**一键离线导出 9:16 短视频**、一键切换中英文 / 4 套皮肤 / 3 种画幅，以及复制 **小红书 / X / 抖音 / AI 专属文案** 4 套分享文案。
+- 打开离线 HTML 可体验 **6 幕 3D 粒子年度动画**、**一键离线导出 9:16 短视频**、一键切换中英文 / 5 套皮肤 / 3 种画幅，以及查看并复制中英双语**年度总结**；主海报与详细数据洞察已合为一体，所见即导出。
 - 默认海报为 `3:4` 暗黑霓虹版；通过 `--theme` / `--ratio` / `--mode` / `--lang` 指定的偏好会自动保存到 HTML 中，直接双击打开即可生效。若命令提示跳过 PNG，说明原因并提示在 HTML 中点击保存高清 PNG。
 
 ---
@@ -90,7 +90,7 @@ python3 "<skill_dir>/scripts/run.py" --from-json ./.ai-year-report-tmp/report.js
   - `--extra-file`：导入外部 `.zip` 或 `.json` 聊天导出文件，可重复传入。
 - **加在第 3 步**：
   - `--ratio`：`3:4`（默认）、`9:16`、`16:9`。
-  - `--theme`：`cyber`（默认）、`netease`、`light`、`terminal`。
+  - `--theme`：`cyber`（默认）、`obsidian`、`netease`、`light`、`terminal`。
   - `--mode`：`poster`（默认）或 `story`（打开 HTML 直接进入 6 幕沉浸式年度动画）。
   - `--lang`：`zh`（默认）或 `en`（英文海报与动画）。
   - `--png-out <路径>` / `--no-png`：自定义 PNG 路径或跳过 PNG 导出。

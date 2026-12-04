@@ -100,14 +100,14 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         choices=("3:4", "9:16", "16:9"),
         default="3:4",
-        help="海报比例：3:4（小红书/图文，默认）、9:16（抖音/朋友圈）、16:9（X/横图）",
+        help="海报比例：3:4（竖版，默认）、9:16（长图）、16:9（横版）",
     )
     parser.add_argument(
         "--theme",
         type=str,
-        choices=("cyber", "netease", "light", "terminal"),
+        choices=("cyber", "obsidian", "netease", "light", "terminal"),
         default="cyber",
-        help="海报皮肤：cyber（暗黑霓虹）、netease（网易红黑）、light（极简杂志白）、terminal（复古终端）",
+        help="海报皮肤：cyber（暗黑霓虹）、obsidian（黑曜黑金）、netease（网易红黑）、light（极简杂志白）、terminal（复古终端）",
     )
     parser.add_argument(
         "--mode",
@@ -283,9 +283,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                         print(f"[ai-year-report] 跳过直出 PNG（{info}）")
 
         overview = report_dict.get("overview") or {}
+        est_tok = int(overview.get("estimated_tokens") or 0)
+        tok_label = f"{est_tok / 1e8:.2f} 亿" if est_tok >= 1e8 else (f"{est_tok / 1e4:.1f} 万" if est_tok >= 1e4 else str(est_tok))
         print(
-            f"[ai-year-report] 统计完成：{overview.get('total_sessions', 0)} 次会话 / "
-            f"{overview.get('total_turns', 0)} 轮对话 / {overview.get('active_days', 0)} 活跃天"
+            f"[ai-year-report] 统计完成：{overview.get('total_sessions', 0):,} 次会话 / "
+            f"{overview.get('total_turns', 0):,} 轮对话 / {tok_label} Token / "
+            f"{overview.get('active_days', 0)} 活跃天"
         )
 
         warnings = (report_dict.get("meta") or {}).get("warnings") or []

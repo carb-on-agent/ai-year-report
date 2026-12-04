@@ -10,6 +10,7 @@
   }
 
   [data-theme="cyber"]   { --bg: #070b14; --ctrl: rgba(15, 22, 40, 0.92); --border: rgba(148,163,184,0.18); --text: #ffffff; --sub: #cbd5e1; --btn: rgba(255,255,255,0.08); --act: #38bdf8; --act-t: #04101b; }
+  [data-theme="obsidian"]{ --bg: #08080a; --ctrl: rgba(20, 20, 24, 0.95); --border: rgba(245,208,138,0.22); --text: #fafaf9; --sub: #d6d3d1; --btn: rgba(255,255,255,0.07); --act: #f5d08a; --act-t: #14110b; }
   [data-theme="netease"] { --bg: #120508; --ctrl: rgba(28, 11, 16, 0.94); --border: rgba(255,190,198,0.18); --text: #fff8f8; --sub: #f3ccd2; --btn: rgba(255,255,255,0.08); --act: #e11d48; --act-t: #ffffff; }
   [data-theme="light"]   { --bg: #eef2f7; --ctrl: rgba(255,255,255,0.95); --border: rgba(15,23,42,0.12);   --text: #0f172a; --sub: #475569; --btn: rgba(15,23,42,0.06);  --act: #0f172a; --act-t: #ffffff; }
   [data-theme="terminal"]{ --bg: #040c06; --ctrl: rgba(8, 23, 12, 0.95);  --border: rgba(34,197,94,0.34);   --text: #ecfdf5; --sub: #86efac; --btn: rgba(34,197,94,0.12);  --act: #22c55e; --act-t: #021206; }
@@ -36,14 +37,25 @@
   .toolbar {
     width: 100%;
     display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--ctrl);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+
+  .toolbar-row {
+    width: 100%;
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 10px 14px;
-    background: var(--ctrl);
-    border: 1px solid var(--border);
-    border-radius: 14px;
+    gap: 10px;
+  }
+  .toolbar-row + .toolbar-row {
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
   }
 
   .btn-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -56,7 +68,7 @@
     background: var(--btn);
     border: none;
     border-radius: 9px;
-    padding: 7px 11px;
+    padding: 7px 12px;
     cursor: pointer;
     transition: opacity 140ms ease, transform 140ms ease, box-shadow 180ms ease;
     white-space: nowrap;
@@ -67,6 +79,11 @@
     background: linear-gradient(135deg, #38bdf8 0%, #818cf8 52%, #f472b6 100%);
     color: #04101b;
     box-shadow: 0 6px 20px rgba(99, 102, 241, 0.32);
+  }
+  [data-theme="obsidian"] button.story-cta {
+    background: linear-gradient(135deg, #f5d08a 0%, #eab308 55%, #fb7185 100%);
+    color: #14110b;
+    box-shadow: 0 6px 20px rgba(245, 208, 138, 0.28);
   }
   [data-theme="netease"] button.story-cta {
     background: linear-gradient(135deg, #fb7185 0%, #e11d48 55%, #f59e0b 100%);
@@ -90,14 +107,13 @@
 
   #posterImg {
     display: block;
-    max-width: 100%;
-    max-height: 820px;
-    width: auto;
+    width: 100%;
+    max-width: 920px;
     height: auto;
     border-radius: 20px;
     box-shadow: 0 24px 68px rgba(0, 0, 0, 0.38);
     border: 1px solid var(--border);
-    background: #070b14;
+    background: var(--bg);
   }
 
   .hint {
@@ -114,6 +130,7 @@
   body.poster-only .modal-mask { display: none !important; }
   body.poster-only .wrap, body.poster-only .stage { max-width: none; gap: 0; }
   body.poster-only #posterImg {
+    max-width: none;
     max-height: none;
     width: 100vw;
     height: 100vh;
@@ -695,24 +712,31 @@
 <body>
 <div class="wrap">
   <div class="toolbar">
-    <div class="btn-group">
-      <button type="button" data-theme-btn="cyber" class="active">暗黑霓虹</button>
-      <button type="button" data-theme-btn="netease">网易红黑</button>
-      <button type="button" data-theme-btn="light">极简杂志白</button>
-      <button type="button" data-theme-btn="terminal">复古终端</button>
+    <div class="toolbar-row">
+      <div class="btn-group">
+        <button type="button" data-theme-btn="cyber" class="active">暗黑霓虹</button>
+        <button type="button" data-theme-btn="obsidian">黑曜黑金</button>
+        <button type="button" data-theme-btn="netease">网易红黑</button>
+        <button type="button" data-theme-btn="light">极简杂志白</button>
+        <button type="button" data-theme-btn="terminal">复古终端</button>
+      </div>
+      <div class="btn-group">
+        <button type="button" data-ratio-btn="3:4" class="active">竖版 3:4</button>
+        <button type="button" data-ratio-btn="9:16">长图 9:16</button>
+        <button type="button" data-ratio-btn="16:9">横版 16:9</button>
+      </div>
     </div>
-    <div class="btn-group">
-      <button type="button" data-ratio-btn="3:4" class="active">小红书/图文 3:4</button>
-      <button type="button" data-ratio-btn="9:16">抖音/朋友圈 9:16</button>
-      <button type="button" data-ratio-btn="16:9">X/横图 16:9</button>
-    </div>
-    <div class="btn-group">
-      <button type="button" class="story-cta" id="playStoryBtn">▶ 播放年度动画</button>
-      <button type="button" id="exportVideoBtn">导出短视频</button>
-      <button type="button" id="safeToggleBtn">隐去金额与日期</button>
-      <button type="button" id="langToggleBtn" title="Switch language / 切换中英文">EN</button>
-      <button type="button" class="primary" id="downloadPngBtn" data-export="3:4">保存高清 PNG</button>
-      <button type="button" id="copyShareBtn">小红书/X/抖音文案</button>
+    <div class="toolbar-row">
+      <div class="btn-group">
+        <button type="button" class="story-cta" id="playStoryBtn">▶ 播放年度动画</button>
+        <button type="button" id="exportVideoBtn">导出短视频</button>
+      </div>
+      <div class="btn-group">
+        <button type="button" id="safeToggleBtn">隐去金额与日期</button>
+        <button type="button" id="langToggleBtn" title="Switch language / 切换中英文">EN</button>
+        <button type="button" id="copyShareBtn">总结</button>
+        <button type="button" class="primary" id="downloadPngBtn" data-export="3:4">保存高清 PNG</button>
+      </div>
     </div>
   </div>
 
@@ -724,7 +748,7 @@
 
   <div class="stage">
     <img id="posterImg" alt="AI Year Report Poster" />
-    <div class="hint" id="stageHint">点「▶ 播放年度动画」体验 6 幕沉浸式回忆，点「导出短视频」离线生成 9:16 抖音/X/小红书动态视频 · 100% 本地离线不上传对话</div>
+    <div class="hint" id="stageHint">点击「▶ 播放年度动画」查看 6 幕动态回忆，或点击「导出短视频」本地生成 9:16 竖屏视频</div>
   </div>
 </div>
 
@@ -763,23 +787,21 @@
   </div>
 </div>
 
-<!-- 小红书 / X / 抖音 专属爆款文案弹层 -->
+<!-- 年度总结弹层 -->
 <div class="modal-mask" id="shareModal" aria-hidden="true">
   <div class="modal-card">
     <div class="modal-head">
-      <div class="modal-title" id="shareModalTitle">分平台爆款文案（已自动同步隐私开关）</div>
+      <div class="modal-title" id="shareModalTitle">年度总结（已自动同步隐私开关）</div>
       <button type="button" id="closeShareModalBtn">关闭</button>
     </div>
     <div class="modal-tabs" id="sharePlatformTabs">
-      <button type="button" data-share-tab="xhs" class="active">小红书（图文/视频）</button>
-      <button type="button" data-share-tab="x">X / Twitter</button>
-      <button type="button" data-share-tab="douyin">抖音短视频</button>
-      <button type="button" data-share-tab="custom">AI 专属文案</button>
+      <button type="button" data-share-tab="zh" class="active">中文总结</button>
+      <button type="button" data-share-tab="en">English Summary</button>
     </div>
     <textarea class="share-textarea" id="shareTextarea" spellcheck="false"></textarea>
     <div class="modal-foot">
-      <span class="hint" id="sharePlatformTip">建议搭配 3:4 海报或 9:16 竖屏短视频发布，评论区引导晒单接龙</span>
-      <button type="button" class="primary" id="confirmCopyShareBtn">一键复制文案</button>
+      <span class="hint" id="sharePlatformTip">已自动脱敏，可直接复制保存或分享</span>
+      <button type="button" class="primary" id="confirmCopyShareBtn">复制总结</button>
     </div>
   </div>
 </div>
@@ -877,6 +899,17 @@ const REPORT = /*__WRAPPED_DATA__*/;
       a1: "#4ade80", a2: "#facc15", polite: "#4ade80", impatient: "#facc15",
       dayC: "#a3e635", eveC: "#22c55e", lateC: "#facc15",
       hm: ["rgba(34,197,94,0.12)", "#14532d", "#166534", "#16a34a", "#4ade80"]
+    },
+    obsidian: {
+      bg1: "#0c0c10", bg2: "#050507", glow1: "rgba(245,208,138,0.18)", glow2: "rgba(251,113,133,0.12)",
+      wm: "rgba(245,208,138,0.045)", card: "#141418", cardSoft: "#111115", subCard: "rgba(255,255,255,0.05)",
+      hero1A: "#221d14", hero1B: "#14120f", hero1Border: "rgba(245,208,138,0.44)",
+      hero2A: "#241419", hero2B: "#151014", hero2Border: "rgba(251,113,133,0.42)",
+      border: "rgba(245,208,138,0.18)", topLight: "rgba(255,244,214,0.14)", divider: "rgba(245,208,138,0.14)",
+      text: "#fafaf9", sub: "#d6d3d1", muted: "#a8a29e",
+      a1: "#f5d08a", a2: "#fb7185", polite: "#f5d08a", impatient: "#fb7185",
+      dayC: "#fbbf24", eveC: "#c084fc", lateC: "#fb7185",
+      hm: ["rgba(255,255,255,0.065)", "#423318", "#785a22", "#b78834", "#f5d08a"]
     }
   };
 
@@ -1057,13 +1090,21 @@ const REPORT = /*__WRAPPED_DATA__*/;
     if (firstIdx === -1 || (lastIdx - firstIdx) >= 150) {
       return { cells: heatmap, rangeLabel: L(`${year} 全年`, `${year} Full Year`), isTrimmed: false };
     }
-    const span = Math.max(98, (lastIdx - firstIdx) + 28);
-    let end = Math.min(heatmap.length - 1, lastIdx + 7);
-    let start = Math.max(0, end - span + 1);
-    start = Math.floor(start / 7) * 7;
+    // 严格从首个活跃日所在周的周一开始切分，避免向前硬凑空月
+    const firstDateObj = new Date(heatmap[firstIdx].date + "T00:00:00");
+    const firstDow = isNaN(firstDateObj.getTime()) ? 0 : ((firstDateObj.getDay() + 6) % 7);
+    const lastDateObj = new Date(heatmap[lastIdx].date + "T00:00:00");
+    const lastDow = isNaN(lastDateObj.getTime()) ? 6 : ((lastDateObj.getDay() + 6) % 7);
+    let start = Math.max(0, firstIdx - firstDow);
+    let end = Math.min(heatmap.length - 1, lastIdx + (6 - lastDow));
+    const minDays = 42;
+    if (end - start + 1 < minDays) {
+      end = Math.min(heatmap.length - 1, start + minDays - 1);
+      if (end - start + 1 < minDays) start = Math.max(0, end - minDays + 1);
+    }
     const sliced = heatmap.slice(start, end + 1);
-    const m1 = Number((sliced[0].date || "").slice(5, 7));
-    const m2 = Number((sliced[sliced.length - 1].date || "").slice(5, 7));
+    const m1 = Number((heatmap[firstIdx].date || "").slice(5, 7));
+    const m2 = Number((heatmap[lastIdx].date || "").slice(5, 7));
     return {
       cells: sliced,
       rangeLabel: isEn()
@@ -1071,6 +1112,29 @@ const REPORT = /*__WRAPPED_DATA__*/;
         : (m1 === m2 ? `${year}年${m1}月` : `${m1}月–${m2}月`),
       isTrimmed: sliced.length < heatmap.length
     };
+  }
+
+  // 按总宽精确归一化分段进度条宽度，既给小占比项保底可见度又绝不挤压越界或出现负宽
+  function computeSegmentWidths(items, pctGetter, totalW, minSegW, gapW) {
+    const valid = items
+      .map((item, idx) => ({ item, idx, pct: Math.max(0, Number(pctGetter(item) || 0)) }))
+      .filter(x => x.pct > 0);
+    if (!valid.length) return [];
+    const totalGaps = gapW * Math.max(0, valid.length - 1);
+    const usableW = Math.max(10, totalW - totalGaps);
+    const effMin = Math.min(minSegW, Math.floor(usableW / valid.length));
+    const remW = Math.max(0, usableW - effMin * valid.length);
+    const pctSum = valid.reduce((a, b) => a + b.pct, 0) || 100;
+    const widths = valid.map(x => effMin + Math.round((x.pct / pctSum) * remW));
+    const diff = usableW - widths.reduce((a, b) => a + b, 0);
+    if (widths.length > 0 && diff !== 0) {
+      let maxI = 0;
+      for (let i = 1; i < widths.length; i++) {
+        if (widths[i] > widths[maxI]) maxI = i;
+      }
+      widths[maxI] = Math.max(effMin, widths[maxI] + diff);
+    }
+    return valid.map((x, i) => ({ item: x.item, idx: x.idx, w: widths[i] }));
   }
 
   function buildEnRoastFallback(topModelFamily, politePct, latestTime) {
@@ -1164,8 +1228,14 @@ const REPORT = /*__WRAPPED_DATA__*/;
       title: isEn() ? (EN_ACH_MAP[a.title] || a.title) : a.title
     }));
 
-    const rawShareCopy = comm.share_copy ||
-      `我的 ${year} AI 年度报告：年度人格【${personaTitleRaw}】，AI 协同分 ${synergyScore}/100，总消耗 ${fmtTokensZh(ov.estimated_tokens)} Token，最晚用到 ${latest.time || "--:--"}，礼貌用语占比 ${politePct}%。\n评论区晒出你的 AI 协同分和最晚时间 👇 #AIYearReport${year}`;
+    const rawShareLines = String(
+      comm.share_copy ||
+      `我的 ${year} AI 年度总结：年度人格【${personaTitleRaw}】，AI 协同分 ${synergyScore}/100，总消耗 ${fmtTokensZh(ov.estimated_tokens)} Token，最晚用到 ${latest.time || "--:--"}，礼貌用语占比 ${politePct}%。`
+    )
+      .split(/\r?\n/)
+      .map(ln => ln.trim())
+      .filter(ln => ln && !/(评论区|晒出你的|对一下账)/.test(ln));
+    const rawShareCopy = rawShareLines.join("\n");
     const shareCopy = maskSensitive
       ? rawShareCopy
           .replace(/（API\s*等价约?\s*[$¥￥][\d,.]+）/g, "")
@@ -1180,7 +1250,11 @@ const REPORT = /*__WRAPPED_DATA__*/;
   }
 
   function rr(ctx, x, y, w, h, r) {
-    const rad = Math.min(r, w / 2, h / 2);
+    if (!(w > 0 && h > 0)) {
+      ctx.beginPath();
+      return;
+    }
+    const rad = Math.max(0, Math.min(r, w / 2, h / 2));
     ctx.beginPath();
     ctx.moveTo(x + rad, y);
     ctx.arcTo(x + w, y, x + w, y + h, rad);
@@ -1425,8 +1499,247 @@ const REPORT = /*__WRAPPED_DATA__*/;
     }
   }
 
-  function renderPosterCanvas(ratio, theme) {
-    const dims = ratio === "9:16" ? [1440, 2560] : (ratio === "16:9" ? [2400, 1350] : [1500, 2000]);
+  // 详细数据洞察 6 宫格（直接融入主海报底部画布，实现网页与导出 PNG 浑然一体）
+  function drawInsightsSection(ctx, x, y, w, h, P, font, d, isWide) {
+    const gap = 20;
+    const cols = 3;
+    const rows = 2;
+    const headH = 44;
+    const cw = Math.floor((w - gap * (cols - 1)) / cols);
+    const ch = Math.floor((h - headH - gap * (rows - 1)) / rows);
+
+    // 统一小节标题
+    rr(ctx, x, y + 6, 6, 26, 3);
+    ctx.fillStyle = P.a1; ctx.fill();
+    ctx.fillStyle = P.text; ctx.font = `900 26px ${font}`;
+    ctx.fillText(L("详细数据洞察", "Detailed Insights"), x + 16, y + 28);
+
+    const gridY0 = y + headH;
+    const cardPad = isWide ? 28 : 22;
+
+    function drawCardShell(cx, cy, title) {
+      rr(ctx, cx, cy, cw, ch, 24);
+      ctx.fillStyle = P.card;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = P.border;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx + 24, cy + 1); ctx.lineTo(cx + cw - 24, cy + 1);
+      ctx.strokeStyle = P.topLight; ctx.lineWidth = 1.4; ctx.stroke();
+
+      ctx.fillStyle = P.sub;
+      ctx.font = `800 22px ${font}`;
+      ctx.fillText(title, cx + cardPad, cy + 38);
+    }
+
+    const RADAR_EN = {
+      "熬夜指数": "Night Owl",
+      "礼貌指数": "Politeness",
+      "指挥欲": "Tooling",
+      "死磕度": "Persistence",
+      "专一度": "Focus"
+    };
+    const PROMPT_STYLE_EN = {
+      "惜字如金派": "Concise",
+      "精准指令官": "Focused",
+      "小作文大师": "Detailed"
+    };
+
+    // 卡片 1：五维能力雷达
+    {
+      const cx = x, cy = gridY0;
+      drawCardShell(cx, cy, L("五维能力雷达", "5-Axis Profile"));
+      const radar = Array.isArray(fun.radar) ? fun.radar.slice(0, 5) : [];
+      const rowStartY = cy + 72;
+      const rowStep = Math.floor((ch - 88) / Math.max(1, radar.length));
+      const labelW = isWide ? 116 : 94;
+      const scoreW = 48;
+      const barX = cx + cardPad + labelW;
+      const barW = Math.max(60, cw - cardPad * 2 - labelW - scoreW - 14);
+      radar.forEach((r, idx) => {
+        const ry = rowStartY + idx * rowStep;
+        const lbl = isEn() ? (RADAR_EN[r.label] || r.label) : r.label;
+        const sc = Math.max(0, Math.min(100, Number(r.score || 0)));
+        ctx.fillStyle = P.text; ctx.font = `700 20px ${font}`;
+        ctx.fillText(lbl, cx + cardPad, ry + 7);
+        rr(ctx, barX, ry - 5, barW, 11, 5.5);
+        ctx.fillStyle = P.subCard; ctx.fill();
+        const fw = Math.max(10, Math.round(barW * (sc / 100)));
+        rr(ctx, barX, ry - 5, fw, 11, 5.5);
+        ctx.fillStyle = P.a1; ctx.fill();
+        ctx.textAlign = "right";
+        ctx.fillStyle = P.text; ctx.font = `900 20px ${font}`;
+        ctx.fillText(String(sc), cx + cw - cardPad, ry + 7);
+        ctx.textAlign = "left";
+      });
+    }
+
+    // 卡片 2：已解锁成就勋章
+    {
+      const cx = x + (cw + gap), cy = gridY0;
+      drawCardShell(cx, cy, L("已解锁成就勋章", "Achievements"));
+      const achs = Array.isArray(fun.achievements) ? fun.achievements.slice(0, 5) : [];
+      const rowStartY = cy + 62;
+      const pillH = Math.min(40, Math.floor((ch - 78 - Math.max(0, achs.length - 1) * 8) / Math.max(1, achs.length)));
+      achs.forEach((a, idx) => {
+        const ry = rowStartY + idx * (pillH + 8);
+        rr(ctx, cx + cardPad, ry, cw - cardPad * 2, pillH, 12);
+        ctx.fillStyle = P.subCard; ctx.fill();
+        ctx.strokeStyle = P.border; ctx.lineWidth = 1; ctx.stroke();
+
+        const titleTxt = `${a.icon || "✦"} ${isEn() ? (EN_ACH_MAP[a.title] || a.title) : a.title}`;
+        ctx.fillStyle = P.text; ctx.font = `800 18px ${font}`;
+        ctx.fillText(titleTxt, cx + cardPad + 12, ry + Math.round(pillH * 0.67));
+
+        const proofTxt = String(a.proof || "");
+        if (proofTxt) {
+          const titleW = ctx.measureText(titleTxt).width;
+          const avail = Math.max(40, cw - cardPad * 2 - titleW - 32);
+          ctx.textAlign = "right";
+          ctx.fillStyle = P.muted; ctx.font = `700 16px ${font}`;
+          const fitted = wrapLines(ctx, proofTxt, avail, 1)[0] || "";
+          ctx.fillText(fitted, cx + cw - cardPad - 12, ry + Math.round(pillH * 0.66));
+          ctx.textAlign = "left";
+        }
+      });
+    }
+
+    // 卡片 3：本地数据源明细
+    {
+      const cx = x + (cw + gap) * 2, cy = gridY0;
+      drawCardShell(cx, cy, L("本地数据源明细", "Local Sources"));
+      const srcRows = sources.slice(0, 5);
+      const rowStartY = cy + 74;
+      const rowStep = Math.min(46, Math.floor((ch - 88) / Math.max(1, srcRows.length)));
+      srcRows.forEach((s, idx) => {
+        const ry = rowStartY + idx * rowStep;
+        const col = SOURCE_COLORS[s.source] || P.a1;
+        ctx.beginPath(); ctx.arc(cx + cardPad + 5, ry, 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+
+        const detailStr = isEn()
+          ? `${fmtNum(s.sessions)}s · ${fmtNum(s.turns)}t (${Number(s.pct || 0).toFixed(1)}%)`
+          : `${fmtNum(s.sessions)} 会话 · ${fmtNum(s.turns)} 轮 (${Number(s.pct || 0).toFixed(1)}%)`;
+        ctx.font = `700 17px ${font}`;
+        const detailW = ctx.measureText(detailStr).width;
+        const maxLeftW = Math.max(96, cw - cardPad * 2 - 18 - detailW - 14);
+
+        ctx.fillStyle = P.text; ctx.font = `800 19px ${font}`;
+        const shortLbl = wrapLines(ctx, s.label || s.source, maxLeftW, 1)[0] || "";
+        ctx.fillText(shortLbl, cx + cardPad + 18, ry + 6);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = P.sub; ctx.font = `700 17px ${font}`;
+        ctx.fillText(detailStr, cx + cw - cardPad, ry + 6);
+        ctx.textAlign = "left";
+      });
+    }
+
+    // 卡片 4：活跃月份走势
+    {
+      const cx = x, cy = gridY0 + ch + gap;
+      drawCardShell(cx, cy, L("活跃月份走势", "Monthly Trend"));
+      const activeMonths = (Array.isArray(REPORT.monthly) ? REPORT.monthly : [])
+        .filter(m => Number(m.turns || 0) > 0)
+        .slice(-6);
+      const maxTurns = Math.max(1, ...activeMonths.map(m => Number(m.turns || 0)));
+      const rowStartY = cy + 72;
+      const rowStep = Math.min(44, Math.floor((ch - 88) / Math.max(1, activeMonths.length)));
+      const mLabelW = 92;
+      const mValW = 92;
+      const barX = cx + cardPad + mLabelW;
+      const barW = Math.max(50, cw - cardPad * 2 - mLabelW - mValW - 14);
+      activeMonths.forEach((m, idx) => {
+        const ry = rowStartY + idx * rowStep;
+        const turns = Number(m.turns || 0);
+        ctx.fillStyle = P.text; ctx.font = `800 18px ${font}`;
+        ctx.fillText(String(m.month || ""), cx + cardPad, ry + 6);
+        rr(ctx, barX, ry - 5, barW, 11, 5.5);
+        ctx.fillStyle = P.subCard; ctx.fill();
+        const fw = Math.max(10, Math.round(barW * (turns / maxTurns)));
+        rr(ctx, barX, ry - 5, fw, 11, 5.5);
+        ctx.fillStyle = turns === maxTurns ? P.a1 : P.hm[3]; ctx.fill();
+        ctx.textAlign = "right";
+        ctx.fillStyle = P.sub; ctx.font = `700 18px ${font}`;
+        ctx.fillText(L(`${fmtNum(turns)} 轮`, `${fmtNum(turns)}t`), cx + cw - cardPad, ry + 6);
+        ctx.textAlign = "left";
+      });
+    }
+
+    // 卡片 5：高频技术关键词（已脱敏）
+    {
+      const cx = x + (cw + gap), cy = gridY0 + ch + gap;
+      drawCardShell(cx, cy, L("高频技术关键词（已脱敏）", "Top Keywords"));
+      const kws = (Array.isArray(REPORT.top_keywords) ? REPORT.top_keywords : []).slice(0, 14);
+      let px = cx + cardPad;
+      let py = cy + 60;
+      const maxX = cx + cw - cardPad;
+      const maxY = cy + ch - 18;
+      const chipH = 34;
+      const chipGap = 8;
+      ctx.font = `700 16px ${font}`;
+      for (let i = 0; i < kws.length; i++) {
+        const kw = kws[i];
+        const label = `${kw.word} · ${fmtNum(kw.count)}`;
+        const tw = Math.min(cw - cardPad * 2, Math.ceil(ctx.measureText(label).width) + 26);
+        if (px + tw > maxX && px > cx + cardPad) {
+          px = cx + cardPad;
+          py += chipH + chipGap;
+        }
+        if (py + chipH > maxY) break;
+        rr(ctx, px, py, tw, chipH, 17);
+        ctx.fillStyle = P.subCard; ctx.fill();
+        ctx.strokeStyle = P.border; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = P.text;
+        const txt = wrapLines(ctx, label, tw - 18, 1)[0] || "";
+        ctx.fillText(txt, px + 13, py + 23);
+        px += tw + chipGap;
+      }
+    }
+
+    // 卡片 6：更多统计参考
+    {
+      const cx = x + (cw + gap) * 2, cy = gridY0 + ch + gap;
+      drawCardShell(cx, cy, L("更多统计参考", "More Stats"));
+      const styleZh = fun.prompt_style || "";
+      const styleDisp = isEn() ? (PROMPT_STYLE_EN[styleZh] || styleZh) : styleZh;
+      const avgCharsVal = Number(fun.avg_user_chars || 0);
+      const promptStr = isEn()
+        ? `${fmtNum(avgCharsVal)} chars${styleDisp ? ` (${styleDisp})` : ""}`
+        : `${fmtNum(avgCharsVal)} 字${styleDisp ? `（${styleDisp}）` : ""}`;
+      const booksStr = isEn()
+        ? `${Number(ov.books_equivalent || 0).toFixed(1)}×`
+        : `${Number(ov.books_equivalent || 0).toFixed(1)} 套`;
+      const savedHrs = Math.round(Number(fun.saved_hours || 0));
+      const savedStr = isEn() ? `~${fmtNum(savedHrs)} hrs` : `约 ${fmtNum(savedHrs)} 小时`;
+      const billStr = maskSensitive ? L("已隐藏", "Hidden") : d.costDisplay;
+
+      const refRows = [
+        [L("提问字数中位数", "Median Prompt"), promptStr],
+        [L("等效《三体》全集", "Three-Body Equiv."), booksStr],
+        [L("等价节省工时", "Est. Time Saved"), savedStr],
+        [L("估算账单", "Est. API Cost"), billStr]
+      ];
+      const rowStartY = cy + 78;
+      const rowStep = Math.floor((ch - 96) / refRows.length);
+      refRows.forEach(([k, v], idx) => {
+        const ry = rowStartY + idx * rowStep;
+        ctx.fillStyle = P.sub; ctx.font = `700 19px ${font}`;
+        ctx.fillText(k, cx + cardPad, ry + 6);
+        ctx.textAlign = "right";
+        ctx.fillStyle = idx === 3 && maskSensitive ? P.muted : P.text;
+        ctx.font = `900 20px ${font}`;
+        ctx.fillText(v, cx + cw - cardPad, ry + 6);
+        ctx.textAlign = "left";
+      });
+    }
+  }
+
+  function renderPosterCanvas(ratio, theme, opts) {
+    const withInsights = !(opts && opts.includeInsights === false);
+    const dims = withInsights
+      ? (ratio === "9:16" ? [1440, 3240] : (ratio === "16:9" ? [2400, 1950] : [1500, 2680]))
+      : (ratio === "9:16" ? [1440, 2560] : (ratio === "16:9" ? [2400, 1350] : [1500, 2000]));
     const [W, H] = dims;
     const canvas = document.createElement("canvas");
     canvas.width = W; canvas.height = H;
@@ -1649,7 +1962,9 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const c2W = Math.round(innerW * 0.34);
       const c3W = innerW - c1W - c2W - gap * 2;
       const rH = 424;
-      const bH = H - topY - rH - gap - pad - 42;
+      const insightsH16 = withInsights ? 580 : 0;
+      const insightsGap16 = withInsights ? gap : 0;
+      const bH = H - topY - rH - gap - pad - insightsH16 - insightsGap16;
 
       // 左上：Token 巨卡
       heroBox(pad, topY, c1W, rH, P.hero1A, P.hero1B, P.hero1Border, P.a1);
@@ -1707,11 +2022,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillStyle = P.a1; ctx.font = `900 38px ${font}`;
       ctx.fillText(`${Number(d.topModel.displayPct || 0).toFixed(1)}%`, x2 + 50 + tmW16, my + 102);
       let bx = x2 + 34; const bw = c2W - 68;
-      modelView.list.forEach(m => {
-        const sw = Math.max(12, Math.round(bw * (Number(m.displayPct || 0) / 100)));
-        ctx.fillStyle = MODEL_COLORS[m.family] || MODEL_COLORS.Other;
-        rr(ctx, bx, my + 124, Math.min(sw - 3, x2 + 34 + bw - bx), 14, 7); ctx.fill();
-        bx += sw;
+      computeSegmentWidths(modelView.list, m => m.displayPct, bw, 12, 3).forEach(seg => {
+        ctx.fillStyle = MODEL_COLORS[seg.item.family] || MODEL_COLORS.Other;
+        rr(ctx, bx, my + 124, seg.w, 14, 7); ctx.fill();
+        bx += seg.w + 3;
       });
       ctx.fillStyle = P.sub; ctx.font = `700 23px ${font}`;
       ctx.fillText(L(`最常用工具  ${d.topSource.label} ${Number(d.topSource.pct || 0).toFixed(1)}%`, `Top Tool  ${d.topSource.label} ${Number(d.topSource.pct || 0).toFixed(1)}%`), x2 + 34, my + 176);
@@ -1743,8 +2057,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const yBot = topY + rH + gap;
       box(pad, yBot, c1W + gap + c2W, bH, P.cardSoft);
       drawSmartHeatmap(ctx, pad, yBot, c1W + gap + c2W, bH, P, font);
+
+      if (withInsights) {
+        drawInsightsSection(ctx, pad, yBot + bH + gap, innerW, insightsH16, P, font, d, true);
+      }
     } else {
-      // 竖版（3:4 小红书/图文 1500×2000，9:16 抖音/朋友圈 1440×2560）
+      // 竖版（3:4 竖版 / 9:16 长图）
       const isTall = ratio === "9:16";
       const halfW = Math.floor((innerW - gap) / 2);
 
@@ -1800,11 +2118,13 @@ const REPORT = /*__WRAPPED_DATA__*/;
       // 彩色分段条 + 对应 3 等分时段列
       const dpx = rx + 34, dpy = topY + hHero - (isTall ? 98 : 84), dpw = halfW - 68;
       let dx = dpx;
-      [[dp.day, P.dayC], [dp.evening, P.eveC], [dp.late, P.lateC]].forEach(([pct, col]) => {
-        const sw = Math.max(10, Math.round(dpw * (Number(pct || 0) / 100)));
-        rr(ctx, dx, dpy, Math.min(sw - 4, dpx + dpw - dx), 10, 5);
-        ctx.fillStyle = col; ctx.fill();
-        dx += sw;
+      computeSegmentWidths(
+        [[dp.day, P.dayC], [dp.evening, P.eveC], [dp.late, P.lateC]],
+        it => it[0], dpw, 10, 4
+      ).forEach(seg => {
+        rr(ctx, dx, dpy, seg.w, 10, 5);
+        ctx.fillStyle = seg.item[1]; ctx.fill();
+        dx += seg.w + 4;
       });
       const dpCols = [
         [L("06–18点", "06–18h"), `${dp.day}%`, P.dayC],
@@ -1842,11 +2162,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
 
       let mbx = pad + 32; const mbw = mW1 - 64;
       const mbY = y2 + (isTall ? 128 : 114);
-      modelView.list.forEach(m => {
-        const sw = Math.max(12, Math.round(mbw * (Number(m.displayPct || 0) / 100)));
-        rr(ctx, mbx, mbY, Math.min(sw - 4, pad + 32 + mbw - mbx), 12, 6);
-        ctx.fillStyle = MODEL_COLORS[m.family] || MODEL_COLORS.Other; ctx.fill();
-        mbx += sw;
+      computeSegmentWidths(modelView.list, m => m.displayPct, mbw, 12, 4).forEach(seg => {
+        rr(ctx, mbx, mbY, seg.w, 12, 6);
+        ctx.fillStyle = MODEL_COLORS[seg.item.family] || MODEL_COLORS.Other; ctx.fill();
+        mbx += seg.w + 4;
       });
       const mShow = modelView.list.slice(0, 3);
       const mcW = Math.floor(mbw / Math.max(1, mShow.length));
@@ -1880,12 +2199,11 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillText(tsPctStr, mx2 + 46 + tsW, y2 + (isTall ? 106 : 96));
 
       let sbx = mx2 + 32; const sbw = mW2 - 64;
-      sources.forEach((s, si) => {
-        const sw = Math.max(12, Math.round(sbw * (Number(s.pct || 0) / 100)));
-        rr(ctx, sbx, mbY, Math.min(sw - 4, mx2 + 32 + sbw - sbx), 12, 6);
-        ctx.fillStyle = SOURCE_COLORS[s.source] || ["#38bdf8", "#10b981", "#f97316", "#a855f7"][si % 4];
+      computeSegmentWidths(sources, s => s.pct, sbw, 12, 4).forEach(seg => {
+        rr(ctx, sbx, mbY, seg.w, 12, 6);
+        ctx.fillStyle = SOURCE_COLORS[seg.item.source] || ["#38bdf8", "#10b981", "#f97316", "#a855f7"][seg.idx % 4];
         ctx.fill();
-        sbx += sw;
+        sbx += seg.w + 4;
       });
       const sShow = sources.slice(0, 3);
       const scW = Math.floor(sbw / Math.max(1, sShow.length));
@@ -2052,16 +2370,20 @@ const REPORT = /*__WRAPPED_DATA__*/;
       }
 
       // Row 6：智能双视角活跃轨迹
-      const hHm = H - nextY - pad - 44;
+      const insightsH = withInsights ? 676 : 0;
+      const insightsGap = withInsights ? gap : 0;
+      const hHm = H - nextY - pad - insightsH - insightsGap;
       if (hHm >= 190) {
         box(pad, nextY, innerW, hHm, P.cardSoft);
         drawSmartHeatmap(ctx, pad, nextY, innerW, hHm, P, font);
+        nextY += hHm + gap;
+      }
+
+      // Row 7：详细数据洞察 6 宫格（与主海报浑然一体）
+      if (withInsights) {
+        drawInsightsSection(ctx, pad, nextY, innerW, insightsH, P, font, d, false);
       }
     }
-
-    ctx.fillStyle = P.sub;
-    ctx.font = `700 22px ${font}`;
-    ctx.fillText(L(`GitHub: carb-on-agent/ai-year-report  ·  生成你的 ${year} AI 年度报告`, `GitHub: carb-on-agent/ai-year-report  ·  Get your ${year} AI Wrapped`), pad, H - 28);
 
     return canvas.toDataURL("image/png");
   }
@@ -2095,83 +2417,38 @@ const REPORT = /*__WRAPPED_DATA__*/;
     showToast(okMsg || "已复制到剪贴板");
   }
 
-  // ===== 小红书 / X / 抖音 / AI 专属文案 =====
-  let activeSharePlatform = "xhs";
-  const PLATFORM_TIPS = {
-    xhs: "建议配 3:4 极简白/暗黑霓虹海报，或直接发 9:16 竖屏短视频，评论区置顶一句复刻指令引导晒单",
-    x: "建议配 17 秒竖屏动画视频或 16:9 横图，评论区附仓库链接与一行 npx skills 安装命令",
-    douyin: "建议直接上传「导出短视频」生成的 9:16 竖屏视频，节奏紧凑，评论区拉起 PK 晒单",
-    custom: "由宿主 Agent（或本地默认规则）根据脱敏统计生成，已自动联动隐私开关"
-  };
+  // ===== 年度总结文案（中英双语，已自动联动隐私开关） =====
+  let activeSharePlatform = "zh";
 
   function buildPlatformCopies() {
     const d = getData();
     const rawTok = Number(ov.estimated_tokens || 0);
-    const tokZh = rawTok >= 1e8 ? (rawTok / 1e8).toFixed(2) + " 亿" : (rawTok >= 1e4 ? Math.round(rawTok / 1e4).toLocaleString("zh-CN") + " 万" : rawTok.toLocaleString("zh-CN"));
     const tokEn = rawTok >= 1e9 ? (rawTok / 1e9).toFixed(2) + "B" : (rawTok >= 1e6 ? (rawTok / 1e6).toFixed(2) + "M" : (rawTok >= 1e3 ? (rawTok / 1e3).toFixed(1) + "K" : Math.round(rawTok).toLocaleString("en-US")));
     const books = Number(ov.books_equivalent || 0);
-    const booksZh = books >= 0.5 ? `（≈读完 ${books.toFixed(1)} 套《三体》）` : "";
     const booksEn = books >= 0.5 ? ` (≈ ${books.toFixed(1)}× The Three-Body Problem)` : "";
     const costUsd = `$${Math.round(Number(ov.estimated_cost_usd || 0)).toLocaleString("en-US")}`;
-    const coffeeStrZh = !maskSensitive && d.coffeeCups >= 5 ? `（≈ ${d.coffeeCups.toLocaleString("zh-CN")} 杯咖啡）` : "";
     const coffeeStrEn = !maskSensitive && d.coffeeCups >= 5 ? ` (≈ ${d.coffeeCups.toLocaleString("en-US")} coffees)` : "";
-    const costZh = maskSensitive ? "" : `，API 价格 ${costUsd}${coffeeStrZh}`;
     const costEn = maskSensitive ? "" : `, ${costUsd} API cost${coffeeStrEn}`;
     const latestTime = d.latest.time || "--:--";
-    const personaRaw = String(comm.persona_title || (REPORT.persona || {}).title || "AI 协作者").trim();
     const personaEn = d.personaTitleEn;
     const styleZh = tone.style_label || "冷静指挥官";
     const styleEn = EN_STYLE_MAP[styleZh] || styleZh;
     const pScore = Number(d.synergyScore || 0);
-    const roastZh = String(comm.roast_line || (REPORT.persona || {}).summary || "").trim();
-    const roastQuote = roastZh ? `「${roastZh}」` : "";
-    const activeDays = Number(ov.active_days || 0).toLocaleString("zh-CN");
-    const turns = Number(ov.total_turns || 0).toLocaleString("zh-CN");
-    const topModelStr = `${d.topModel.family}（${Number(d.topModel.displayPct || 0).toFixed(1)}%）`;
 
-    const xhs = [
-      `我的 ${year} AI 年度报告出炉：【${personaRaw}】AI 协同分 ${pScore}/100，被 AI 当场锐评……😭`,
-      "",
-      roastQuote ? `AI 锐评：${roastQuote}` : "",
-      `⚡ 和 AI 一起 ${activeDays} 天 / ${turns} 轮对话，用掉 ${tokZh} Token${booksZh}${costZh}`,
-      `🤖 最常用：${topModelStr} · ${d.topSource.label}`,
-      `🌙 最晚用到 ${latestTime}，${d.politePct}% 很客气，口头禅「${d.topPhrase.phrase}」`,
-      "",
-      `✨ 100% 本地离线统计，不上传原始对话！把这句发给 Claude Code / Cursor / Codex 即可生成同款：`,
-      `npx skills add carb-on-agent/ai-year-report --skill ai-year-report`,
-      "",
-      `👇 评论区晒出你的 AI 协同分和最晚时间！`,
-      `#AI年度报告 #ClaudeCode #Cursor #程序员日常 #AI工具`
-    ].filter((line, idx, arr) => !(line === "" && arr[idx - 1] === "")).join("\n");
-
-    const xCopy = [
-      `My ${year} AI Wrapped: ${personaEn} · AI Score ${pScore}/100 🤖⚡`,
-      "",
+    const enSummary = [
+      `${year} AI Year in Review: ${personaEn} · Synergy Score ${pScore}/100`,
       `• Usage: ${tokEn} Tokens${booksEn}${costEn}`,
       `• Top Stack: ${d.topModel.family} (${Number(d.topModel.displayPct || 0).toFixed(1)}%) + ${d.topSource.label}`,
       `• Latest Active: ${latestTime} · Polite: ${d.politePct}% (${styleEn})`,
-      d.roastLineEn ? `• AI Roast: "${d.roastLineEn}"` : "",
-      "",
-      `100% local-first, zero pip deps, open scoring formula:`,
-      `npx skills add carb-on-agent/ai-year-report --skill ai-year-report`,
-      `https://github.com/carb-on-agent/ai-year-report`,
-      "",
-      `#AIWrapped #ClaudeCode #Cursor #AIYearReport`
-    ].filter((line, idx, arr) => !(line === "" && arr[idx - 1] === "")).join("\n");
-
-    const douyin = [
-      `测出我的 ${year} AI 年度人格【${personaRaw}】，AI 协同分 ${pScore}/100！今年聊了 ${turns} 轮、用掉 ${tokZh} Token${costZh}！`,
-      roastQuote ? `AI 当场锐评：${roastQuote}` : "",
-      `最晚用到 ${latestTime}，${d.politePct}% 很客气——评论区晒晒你的 AI 协同分和最晚时间 👇`,
-      `GitHub 搜 ai-year-report 本地离线 1 分钟生成同款`,
-      `#AI年度报告 #程序员 #人工智能 #打工人日常`
+      d.roastLineEn ? `• Highlight: "${d.roastLineEn}"` : ""
     ].filter(Boolean).join("\n");
 
-    return { xhs, x: xCopy, douyin, custom: d.shareCopy };
+    return { zh: d.shareCopy, en: enSummary };
   }
 
-  function openShareModal(platform) {
-    if (platform) activeSharePlatform = platform;
+  function openShareModal(tab) {
+    if (tab && (tab === "zh" || tab === "en")) activeSharePlatform = tab;
+    else if (activeSharePlatform !== "zh" && activeSharePlatform !== "en") activeSharePlatform = isEn() ? "en" : "zh";
     const copies = buildPlatformCopies();
     const modal = document.getElementById("shareModal");
     const textarea = document.getElementById("shareTextarea");
@@ -2179,14 +2456,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
     document.querySelectorAll("[data-share-tab]").forEach(btn => {
       btn.classList.toggle("active", btn.getAttribute("data-share-tab") === activeSharePlatform);
     });
-    textarea.value = copies[activeSharePlatform] || copies.xhs;
-    const tipsEn = {
-      xhs: "Best paired with the 3:4 poster or 9:16 video; pin the one-line prompt in comments",
-      x: "Best paired with the 17s 9:16 video or 16:9 wide card; drop the GitHub link in thread",
-      douyin: "Upload the 9:16 vertical video exported locally and invite viewers to compare personas",
-      custom: "Personalized share copy generated from anonymized stats (privacy mask synced)"
-    };
-    tip.textContent = (isEn() ? tipsEn[activeSharePlatform] : PLATFORM_TIPS[activeSharePlatform]) || "";
+    textarea.value = copies[activeSharePlatform] || copies.zh;
+    tip.textContent = L("已自动脱敏，可直接复制保存或分享", "Anonymized and privacy-synced — ready to copy");
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
   }
@@ -2254,7 +2525,9 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const P = PALETTES[theme] || PALETTES.cyber;
     const isLight = theme === "light";
     let hexes;
-    if (theme === "netease") {
+    if (theme === "obsidian") {
+      hexes = ["#f5d08a", "#fb7185", "#eab308", "#fef3c7"];
+    } else if (theme === "netease") {
       hexes = ["#fb7185", "#fde047", "#fb923c", "#fff1f2"];
     } else if (theme === "light") {
       hexes = ["#2563eb", "#7c3aed", "#e11d48", "#0284c7"];
@@ -3967,6 +4240,15 @@ const REPORT = /*__WRAPPED_DATA__*/;
         tShadow: "0 2px 22px rgba(3, 6, 18, 0.92), 0 1px 4px rgba(3, 6, 18, 0.85)",
         mShadow: "0 4px 32px rgba(3, 6, 18, 0.94), 0 2px 6px rgba(3, 6, 18, 0.88)"
       },
+      obsidian: {
+        glass: "rgba(20, 20, 24, 0.56)",
+        border: "rgba(245, 208, 138, 0.30)",
+        topLight: "rgba(255, 244, 214, 0.16)",
+        shadow: "rgba(5, 5, 7, 0.42)",
+        roast: "rgba(34, 29, 20, 0.66)",
+        tShadow: "0 2px 22px rgba(5, 5, 7, 0.92), 0 1px 4px rgba(5, 5, 7, 0.86)",
+        mShadow: "0 4px 32px rgba(5, 5, 7, 0.94), 0 2px 6px rgba(5, 5, 7, 0.88)"
+      },
       netease: {
         glass: "rgba(28, 10, 16, 0.52)",
         border: "rgba(255, 190, 198, 0.30)",
@@ -4971,8 +5253,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
     fillEl.style.width = "0%";
     statusEl.textContent = L("正在准备高清海报与 9:16 离屏画布…", "Preparing HD poster & 9:16 offscreen canvas…");
 
-    // 生成 3:4 高清海报图用于短视频结尾定格
-    const posterUrl = renderPosterCanvas("3:4", currentTheme);
+    // 生成经典 3:4 紧凑海报图用于短视频结尾定格，保持画面比例不变形
+    const posterUrl = renderPosterCanvas("3:4", currentTheme, { includeInsights: false });
     const posterImg = new Image();
     posterImg.onload = () => {
       const W = 1080, H = 1920;
@@ -5017,8 +5299,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
         showToast(ext === "mp4"
-          ? L("已保存 9:16 高清 MP4 短视频，可直接发抖音/小红书/X！", "Saved 9:16 HD MP4 video — ready for X / TikTok / Reels!")
-          : L("已保存 9:16 高清 WebM 短视频（发 X/小红书网页版可直接上传）", "Saved 9:16 HD WebM video — ready to upload on X!"));
+          ? L("已保存 9:16 高清 MP4 短视频", "Saved 9:16 HD MP4 video")
+          : L("已保存 9:16 高清 WebM 短视频", "Saved 9:16 HD WebM video"));
       };
 
       const startAt = performance.now();
@@ -5056,16 +5338,16 @@ const REPORT = /*__WRAPPED_DATA__*/;
 
   function applyUiLocale() {
     const themeLabels = isEn()
-      ? { cyber: "Cyber Neon", netease: "Crimson Night", light: "Editorial Light", terminal: "Retro Terminal" }
-      : { cyber: "暗黑霓虹", netease: "网易红黑", light: "极简杂志白", terminal: "复古终端" };
+      ? { cyber: "Cyber Neon", obsidian: "Obsidian Gold", netease: "Crimson Night", light: "Editorial Light", terminal: "Retro Terminal" }
+      : { cyber: "暗黑霓虹", obsidian: "黑曜黑金", netease: "网易红黑", light: "极简杂志白", terminal: "复古终端" };
     document.querySelectorAll("[data-theme-btn]").forEach(btn => {
       const k = btn.getAttribute("data-theme-btn");
       if (themeLabels[k]) btn.textContent = themeLabels[k];
     });
 
     const ratioLabels = isEn()
-      ? { "3:4": "Portrait 3:4", "9:16": "Story 9:16", "16:9": "Wide 16:9" }
-      : { "3:4": "小红书/图文 3:4", "9:16": "抖音/朋友圈 9:16", "16:9": "X/横图 16:9" };
+      ? { "3:4": "Portrait 3:4", "9:16": "Tall 9:16", "16:9": "Wide 16:9" }
+      : { "3:4": "竖版 3:4", "9:16": "长图 9:16", "16:9": "横版 16:9" };
     document.querySelectorAll("[data-ratio-btn]").forEach(btn => {
       const k = btn.getAttribute("data-ratio-btn");
       if (ratioLabels[k]) btn.textContent = ratioLabels[k];
@@ -5074,23 +5356,23 @@ const REPORT = /*__WRAPPED_DATA__*/;
     document.getElementById("playStoryBtn").textContent = L("▶ 播放年度动画", "▶ Play Story");
     document.getElementById("exportVideoBtn").textContent = L("导出短视频", "Export Video");
     document.getElementById("downloadPngBtn").textContent = L("保存高清 PNG", "Save HD PNG");
-    document.getElementById("copyShareBtn").textContent = L("小红书/X/抖音文案", "Share Copy");
+    document.getElementById("copyShareBtn").textContent = L("总结", "Summary");
 
     const stageHint = document.getElementById("stageHint");
     if (stageHint) {
       stageHint.textContent = L(
-        "点「▶ 播放年度动画」体验 6 幕沉浸式回忆，点「导出短视频」离线生成 9:16 抖音/X/小红书动态视频 · 100% 本地离线不上传对话",
-        'Click "▶ Play Story" for the 6-chapter Wrapped animation, or "Export Video" to render a 9:16 video offline · 100% local, zero log uploads'
+        "点击「▶ 播放年度动画」查看 6 幕动态回忆，或点击「导出短视频」本地生成 9:16 竖屏视频",
+        'Click "▶ Play Story" for the 6-chapter animation, or "Export Video" to render a 9:16 video locally'
       );
     }
 
     const shareTitle = document.getElementById("shareModalTitle");
-    if (shareTitle) shareTitle.textContent = L("分平台爆款文案（已自动同步隐私开关）", "Ready-to-Post Share Copy (Privacy Synced)");
+    if (shareTitle) shareTitle.textContent = L("年度总结（已自动同步隐私开关）", "Annual Summary (Privacy Synced)");
     document.getElementById("closeShareModalBtn").textContent = L("关闭", "Close");
-    document.getElementById("confirmCopyShareBtn").textContent = L("一键复制文案", "Copy Text");
+    document.getElementById("confirmCopyShareBtn").textContent = L("复制总结", "Copy Summary");
     const tabLabels = isEn()
-      ? { xhs: "Xiaohongshu", x: "X / Twitter", douyin: "Douyin / TikTok", custom: "AI Custom" }
-      : { xhs: "小红书（图文/视频）", x: "X / Twitter", douyin: "抖音短视频", custom: "AI 专属文案" };
+      ? { zh: "Chinese", en: "English" }
+      : { zh: "中文总结", en: "English Summary" };
     document.querySelectorAll("[data-share-tab]").forEach(btn => {
       const k = btn.getAttribute("data-share-tab");
       if (tabLabels[k]) btn.textContent = tabLabels[k];
@@ -5150,7 +5432,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
     maskSensitive = !maskSensitive;
     refreshPreview();
     showToast(maskSensitive
-      ? L("已隐去估算账单与精确日期，适合发工作群与社交平台", "API cost & exact dates hidden")
+      ? L("已隐去估算账单与精确日期", "API cost & exact dates hidden")
       : L("已恢复完整账单与日期显示", "Full stats restored"));
   });
   const langToggleBtn = document.getElementById("langToggleBtn");
@@ -5163,7 +5445,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
   }
   document.getElementById("playStoryBtn").addEventListener("click", () => openStoryMode());
   document.getElementById("exportVideoBtn").addEventListener("click", () => startVideoExport());
-  document.getElementById("copyShareBtn").addEventListener("click", () => openShareModal(isEn() ? "x" : "xhs"));
+  document.getElementById("copyShareBtn").addEventListener("click", () => openShareModal(isEn() ? "en" : "zh"));
 
   // Story 交互事件
   document.getElementById("storyCloseBtn").addEventListener("click", (e) => { e.stopPropagation(); revealFinalPoster(); });
@@ -5229,13 +5511,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
   });
   document.getElementById("confirmCopyShareBtn").addEventListener("click", () => {
     const val = document.getElementById("shareTextarea").value;
-    const labelMap = isEn()
-      ? { xhs: "Xiaohongshu", x: "X / Twitter", douyin: "Douyin", custom: "AI Custom" }
-      : { xhs: "小红书", x: "X / Twitter", douyin: "抖音", custom: "AI 专属" };
-    copyTextToClipboard(
-      val,
-      L(`已复制${labelMap[activeSharePlatform] || ""}专属文案`, `Copied ${labelMap[activeSharePlatform] || ""} share copy`)
-    );
+    copyTextToClipboard(val, L("已复制年度总结", "Copied annual summary"));
   });
 
   // 短视频导出取消
@@ -5288,7 +5564,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const vCtx = vCanvas.getContext("2d");
     const P = PALETTES[currentTheme] || PALETTES.cyber;
     const d = getData();
-    const pUrl = renderPosterCanvas("3:4", currentTheme);
+    const pUrl = renderPosterCanvas("3:4", currentTheme, { includeInsights: false });
     const pImg = new Image();
     pImg.onload = () => {
       drawStoryVideoFrame(vCtx, 1080, 1920, tMs, 17400, P, d, pImg);

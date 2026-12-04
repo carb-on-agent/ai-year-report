@@ -127,7 +127,13 @@ _SYNTHETIC_PREFIXES: Tuple[str, ...] = (
     "[orca",
     "────",
     "# Diff comments",
+    "# AGENTS.md",
+    "# agents.md",
+    "AGENTS.md instructions",
     "Look around:",
+    "You are a subagent",
+    "Task ID:",
+    "Dispatch ID:",
 )
 _SYNTHETIC_SUBSTRINGS: Tuple[str, ...] = (
     "<SYSTEM_MESSAGE>",
@@ -136,7 +142,24 @@ _SYNTHETIC_SUBSTRINGS: Tuple[str, ...] = (
     "<USER_SETTINGS_CHANGE>",
     "<environment_context>",
     "<turn_aborted>",
+    "<guardian_tool_descriptions>",
+    "<oai-mem-citation>",
+    "<rollout_ids>",
+    "<citation_entries>",
+    "<skill>",
+    "# AGENTS.md instructions",
 )
+
+
+def _looks_like_machine_json(stripped: str) -> bool:
+    """判断整段文本是否为机器/工具/审批注入的纯 JSON 载荷。"""
+    if len(stripped) < 60:
+        return False
+    starts_obj = stripped.startswith("{") and stripped.endswith("}")
+    starts_arr = stripped.startswith("[") and stripped.endswith("]")
+    if not (starts_obj or starts_arr):
+        return False
+    return '":' in stripped or '": ' in stripped
 
 
 def is_synthetic_user_message(text: str) -> bool:
@@ -152,6 +175,8 @@ def is_synthetic_user_message(text: str) -> bool:
     for marker in _SYNTHETIC_SUBSTRINGS:
         if marker in stripped:
             return True
+    if _looks_like_machine_json(stripped):
+        return True
     return False
 
 

@@ -15,11 +15,11 @@ DATA_PLACEHOLDER = "/*__WRAPPED_DATA__*/"
 TEMPLATE_PATH = Path(__file__).with_name("template.html")
 
 POSTER_DIMENSIONS = {
-    "3:4": (1500, 2000),
-    "9:16": (1440, 2560),
-    "16:9": (2400, 1350),
+    "3:4": (1500, 2680),
+    "9:16": (1440, 3240),
+    "16:9": (2400, 1950),
 }
-VALID_THEMES = ("cyber", "netease", "light", "terminal")
+VALID_THEMES = ("cyber", "obsidian", "netease", "light", "terminal")
 
 
 def _serialize_json_for_script(data: Mapping[str, Any]) -> str:

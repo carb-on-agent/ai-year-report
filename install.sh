@@ -66,7 +66,7 @@ for p in "${parents[@]}"; do
   norm="${p%/}"
   [[ -n "$norm" ]] || norm="/"
   seen=false
-  for existing in "${dedup_parents[@]}"; do
+  for existing in ${dedup_parents[@]+"${dedup_parents[@]}"}; do
     if [[ "$existing" == "$norm" ]]; then
       seen=true
       break
