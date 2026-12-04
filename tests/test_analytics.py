@@ -1088,6 +1088,66 @@ class TestCLI(unittest.TestCase):
         digest = build_llm_digest(sessions, report)
         self.assertAlmostEqual(digest["fun_summary"]["cache_saved_usd"], 13.50, places=2)
         self.assertAlmostEqual(digest["fun_summary"]["cache_hit_pct"], 20.0, places=1)
+        self.assertEqual(report.fun_stats["model_journey"], [{"from": "2026-04", "to": "2026-04", "model": "Claude", "months": 1}])
+        self.assertGreater(report.fun_stats["avg_daily_turns"], 0.0)
+
+    def test_model_journey_cache_achievement_and_thousand_separator(self) -> None:
+        sessions = [
+            SessionRecord(
+                session_id="mj-1",
+                source="claude_code",
+                source_label="Claude Code",
+                started_at="2026-02-10T01:30:00",
+                model_raw="claude-opus-4-6",
+                model_family="Claude",
+                input_tokens=5_000_000,
+                cached_input_tokens=4_000_000,
+                output_tokens=200_000,
+                messages=[
+                    MessageRecord(role="user", text="不对 重来 错了 " * 5, timestamp="2026-02-10T01:30:00"),
+                    MessageRecord(role="assistant", text="已按要求重写核心模块。" * 120, timestamp="2026-02-10T01:31:00"),
+                ],
+            ),
+            SessionRecord(
+                session_id="mj-2",
+                source="codex",
+                source_label="Codex CLI",
+                started_at="2026-07-10T02:10:00",
+                model_raw="gpt-5.4-codex",
+                model_family="Codex/GPT",
+                input_tokens=4_000_000,
+                cached_input_tokens=3_000_000,
+                output_tokens=200_000,
+                messages=[
+                    MessageRecord(role="user", text="还是不行 重写", timestamp="2026-07-10T02:10:00"),
+                    MessageRecord(role="assistant", text="已修复边界问题。" * 100, timestamp="2026-07-10T02:11:00"),
+                ],
+            ),
+            SessionRecord(
+                session_id="mj-3",
+                source="antigravity",
+                source_label="Antigravity",
+                started_at="2026-11-11T03:05:00",
+                model_raw="gemini-2.5-pro",
+                model_family="Gemini",
+                input_tokens=2_000_000,
+                cached_input_tokens=1_200_000,
+                output_tokens=200_000,
+                messages=[
+                    MessageRecord(role="user", text="继续优化性能", timestamp="2026-11-11T03:05:00"),
+                    MessageRecord(role="assistant", text="性能优化完成。" * 100, timestamp="2026-11-11T03:06:00"),
+                ],
+            ),
+        ]
+        report = analyze_sessions(sessions, year=2026)
+        fs = report.fun_stats
+        self.assertEqual([p["model"] for p in fs["model_journey"]], ["Claude", "Codex/GPT", "Gemini"])
+        self.assertGreater(fs["a4_pages"], 0)
+        self.assertAlmostEqual(fs["avg_daily_turns"], 1.0, places=1)
+        ach_map = {a["title"]: a["proof"] for a in fs["achievements"]}
+        self.assertIn("缓存省钱", ach_map)
+        self.assertIn("省了 $", ach_map["缓存省钱"])
+        self.assertIn("缓存命中", report.ai_commentary["share_copy"])
 
     def test_merge_reports_multi_device_and_streak_recalc(self) -> None:
         from ai_year_report.analytics import merge_reports
