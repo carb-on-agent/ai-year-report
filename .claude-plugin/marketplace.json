@@ -1,6 +1,6 @@
 {
   "name": "ai-year-report",
-  "owner": { "name": "YangZijian19" },
+  "owner": { "name": "carb-on-agent" },
   "metadata": { "description": "Local AI usage reports for coding agents." },
   "plugins": [
     {

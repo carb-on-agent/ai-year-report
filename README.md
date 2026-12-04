@@ -6,12 +6,12 @@ AI Year Report 把本机的年度 AI 使用记录汇成一张高清 PNG 海报�
 
 ## 快速开始
 
-以下示例以 `YangZijian19/ai-year-report` 为 GitHub 发布地址。远程安装需要可访问的仓库，已有本地仓库时可直接使用各节的本地命令。
+以下示例以 `carb-on-agent/ai-year-report` 为 GitHub 发布地址。远程安装需要可访问的仓库，已有本地仓库时可直接使用各节的本地命令。
 
 ### 1. 用 npx 安装 Agent Skill
 
 ```sh
-npx skills add YangZijian19/ai-year-report --skill ai-year-report
+npx skills add carb-on-agent/ai-year-report --skill ai-year-report
 ```
 
 选择 Claude Code、Codex、Cursor、Antigravity 或 GitHub Copilot 等目标 Agent。安装后对它说「生成我的 2026 AI 年度报告」。在本地仓库根目录安装时使用 `npx skills add . --skill ai-year-report`。
@@ -19,14 +19,14 @@ npx skills add YangZijian19/ai-year-report --skill ai-year-report
 ### 2. 用 uvx 直接出图
 
 ```sh
-uvx --from git+https://github.com/YangZijian19/ai-year-report.git ai-year-report --year 2026 --output ./ai-year-report-2026.html --no-open
+uvx --from git+https://github.com/carb-on-agent/ai-year-report.git ai-year-report --year 2026 --output ./ai-year-report-2026.html --no-open
 ```
 
-在本地仓库根目录，把 `--from git+https://github.com/YangZijian19/ai-year-report.git` 换成 `--from .` 即可。也可以在 Python 虚拟环境中运行 `python -m pip install .`，然后使用同一个 `ai-year-report` 命令。
+在本地仓库根目录，把 `--from git+https://github.com/carb-on-agent/ai-year-report.git` 换成 `--from .` 即可。也可以在 Python 虚拟环境中运行 `python -m pip install .`，然后使用同一个 `ai-year-report` 命令。
 
 ### 3. 复制一句话给 AI
 
-> 克隆 https://github.com/YangZijian19/ai-year-report 到本机，用 Python 运行仓库里的 skills/ai-year-report/scripts/run.py，传入 --year 2026 --output ./ai-year-report-2026.html --no-open，把生成的 PNG 和 HTML 给我。
+> 克隆 https://github.com/carb-on-agent/ai-year-report 到本机，用 Python 运行仓库里的 skills/ai-year-report/scripts/run.py，传入 --year 2026 --output ./ai-year-report-2026.html --no-open，把生成的 PNG 和 HTML 给我。
 
 已克隆时可以直接运行下面的命令。Windows PowerShell 和 CMD 使用 `python` 代替 `python3`。
 
@@ -39,7 +39,7 @@ python3 skills/ai-year-report/scripts/run.py --year 2026 --output ./ai-year-repo
 在 macOS、Linux 或已安装 Bash 的环境中执行。
 
 ```sh
-git clone https://github.com/YangZijian19/ai-year-report.git
+git clone https://github.com/carb-on-agent/ai-year-report.git
 cd ai-year-report
 ./install.sh
 ```
