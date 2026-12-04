@@ -1,7 +1,7 @@
 # ai-year-report 项目约定
 
 ## 同步与仓库
-- 同步方式：GitHub 同步（`https://github.com/carb-on-agent/ai-year-report`，远端 `origin`，当前默认私有，公开发布时切 Public）。
+- 同步方式：GitHub 同步（`https://github.com/carb-on-agent/ai-year-report`，远端 `origin`，公开仓库 Public）。
 - 仅上传可复现代码、Skill 配置、测试与说明文档；严禁提交任何用户真实对话日志、生成的个人报告 HTML/JSON 或凭据。
 
 ## 技术约束
