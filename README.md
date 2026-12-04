@@ -4,7 +4,7 @@
 
 - **100% 本地离线**：统计与画图全部在本机完成，绝不上传原始对话。
 - **零第三方依赖**：仅需 Python 3.9+ 标准库；检测到 Chrome / Edge 时后台直出高清 PNG。
-- **自动多端去重**：自动扫描本机 **Claude Code、Codex CLI、Antigravity、Cursor**（含同机多账号与多 Profile）。
+- **自动多端去重**：自动扫描本机 **Claude Code、Codex CLI、Cursor、Antigravity、OpenCode、Gemini CLI、Cline / Roo Code / Kilo Code、Kiro、DeepSeek Harness** 共 11 款主流 AI 编程工具（含同机多账号与多 Profile）。
 
 <table>
   <tr>
@@ -85,7 +85,7 @@ claude plugin install ai-year-report@ai-year-report
 | `--year` | 统计年份，默认当年 |
 | `--ratio` | `3:4` 小红书/评论区（默认）、`9:16` 朋友圈、`16:9` 横图 |
 | `--theme` | `cyber` 暗黑霓虹（默认）、`netease` 网易红黑、`light` 极简杂志白、`terminal` 复古终端 |
-| `--sources` | 逗号限定扫描来源，如 `claude_code,codex,antigravity,cursor` |
+| `--sources` | 逗号限定扫描来源，如 `claude_code,codex,cursor,opencode,gemini_cli,cline_family,kiro,deepseek_harness` |
 | `--extra-file` | 导入 ChatGPT、Claude.ai、DeepSeek、Cherry Studio 或 Chatbox 的 `.zip` / `.json` 导出文件，可重复指定 |
 | `--output` | HTML 输出路径，PNG 默认存为同目录同名文件 |
 | `--no-open` | 后台静默生成，完成后不自动打开浏览器 |

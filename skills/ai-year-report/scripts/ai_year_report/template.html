@@ -176,6 +176,13 @@ const REPORT = /*__WRAPPED_DATA__*/;
     "codex": "#10b981",
     "claude_code": "#f97316",
     "cursor": "#a855f7",
+    "opencode": "#eab308",
+    "gemini_cli": "#3b82f6",
+    "cline": "#14b8a6",
+    "roo_code": "#f43f5e",
+    "kilo_code": "#8b5cf6",
+    "kiro": "#6366f1",
+    "deepseek_harness": "#06b6d4",
     "chatgpt_export": "#22c55e",
     "claude_export": "#fb923c",
     "deepseek_export": "#06b6d4",
@@ -1055,11 +1062,15 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillStyle = P.muted; ctx.font = `700 20px ${font}`;
       ctx.fillText("按对话轮数", mx2 + mW2 - 32, y2 + 46);
       ctx.textAlign = "left";
-      ctx.fillStyle = P.text; ctx.font = `900 ${isTall ? 48 : 44}px ${font}`;
-      ctx.fillText(d.topSource.label, mx2 + 32, y2 + (isTall ? 106 : 96));
-      const tsW = ctx.measureText(d.topSource.label).width;
+      const tsLabel = d.topSource.label;
+      const tsPctStr = `${Number(d.topSource.pct || 0).toFixed(1)}%`;
+      const tsMaxW = mW2 - 64 - 140;
+      const tsSz = fitFontSize(ctx, tsLabel, tsMaxW, isTall ? 48 : 44, 28, font, 900);
+      ctx.fillStyle = P.text; ctx.font = `900 ${tsSz}px ${font}`;
+      ctx.fillText(tsLabel, mx2 + 32, y2 + (isTall ? 106 : 96));
+      const tsW = ctx.measureText(tsLabel).width;
       ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 42 : 38}px ${font}`;
-      ctx.fillText(`${Number(d.topSource.pct || 0).toFixed(1)}%`, mx2 + 46 + tsW, y2 + (isTall ? 106 : 96));
+      ctx.fillText(tsPctStr, mx2 + 46 + tsW, y2 + (isTall ? 106 : 96));
 
       let sbx = mx2 + 32; const sbw = mW2 - 64;
       sources.forEach((s, si) => {
@@ -1074,7 +1085,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       sShow.forEach((s, si) => {
         const cx = mx2 + 32 + si * scW;
         const col = SOURCE_COLORS[s.source] || ["#38bdf8", "#10b981", "#f97316", "#a855f7"][si % 4];
-        const shortName = s.label.replace(" CLI", "").replace(" Code", "");
+        const shortName = s.label.replace(" CLI", "").replace(" Code", "").replace(" Harness", "");
         ctx.beginPath(); ctx.arc(cx + 6, mbY + 32, 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
         ctx.fillStyle = P.muted; ctx.font = `700 21px ${font}`;
         ctx.fillText(shortName, cx + 18, mbY + 39);

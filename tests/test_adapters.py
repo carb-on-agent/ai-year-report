@@ -12,10 +12,15 @@ from unittest import mock
 from ai_year_report.adapters import (
     antigravity,
     claude_code,
+    cline_family,
     codex,
     collect_sessions,
     cursor,
+    deepseek_harness,
     exports,
+    gemini_cli,
+    kiro,
+    opencode,
 )
 
 
@@ -766,6 +771,272 @@ class TestExportsAndUnifiedCollector(unittest.TestCase):
             self.assertEqual(by_id["claude-web-cl-1"].source_label, "Claude Web")
             self.assertEqual(by_id["deepseek-ds-1"].model_family, "DeepSeek")
             self.assertEqual(by_id["deepseek-ds-1"].source_label, "DeepSeek")
+
+
+class TestOpenCodeAdapter(unittest.TestCase):
+    def test_parse_sqlite_and_legacy_json(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "opencode"
+            root.mkdir()
+            db_path = root / "opencode.db"
+            conn = sqlite3.connect(str(db_path))
+            conn.execute(
+                "CREATE TABLE session (id TEXT PRIMARY KEY, directory TEXT, time_created INTEGER, time_updated INTEGER, model TEXT, tokens_input INTEGER, tokens_output INTEGER)"
+            )
+            conn.execute(
+                "CREATE TABLE message (id TEXT PRIMARY KEY, session_id TEXT, time_created INTEGER, data TEXT)"
+            )
+            conn.execute(
+                "CREATE TABLE part (id TEXT PRIMARY KEY, message_id TEXT, data TEXT)"
+            )
+            conn.execute(
+                "INSERT INTO session VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("ses_1", "/Users/dev/oc-app", 1775000000000, 1775000060000, '{"id":"claude-sonnet-4-5"}', 0, 0),
+            )
+            conn.execute(
+                "INSERT INTO message VALUES (?, ?, ?, ?)",
+                ("m1", "ses_1", 1775000000000, json.dumps({"role": "user", "time": {"created": 1775000000000}})),
+            )
+            conn.execute(
+                "INSERT INTO message VALUES (?, ?, ?, ?)",
+                (
+                    "m2",
+                    "ses_1",
+                    1775000005000,
+                    json.dumps(
+                        {
+                            "role": "assistant",
+                            "modelID": "claude-sonnet-4-5",
+                            "tokens": {
+                                "input": 1250,
+                                "output": 310,
+                                "reasoning": 40,
+                                "cache": {"read": 1000, "write": 250},
+                            },
+                            "time": {"created": 1775000005000},
+                        }
+                    ),
+                ),
+            )
+            conn.execute("INSERT INTO part VALUES (?, ?, ?)", ("p1", "m1", json.dumps({"type": "text", "text": "优化 SQLite 查询"})))
+            conn.execute("INSERT INTO part VALUES (?, ?, ?)", ("p2", "m2", json.dumps({"type": "text", "text": "已补充索引。"})))
+            conn.execute("INSERT INTO part VALUES (?, ?, ?)", ("p3", "m2", json.dumps({"type": "tool", "tool": "bash"})))
+            conn.commit()
+            conn.close()
+
+            sessions, scanned, warnings = opencode.collect_sessions(year=2026, base_dirs=[root])
+            self.assertEqual(scanned, 1)
+            self.assertEqual(warnings, [])
+            self.assertEqual(len(sessions), 1)
+            s = sessions[0]
+            self.assertEqual(s.source, "opencode")
+            self.assertEqual(s.model_family, "Claude")
+            self.assertEqual(s.project_raw, "oc-app")
+            # OpenCode input 已包含 cache.read，绝不能重复相加
+            self.assertEqual(s.input_tokens, 1250)
+            self.assertEqual(s.cached_input_tokens, 1000)
+            self.assertEqual(s.output_tokens, 350)
+            self.assertEqual(s.tool_calls, 1)
+
+
+class TestGeminiCliAdapter(unittest.TestCase):
+    def test_parse_jsonl_json_and_skip_checkpoint(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            chats = Path(tmp) / "projhash1" / "chats"
+            chats.mkdir(parents=True)
+
+            lines = [
+                json.dumps({"sessionId": "g-1", "timestamp": "2026-08-01T12:00:00Z", "type": "user", "content": "帮我写正则"}),
+                json.dumps(
+                    {
+                        "sessionId": "g-1",
+                        "timestamp": "2026-08-01T12:00:05Z",
+                        "type": "gemini",
+                        "model": "gemini-2.5-pro",
+                        "content": "这是完整正则。",
+                        "toolCalls": [{"name": "shell_execute"}],
+                        "tokens": {"input": 1250, "output": 340, "cached": 512, "thought": 120, "total": 1590},
+                    }
+                ),
+            ]
+            (chats / "session-20260801-g1.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            # checkpoint 快照不应被重复扫描
+            (chats / "checkpoint-backup.json").write_text(json.dumps({"sessionId": "g-1", "messages": []}), encoding="utf-8")
+
+            sessions, scanned, warnings = gemini_cli.collect_sessions(year=2026, base_dirs=[Path(tmp)])
+            self.assertEqual(scanned, 1)
+            self.assertEqual(warnings, [])
+            self.assertEqual(len(sessions), 1)
+            s = sessions[0]
+            self.assertEqual(s.source, "gemini_cli")
+            self.assertEqual(s.model_family, "Gemini")
+            self.assertEqual(s.input_tokens, 1250)
+            self.assertEqual(s.cached_input_tokens, 512)
+            self.assertEqual(s.output_tokens, 340)
+            self.assertEqual(s.tool_calls, 1)
+
+
+class TestClineFamilyAdapter(unittest.TestCase):
+    def test_parse_cline_and_roo_tasks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cline_tasks = Path(tmp) / "cline_tasks"
+            t1 = cline_tasks / "1775000000000"  # 2026-03-31
+            t1.mkdir(parents=True)
+            ui_msgs = [
+                {"ts": 1775000000000, "type": "say", "say": "text", "text": "<task>用 DeepSeek 重构接口</task><environment_details>noise</environment_details>"},
+                {
+                    "ts": 1775000002000,
+                    "type": "say",
+                    "say": "api_req_started",
+                    "text": json.dumps({"tokensIn": 400, "tokensOut": 200, "cacheWrites": 100, "cacheReads": 1500, "model": "deepseek-chat"}),
+                },
+                {"ts": 1775000003000, "type": "ask", "ask": "tool", "text": "read_file"},
+                {"ts": 1775000005000, "type": "say", "say": "text", "text": "已完成重构。"},
+            ]
+            (t1 / "ui_messages.json").write_text(json.dumps(ui_msgs), encoding="utf-8")
+
+            roo_tasks = Path(tmp) / "roo_tasks"
+            t2 = roo_tasks / "1775100000000"
+            t2.mkdir(parents=True)
+            (t2 / "ui_messages.json").write_text(
+                json.dumps([{"ts": 1775100000000, "type": "say", "say": "text", "text": "检查前端样式"}]),
+                encoding="utf-8",
+            )
+
+            sessions, scanned, warnings = cline_family.collect_sessions(
+                year=2026,
+                task_roots=[(cline_tasks, "cline", "Cline"), (roo_tasks, "roo_code", "Roo Code")],
+            )
+            self.assertEqual(scanned, 2)
+            self.assertEqual(warnings, [])
+            self.assertEqual(len(sessions), 2)
+            by_src = {s.source: s for s in sessions}
+            c = by_src["cline"]
+            self.assertEqual(c.model_family, "DeepSeek")
+            self.assertEqual(c.input_tokens, 2000)  # 400 + 100 + 1500
+            self.assertEqual(c.cached_input_tokens, 1500)
+            self.assertEqual(c.output_tokens, 200)
+            self.assertEqual(c.tool_calls, 1)
+            self.assertEqual(c.messages[0].text, "用 DeepSeek 重构接口")
+
+
+class TestKiroAdapter(unittest.TestCase):
+    def test_parse_cli_sqlite_and_ide_json(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "data.sqlite3"
+            conn = sqlite3.connect(str(db_path))
+            conn.execute(
+                "CREATE TABLE conversations_v2 (key TEXT, conversation_id TEXT, value TEXT, created_at INTEGER, updated_at INTEGER)"
+            )
+            conv_payload = {
+                "sessionId": "kiro-s1",
+                "cwd": "/Users/dev/kiro-proj",
+                "metadata": {"model": "claude-sonnet-4.6"},
+                "history": [
+                    {"role": "user", "content": "生成 API 规范", "timestamp": 1777132901},
+                    {
+                        "role": "assistant",
+                        "content": "已生成 OpenAPI 定义。",
+                        "toolCalls": [{"tool": "fs_write"}],
+                        "timestamp": 1777132905,
+                    },
+                ],
+            }
+            conn.execute(
+                "INSERT INTO conversations_v2 VALUES (?, ?, ?, ?, ?)",
+                ("/Users/dev/kiro-proj", "kiro-s1", json.dumps(conv_payload), 1777132900, 1777132960),
+            )
+            conn.commit()
+            conn.close()
+
+            ide_dir = Path(tmp) / "kiro.kiroagent" / "ws1"
+            ide_dir.mkdir(parents=True)
+            (ide_dir / "chat1.chat").write_text(
+                json.dumps(
+                    {
+                        "sessionId": "kiro-ide-1",
+                        "messages": [
+                            {"role": "user", "content": "排查构建错误", "timestamp": "2026-09-10T09:00:00Z"},
+                            {"role": "assistant", "content": "缺少类型导出。", "timestamp": "2026-09-10T09:00:08Z"},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            sessions, scanned, warnings = kiro.collect_sessions(
+                year=2026, cli_db_paths=[db_path], ide_dirs=[Path(tmp) / "kiro.kiroagent"]
+            )
+            self.assertEqual(scanned, 2)
+            self.assertEqual(warnings, [])
+            self.assertEqual(len(sessions), 2)
+            by_id = {s.session_id: s for s in sessions}
+            self.assertEqual(by_id["kiro-kiro-s1"].model_family, "Claude")
+            self.assertEqual(by_id["kiro-kiro-s1"].project_raw, "kiro-proj")
+            self.assertEqual(by_id["kiro-kiro-s1"].tool_calls, 1)
+            self.assertIn("kiro-kiro-ide-1", by_id)
+
+
+class TestDeepSeekHarnessAdapter(unittest.TestCase):
+    def test_parse_multiframe_zstd_and_projcache(self) -> None:
+        import shutil
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dsh_home = Path(tmp) / ".dsh"
+            sess_dir = dsh_home / "sessions" / "--Users-dev-dsh-repo--" / "sess-abc"
+            sess_dir.mkdir(parents=True)
+            proj_dir = dsh_home / "storages" / "session_projcache" / "sessions"
+            proj_dir.mkdir(parents=True)
+
+            # 写入 projection cache 汇总 token
+            (proj_dir / "sess-abc.json").write_text(
+                json.dumps(
+                    {
+                        "uncachedInputTokens": 2000,
+                        "cacheReadTokens": 18000,
+                        "cacheWriteTokens": 500,
+                        "outputTokens": 1200,
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            ev0 = json.dumps({"seq": 0, "time": "2026-11-01T20:59:59Z", "type": "user/message", "data": {"content": "Time sampled...", "source": {"kind": "time-context"}}}) + "\n"
+            ev1 = json.dumps({"seq": 1, "time": "2026-11-01T21:00:00Z", "type": "user/message", "data": {"content": "帮我做压测脚本", "source": {"kind": "user"}}}) + "\n"
+            ev2 = json.dumps({"seq": 2, "time": "2026-11-01T21:00:04Z", "type": "tool/call", "data": {"name": "shell"}}) + "\n"
+            ev3 = json.dumps({"seq": 3, "time": "2026-11-01T21:00:08Z", "type": "assistant/message", "data": {"content": "已完成压测脚本。", "model": "deepseek-reasoner", "usage": {"inputTokens": 1175, "outputTokens": 146, "cacheReadTokens": 12544, "cacheWriteTokens": 0, "totalTokens": 13865}}}) + "\n"
+
+            zstd_bin = shutil.which("zstd")
+            zstd_path = sess_dir / "session.v3.jsonl.zstd"
+            if zstd_bin:
+                # 构造两个独立 Zstd 帧拼接，验证跨帧读取不截断
+                frame1 = subprocess.check_output([zstd_bin, "-q", "-c"], input=(ev0 + ev1).encode("utf-8"))
+                frame2 = subprocess.check_output([zstd_bin, "-q", "-c"], input=(ev2 + ev3).encode("utf-8"))
+                zstd_path.write_bytes(frame1 + frame2)
+            else:
+                (sess_dir / "session.v3.jsonl").write_text(ev0 + ev1 + ev2 + ev3, encoding="utf-8")
+
+            sessions, scanned, warnings = deepseek_harness.collect_sessions(year=2026, base_dirs=[dsh_home])
+            self.assertEqual(scanned, 1)
+            self.assertEqual(warnings, [])
+            self.assertEqual(len(sessions), 1)
+            s = sessions[0]
+            self.assertEqual(s.source, "deepseek_harness")
+            self.assertEqual(s.source_label, "DeepSeek Harness")
+            self.assertEqual(s.model_family, "DeepSeek")
+            self.assertEqual(s.input_tokens, 20500)  # 2000 + 18000 + 500
+            self.assertEqual(s.cached_input_tokens, 18000)
+            self.assertEqual(s.output_tokens, 1200)
+            self.assertEqual(s.tool_calls, 1)
+            self.assertEqual(len(s.messages), 2)
+
+            if zstd_bin:
+                with mock.patch.object(deepseek_harness.shutil, "which", return_value=None):
+                    with mock.patch.dict("sys.modules", {"compression": None, "compression.zstd": None, "zstandard": None}):
+                        miss, _, warns = deepseek_harness.collect_sessions(year=2026, base_dirs=[dsh_home])
+                self.assertEqual(miss, [])
+                self.assertTrue(any(".jsonl.zstd" in w for w in warns))
 
 
 if __name__ == "__main__":

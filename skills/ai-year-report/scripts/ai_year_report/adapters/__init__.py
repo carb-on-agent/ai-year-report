@@ -10,7 +10,17 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from ai_year_report.schema import MessageRecord, SessionRecord, normalize_model_family
 
-BUILTIN_SOURCES = ("claude_code", "codex", "antigravity", "cursor")
+BUILTIN_SOURCES = (
+    "claude_code",
+    "codex",
+    "antigravity",
+    "cursor",
+    "opencode",
+    "gemini_cli",
+    "cline_family",
+    "kiro",
+    "deepseek_harness",
+)
 
 _HOME_DIR_PATTERNS = (
     re.compile(r"^/Users/[^/]+/?$"),
@@ -231,13 +241,32 @@ def collect_sessions(
     - total_files_scanned: int
     - warnings: list[str]
     """
-    from ai_year_report.adapters import antigravity, claude_code, codex, cursor, exports
+    from ai_year_report.adapters import (
+        antigravity,
+        claude_code,
+        cline_family,
+        codex,
+        cursor,
+        deepseek_harness,
+        exports,
+        gemini_cli,
+        kiro,
+        opencode,
+    )
 
     registry = {
         "claude_code": claude_code.collect_sessions,
         "codex": codex.collect_sessions,
         "antigravity": antigravity.collect_sessions,
         "cursor": cursor.collect_sessions,
+        "opencode": opencode.collect_sessions,
+        "gemini_cli": gemini_cli.collect_sessions,
+        "cline_family": cline_family.collect_sessions,
+        "cline": lambda year: cline_family.collect_sessions(year=year, only_sources=["cline"]),
+        "roo_code": lambda year: cline_family.collect_sessions(year=year, only_sources=["roo_code"]),
+        "kilo_code": lambda year: cline_family.collect_sessions(year=year, only_sources=["kilo_code"]),
+        "kiro": kiro.collect_sessions,
+        "deepseek_harness": deepseek_harness.collect_sessions,
     }
 
     selected = list(BUILTIN_SOURCES) if sources is None else [s.strip().lower() for s in sources if s and s.strip()]

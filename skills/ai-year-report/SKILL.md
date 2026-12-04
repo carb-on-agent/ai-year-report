@@ -1,7 +1,7 @@
 ---
 name: ai-year-report
 description: >-
-  从 Claude Code、Codex、Antigravity 和 Cursor 的本机日志生成 AI 年终总结和 Token 统计海报。
+  从 Claude Code、Codex、Cursor、Antigravity、OpenCode、Gemini CLI、Cline/Roo/Kilo Code、Kiro 和 DeepSeek Harness 的本机日志生成 AI 年终总结和 Token 统计海报。
   适用于“生成我的 AI 年度报告”、AI Wrapped、AI year in review 和 annual AI usage poster 等请求。
 license: MIT
 compatibility: Python 3.9+ standard library only (macOS, Linux, Windows)
@@ -45,7 +45,7 @@ python3 "<skill_dir>/scripts/run.py" --from-json ./.ai-year-report-tmp/report.js
 
 - `--ratio` 可选 `3:4`、`9:16` 或 `16:9`（加在第 3 步）。
 - `--theme` 可选 `cyber`、`netease`、`light` 或 `terminal`（加在第 3 步）。
-- `--sources` 接受逗号分隔的来源名，如 `claude_code,codex,antigravity,cursor`（加在第 1 步）。
+- `--sources` 接受逗号分隔的来源名，如 `claude_code,codex,antigravity,cursor,opencode,gemini_cli,cline_family,kiro,deepseek_harness`（加在第 1 步）。
 - `--extra-file` 导入用户指定的聊天导出 `.zip` 或 `.json` 文件，可重复传入（加在第 1 步）。
 
 所有日志仅在本机处理。绝不上传原始日志，绝不在回复中粘贴原始对话或真实项目路径。
