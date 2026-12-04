@@ -7,12 +7,12 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from ai_wrapped.adapters import (
+from ai_year_report.adapters import (
     build_session_record,
     extract_project_name,
     parse_timestamp,
 )
-from ai_wrapped.schema import MessageRecord, SessionRecord
+from ai_year_report.schema import MessageRecord, SessionRecord
 
 SOURCE = "claude_code"
 SOURCE_LABEL = "Claude Code"

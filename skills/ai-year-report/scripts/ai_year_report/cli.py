@@ -1,4 +1,4 @@
-"""AI Wrapped 命令行入口（纯标准库，支持本地扫描、摘要导出与点评二次注入渲染）。"""
+"""AI Year Report 命令行入口（纯标准库，支持本地扫描、摘要导出与点评二次注入渲染）。"""
 
 from __future__ import annotations
 
@@ -10,16 +10,16 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
-from ai_wrapped import __version__
-from ai_wrapped.analytics import analyze_sessions, merge_commentary
-from ai_wrapped.sanitizer import build_llm_digest
-from ai_wrapped.schema import SessionRecord
+from ai_year_report import __version__
+from ai_year_report.analytics import analyze_sessions, merge_commentary
+from ai_year_report.sanitizer import build_llm_digest
+from ai_year_report.schema import SessionRecord
 
 
 def build_parser() -> argparse.ArgumentParser:
     """构建命令行参数解析器。"""
     parser = argparse.ArgumentParser(
-        prog="ai-wrapped",
+        prog="ai-year-report",
         description="本地优先的 AI 使用记录年度总结生成器（零第三方依赖、不上传原始日志）。",
     )
     parser.add_argument(
@@ -32,7 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--output",
         type=str,
         default=None,
-        help="输出单文件交互式 HTML 路径（默认 ai-wrapped-<year>.html）",
+        help="输出单文件交互式 HTML 路径（默认 ai-year-report-<year>.html）",
     )
     parser.add_argument(
         "--json-out",
@@ -168,7 +168,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             report_dict = _load_json(args.from_json, "--from-json")
         else:
             # 延迟导入适配器层，避免在独立测试统计/脱敏模块时产生强耦合
-            from ai_wrapped.adapters import collect_sessions
+            from ai_year_report.adapters import collect_sessions
 
             sources = _parse_sources(args.sources)
             sessions, meta_extra = collect_sessions(
@@ -185,26 +185,26 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
         if args.json_out:
             json_path = _write_json(args.json_out, report_dict)
-            print(f"[ai-wrapped] 已导出完整报告 JSON: {json_path}")
+            print(f"[ai-year-report] 已导出完整报告 JSON: {json_path}")
 
         if args.digest_out:
             digest = build_llm_digest(sessions=sessions, report=report_dict)
             digest_path = _write_json(args.digest_out, digest)
-            print(f"[ai-wrapped] 已导出脱敏摘要 JSON: {digest_path}")
+            print(f"[ai-year-report] 已导出脱敏摘要 JSON: {digest_path}")
 
         output_str = args.output
         if output_str is None:
             year_val = (report_dict.get("meta") or {}).get("year", args.year)
-            output_str = f"ai-wrapped-{year_val}.html"
+            output_str = f"ai-year-report-{year_val}.html"
 
         # 延迟导入前端渲染器
-        import ai_wrapped.renderer as renderer_mod
+        import ai_year_report.renderer as renderer_mod
 
         output_path = Path(output_str).expanduser()
         output_path.parent.mkdir(parents=True, exist_ok=True)
         render_payload = report_dict if args.include_raw else _strip_raw_fields(report_dict)
         renderer_mod.render_html(render_payload, output_path=str(output_path))
-        print(f"[ai-wrapped] 已生成海报工作台 HTML: {output_path.resolve()}")
+        print(f"[ai-year-report] 已生成海报工作台 HTML: {output_path.resolve()}")
 
         if not args.no_png:
             export_fn = getattr(renderer_mod, "export_png_headless", None)
@@ -217,19 +217,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     theme=args.theme,
                 )
                 if ok:
-                    print(f"[ai-wrapped] 已直接导出高清 PNG 海报 ({args.ratio}/{args.theme}): {info}")
+                    print(f"[ai-year-report] 已直接导出高清 PNG 海报 ({args.ratio}/{args.theme}): {info}")
                 else:
-                    print(f"[ai-wrapped] 跳过直出 PNG（{info}）")
+                    print(f"[ai-year-report] 跳过直出 PNG（{info}）")
 
         overview = report_dict.get("overview") or {}
         print(
-            f"[ai-wrapped] 统计完成：{overview.get('total_sessions', 0)} 次会话 / "
+            f"[ai-year-report] 统计完成：{overview.get('total_sessions', 0)} 次会话 / "
             f"{overview.get('total_turns', 0)} 轮对话 / {overview.get('active_days', 0)} 活跃天"
         )
 
         warnings = (report_dict.get("meta") or {}).get("warnings") or []
         for warn in warnings:
-            print(f"[ai-wrapped] warning: {warn}", file=sys.stderr)
+            print(f"[ai-year-report] warning: {warn}", file=sys.stderr)
 
         if not args.no_open:
             try:
@@ -239,7 +239,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
         return 0
     except (FileNotFoundError, ValueError, ImportError) as exc:
-        print(f"[ai-wrapped] error: {exc}", file=sys.stderr)
+        print(f"[ai-year-report] error: {exc}", file=sys.stderr)
         return 1
 
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from ai_wrapped.schema import MessageRecord, SessionRecord, normalize_model_family
+from ai_year_report.schema import MessageRecord, SessionRecord, normalize_model_family
 
 BUILTIN_SOURCES = ("claude_code", "codex", "antigravity", "cursor")
 
@@ -231,7 +231,7 @@ def collect_sessions(
     - total_files_scanned: int
     - warnings: list[str]
     """
-    from ai_wrapped.adapters import antigravity, claude_code, codex, cursor, exports
+    from ai_year_report.adapters import antigravity, claude_code, codex, cursor, exports
 
     registry = {
         "claude_code": claude_code.collect_sessions,

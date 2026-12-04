@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>AI Wrapped · 年度 AI 使用报告</title>
+<title>AI Year Report · 年度 AI 使用报告</title>
 <style>
   :root {
     --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -147,11 +147,11 @@
   <div style="display:none" aria-hidden="true">
     <button type="button" data-export="9:16"></button>
     <button type="button" data-export="16:9"></button>
-    <span id="wmMeta">Generated locally with AI Wrapped 2026</span>
+    <span id="wmMeta">Generated locally with AI Year Report 2026</span>
   </div>
 
   <div class="stage">
-    <img id="posterImg" alt="AI Wrapped 年度使用报告海报" />
+    <img id="posterImg" alt="AI Year Report 年度使用报告海报" />
     <div class="hint">直接右键上方图片「拷贝图像 / 存储图像」即可发评论区、微信群或小红书 · 100% 本地离线统计，不上传原始对话</div>
   </div>
 </div>
@@ -1031,7 +1031,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
 
     ctx.fillStyle = P.sub;
     ctx.font = `700 22px ${font}`;
-    ctx.fillText(`GitHub 搜 ai-wrapped 生成你的 ${year} AI 年度报告`, pad, H - 28);
+    ctx.fillText(`GitHub 搜 ai-year-report 生成你的 ${year} AI 年度报告`, pad, H - 28);
     ctx.textAlign = "right";
     ctx.fillStyle = P.muted;
     ctx.font = `600 22px ${font}`;
@@ -1043,8 +1043,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
 
   function refreshPreview() {
     document.documentElement.setAttribute("data-theme", currentTheme);
-    document.title = `${year} AI 使用年度报告 · AI Wrapped`;
-    document.getElementById("wmMeta").textContent = `Generated locally with AI Wrapped ${year}`;
+    document.title = `${year} AI 使用年度报告 · AI Year Report`;
+    document.getElementById("wmMeta").textContent = `Generated locally with AI Year Report ${year}`;
     document.querySelectorAll("[data-theme-btn]").forEach(b => b.classList.toggle("active", b.getAttribute("data-theme-btn") === currentTheme));
     document.querySelectorAll("[data-ratio-btn]").forEach(b => b.classList.toggle("active", b.getAttribute("data-ratio-btn") === currentRatio));
     document.getElementById("downloadPngBtn").setAttribute("data-export", currentRatio);
@@ -1057,7 +1057,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
   function downloadRatio(ratio) {
     const url = ratio === currentRatio && lastDataUrl ? lastDataUrl : renderPosterCanvas(ratio, currentTheme);
     const a = document.createElement("a");
-    a.download = `ai-wrapped-${year}-${ratio.replace(":", "x")}.png`;
+    a.download = `ai-year-report-${year}-${ratio.replace(":", "x")}.png`;
     a.href = url;
     a.click();
     showToast(`已保存 ${ratio} 高清 PNG`);

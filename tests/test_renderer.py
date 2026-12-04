@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ai_wrapped.renderer import DATA_PLACEHOLDER, render_html
-from ai_wrapped.schema import AICommentary, WrappedReport
+from ai_year_report.renderer import DATA_PLACEHOLDER, render_html
+from ai_year_report.schema import AICommentary, WrappedReport
 
 
 def _build_mock_report() -> dict:
@@ -161,7 +161,7 @@ class TestRenderer(unittest.TestCase):
         self.assertIn("深夜架构师", html)
         self.assertIn("Project #1", html)
         self.assertIn("secret-finance-bot", html)
-        self.assertIn("Generated locally with AI Wrapped 2026", html)
+        self.assertIn("Generated locally with AI Year Report 2026", html)
 
         # 确认 3 套皮肤、防社死开关、3 种 Canvas 导出比例与复制文案按钮齐全
         for marker in (

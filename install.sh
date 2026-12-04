@@ -8,7 +8,7 @@ while [[ -L "$script" ]]; do
   [[ "$script" == /* ]] || script="$directory/$script"
 done
 REPO_DIR=$(cd -P "$(dirname "$script")" && pwd)
-skill_name=ai-wrapped
+skill_name=ai-year-report
 skill_dir="$REPO_DIR/skills/$skill_name"
 
 usage() {

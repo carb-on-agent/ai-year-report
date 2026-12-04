@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from ai_wrapped.adapters import (
+from ai_year_report.adapters import (
     antigravity,
     claude_code,
     codex,

@@ -11,12 +11,12 @@ import shutil
 import subprocess
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 
-from ai_wrapped.adapters import (
+from ai_year_report.adapters import (
     build_session_record,
     extract_project_name,
     parse_timestamp,
 )
-from ai_wrapped.schema import MessageRecord, SessionRecord
+from ai_year_report.schema import MessageRecord, SessionRecord
 
 SOURCE = "codex"
 SOURCE_LABEL = "Codex CLI"

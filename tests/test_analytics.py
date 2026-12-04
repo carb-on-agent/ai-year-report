@@ -10,15 +10,15 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from ai_wrapped.analytics import analyze_sessions, merge_commentary
-from ai_wrapped.cli import main as cli_main
-from ai_wrapped.sanitizer import (
+from ai_year_report.analytics import analyze_sessions, merge_commentary
+from ai_year_report.cli import main as cli_main
+from ai_year_report.sanitizer import (
     build_llm_digest,
     build_safe_project_map,
     is_synthetic_user_message,
     sanitize_text,
 )
-from ai_wrapped.schema import MessageRecord, SessionRecord
+from ai_year_report.schema import MessageRecord, SessionRecord
 
 
 class TestSanitizer(unittest.TestCase):
@@ -517,7 +517,7 @@ class TestCLI(unittest.TestCase):
             comm_json.write_text(json.dumps(commentary, ensure_ascii=False), encoding="utf-8")
 
             # 注入轻量化 mock renderer，验证 CLI 延迟导入与端到端落盘
-            fake_renderer = types.ModuleType("ai_wrapped.renderer")
+            fake_renderer = types.ModuleType("ai_year_report.renderer")
 
             def _fake_render_html(report_dict: dict, output_path: str | None = None) -> str:
                 html = f"<html><body>{report_dict['ai_commentary']['roast_line']}</body></html>"
@@ -527,7 +527,7 @@ class TestCLI(unittest.TestCase):
 
             fake_renderer.render_html = _fake_render_html  # type: ignore[attr-defined]
 
-            with mock.patch.dict(sys.modules, {"ai_wrapped.renderer": fake_renderer}):
+            with mock.patch.dict(sys.modules, {"ai_year_report.renderer": fake_renderer}):
                 rc = cli_main(
                     [
                         "--from-json",

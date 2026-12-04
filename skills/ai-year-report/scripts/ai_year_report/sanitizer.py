@@ -8,7 +8,7 @@ from collections import defaultdict
 from datetime import datetime
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
-from ai_wrapped.schema import SessionRecord, WrappedReport
+from ai_year_report.schema import SessionRecord, WrappedReport
 
 # 常见敏感凭据、个人隐私与本机绝对路径的正则规则（按优先级从高到低执行）
 _SECRET_PATTERNS: Tuple[Tuple[re.Pattern[str], str], ...] = (

@@ -9,13 +9,13 @@ from dataclasses import asdict
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from ai_wrapped import __version__
-from ai_wrapped.sanitizer import (
+from ai_year_report import __version__
+from ai_year_report.sanitizer import (
     build_safe_project_map,
     is_synthetic_user_message,
     sanitize_text,
 )
-from ai_wrapped.schema import (
+from ai_year_report.schema import (
     AICommentary,
     MODEL_FAMILIES,
     MessageRecord,

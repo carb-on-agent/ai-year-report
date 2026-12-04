@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from ai_wrapped.adapters import build_session_record, parse_timestamp
-from ai_wrapped.schema import MessageRecord, SessionRecord
+from ai_year_report.adapters import build_session_record, parse_timestamp
+from ai_year_report.schema import MessageRecord, SessionRecord
 
 
 def _extract_text_generic(content: Any) -> str:

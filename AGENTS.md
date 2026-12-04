@@ -1,4 +1,4 @@
-# ai-wrapped 项目约定
+# ai-year-report 项目约定
 
 ## 同步与仓库
 - 同步方式：GitHub 私有仓库（做好后再公开）。
@@ -10,4 +10,4 @@
 - 代码风格遵循简洁直白、明确边界检查、必要中文注释，不静默吞错。
 
 ## 共享契约
-- 所有数据源适配器、统计引擎、前端渲染器均严格遵守 `skills/ai-wrapped/scripts/ai_wrapped/schema.py` 定义的数据结构与字段名。
+- 所有数据源适配器、统计引擎、前端渲染器均严格遵守 `skills/ai-year-report/scripts/ai_year_report/schema.py` 定义的数据结构与字段名。
