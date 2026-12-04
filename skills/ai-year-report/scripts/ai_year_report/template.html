@@ -222,9 +222,9 @@
     100% { opacity: 1; transform: scale(1); }
   }
   @keyframes storyForge {
-    0% { opacity: 0; filter: blur(11px) brightness(1.9); transform: scale(1.07); }
-    52% { opacity: 0.92; filter: blur(1.5px) brightness(1.32); transform: scale(1.01); }
-    100% { opacity: 1; filter: blur(0) brightness(1); transform: scale(1); }
+    0% { opacity: 0; filter: blur(5px) brightness(2.0); }
+    50% { opacity: 0.88; filter: blur(0.6px) brightness(1.3); }
+    100% { opacity: 0.88; filter: blur(0) brightness(1.04); }
   }
   @keyframes cueFloat {
     0%, 100% { transform: translateY(0); opacity: 0.78; }
@@ -337,8 +337,8 @@
   }
   .s-pop {
     opacity: 0;
-    animation: storyForge 760ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    animation-delay: var(--d, 140ms);
+    animation: storyForge 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--d, 1060ms);
   }
   .s-reveal-cue {
     position: relative;
@@ -2665,72 +2665,89 @@ const REPORT = /*__WRAPPED_DATA__*/;
     });
   }
 
-  function sampleHeroGlyph3DPoints(text, heroEl, shellEl, count, aspect) {
+  function sampleHeroGlyph3DPoints(text, heroEl, canvasEl, count, bodyEl) {
     const out = new Float32Array(count * 3);
+    const outEdge = new Float32Array(count);
+    const outXNorm = new Float32Array(count);
     const label = String(text || "AI").trim() || "AI";
-    const halfHw = 4.95 * Math.tan(25 * Math.PI / 180); // ~2.308
-    const halfWw = halfHw * Math.max(0.35, aspect || 0.5625);
 
-    // 精确映射 .s-mega 在 #storyShell 内的世界坐标框
-    let wxLeft = -halfWw * 0.80;
-    let wxRight = halfWw * 0.72;
-    let wyTop = halfHw * 0.24;
-    let wyBot = -halfHw * 0.02;
-    if (heroEl && shellEl) {
-      const hr = heroEl.getBoundingClientRect();
-      const sr = shellEl.getBoundingClientRect();
-      if (hr.width > 8 && hr.height > 8 && sr.width > 16 && sr.height > 16) {
-        const lNorm = ((hr.left - sr.left) / sr.width) * 2 - 1;
-        const rNorm = ((hr.right - sr.left) / sr.width) * 2 - 1;
-        const tNorm = 1 - ((hr.top - sr.top) / sr.height) * 2;
-        const bNorm = 1 - ((hr.bottom - sr.top) / sr.height) * 2;
-        wxLeft = lNorm * halfWw;
-        wxRight = rNorm * halfWw;
-        wyTop = tNorm * halfHw;
-        wyBot = bNorm * halfHw;
-      }
-    }
-    const centerX = (wxLeft + wxRight) * 0.5;
-    const centerY = (wyTop + wyBot) * 0.5;
+    const prevTr = bodyEl ? bodyEl.style.transform : "";
+    if (bodyEl) bodyEl.style.transform = "none";
 
-    // 离屏光栅化大字，优先采样笔画边缘与均匀内部像素
-    const cw = 480, ch = 140;
+    const cr = canvasEl ? canvasEl.getBoundingClientRect() : { left: 0, top: 0, width: 440, height: 782 };
+    const hr = heroEl ? heroEl.getBoundingClientRect() : { left: cr.left + 22, top: cr.top + cr.height * 0.34, width: cr.width - 44, height: 76 };
+    const aspect = Math.max(0.35, cr.width / Math.max(1, cr.height));
+    const halfHw = 4.95 * Math.tan(25 * Math.PI / 180);
+    const halfWw = halfHw * aspect;
+
+    const scale = 2;
+    const cw = Math.max(96, Math.min(960, Math.ceil(Math.max(hr.width, 60) * scale)));
+    const ch = Math.max(48, Math.min(340, Math.ceil(Math.max(hr.height, 36) * scale)));
     const oc = document.createElement("canvas");
     oc.width = cw;
     oc.height = ch;
     const octx = oc.getContext("2d");
-    const fontFamily = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif';
-    let fontSize = 96;
-    octx.font = `900 ${fontSize}px ${fontFamily}`;
-    const mw = octx.measureText(label).width;
-    if (mw > cw - 28) {
-      fontSize = Math.max(36, Math.floor(fontSize * ((cw - 28) / Math.max(1, mw))));
-    }
-    octx.clearRect(0, 0, cw, ch);
     octx.fillStyle = "#ffffff";
-    octx.font = `900 ${fontSize}px ${fontFamily}`;
     octx.textBaseline = "middle";
     octx.textAlign = "left";
-    octx.fillText(label, 12, ch * 0.52);
+
+    let drewAny = false;
+    if (heroEl && document.createTreeWalker && document.createRange) {
+      const walker = document.createTreeWalker(heroEl, NodeFilter.SHOW_TEXT, null);
+      let node;
+      while ((node = walker.nextNode())) {
+        const str = node.nodeValue;
+        if (!str || !str.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const rr = range.getBoundingClientRect();
+        if (rr.width < 1 || rr.height < 1) continue;
+        const cs = window.getComputedStyle(node.parentElement || heroEl);
+        const fz = Math.max(12, parseFloat(cs.fontSize) || 54);
+        const fw = cs.fontWeight || "900";
+        const ff = cs.fontFamily || '-apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif';
+        octx.font = `${fw} ${(fz * scale).toFixed(1)}px ${ff}`;
+        if ("letterSpacing" in octx && cs.letterSpacing && cs.letterSpacing !== "normal") {
+          const lsPx = parseFloat(cs.letterSpacing);
+          if (!isNaN(lsPx)) octx.letterSpacing = `${(lsPx * scale).toFixed(2)}px`;
+        } else if ("letterSpacing" in octx) {
+          octx.letterSpacing = "0px";
+        }
+        const drawX = (rr.left - hr.left) * scale;
+        const drawY = (rr.top - hr.top + rr.height * 0.53) * scale;
+        octx.fillText(str, drawX, drawY);
+        drewAny = true;
+      }
+    }
+
+    if (bodyEl) bodyEl.style.transform = prevTr;
+
+    if (!drewAny) {
+      const ff = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif';
+      let fs = Math.min(ch * 0.72, 110);
+      octx.font = `900 ${fs}px ${ff}`;
+      const mw = octx.measureText(label).width;
+      if (mw > cw - 16) fs = Math.max(28, Math.floor(fs * ((cw - 16) / Math.max(1, mw))));
+      octx.font = `900 ${fs}px ${ff}`;
+      octx.fillText(label, 4, ch * 0.52);
+    }
 
     const img = octx.getImageData(0, 0, cw, ch).data;
-    let minX = cw, maxX = 0, minY = ch, maxY = 0;
     const edgePts = [];
     const fillPts = [];
-    const step = 2;
+    const step = (cw * ch > 200000) ? 2 : 1;
+    let minX = cw, maxX = 0;
     for (let y = 1; y < ch - 1; y += step) {
       for (let x = 1; x < cw - 1; x += step) {
         const a = img[(y * cw + x) * 4 + 3];
-        if (a > 110) {
+        if (a > 95) {
           if (x < minX) minX = x;
           if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
           const aL = img[(y * cw + (x - 1)) * 4 + 3];
           const aR = img[(y * cw + (x + 1)) * 4 + 3];
           const aU = img[((y - 1) * cw + x) * 4 + 3];
           const aD = img[((y + 1) * cw + x) * 4 + 3];
-          if (aL < 90 || aR < 90 || aU < 90 || aD < 90) edgePts.push([x, y]);
+          if (aL < 80 || aR < 80 || aU < 80 || aD < 80) edgePts.push([x, y]);
           else fillPts.push([x, y]);
         }
       }
@@ -2738,38 +2755,52 @@ const REPORT = /*__WRAPPED_DATA__*/;
 
     const rand = mulberry32(label.length * 9973 + 4242);
     const spanX = Math.max(1, maxX - minX);
-    const spanY = Math.max(1, maxY - minY);
-    const boxW = Math.max(0.4, wxRight - wxLeft);
-    const boxH = Math.max(0.2, wyTop - wyBot);
-    // 保持字体真实宽高比并与 DOM 左对齐
-    const glyphAspect = spanX / spanY;
-    const targetH = boxH * 0.84;
-    const targetW = Math.min(boxW * 0.96, targetH * glyphAspect);
-    const realH = targetW / Math.max(0.2, glyphAspect);
-    const yMid = (wyTop + wyBot) * 0.5;
+    const toWorld = (px, py) => {
+      const sx = hr.left + px / scale;
+      const sy = hr.top + py / scale;
+      const nx = ((sx - cr.left) / Math.max(1, cr.width)) * 2 - 1;
+      const ny = 1 - ((sy - cr.top) / Math.max(1, cr.height)) * 2;
+      return [nx * halfWw, ny * halfHw];
+    };
 
-    const totalPool = edgePts.length + fillPts.length;
-    if (totalPool < 12) {
-      for (let i = 0; i < count; i++) {
-        out[i * 3] = wxLeft + rand() * boxW;
-        out[i * 3 + 1] = wyBot + rand() * boxH;
-        out[i * 3 + 2] = (rand() - 0.5) * 0.16;
+    const edgeQuota = Math.floor(count * 0.42);
+    const fillQuota = count - edgeQuota;
+    let idx = 0;
+
+    // 黄金比例准随机步进，确保每个笔画致密清晰且形变轨迹交错流畅
+    const emitFrom = (arr, quota, flagVal) => {
+      if (!arr.length) return;
+      const len = arr.length;
+      for (let k = 0; k < quota && idx < count; k++, idx++) {
+        const pIdx = Math.floor(((k * 0.61803398875) % 1) * len);
+        const pt = arr[pIdx];
+        const [wx, wy] = toWorld(pt[0], pt[1]);
+        out[idx * 3] = wx + (rand() - 0.5) * 0.006;
+        out[idx * 3 + 1] = wy + (rand() - 0.5) * 0.006;
+        out[idx * 3 + 2] = (rand() - 0.5) * 0.04;
+        outEdge[idx] = flagVal;
+        outXNorm[idx] = Math.max(0, Math.min(1, (pt[0] - minX) / spanX));
       }
-      return { pos: out, centerX, centerY };
+    };
+    if (edgePts.length && fillPts.length) {
+      emitFrom(edgePts, edgeQuota, 2.0);
+      emitFrom(fillPts, fillQuota, 1.0);
+    } else if (edgePts.length) {
+      emitFrom(edgePts, count, 2.0);
+    } else if (fillPts.length) {
+      emitFrom(fillPts, count, 1.0);
     }
-
-    for (let i = 0; i < count; i++) {
-      // 72% 采样笔画边缘轮廓（形成发光文字描边与逸散星尘），28% 采样笔画内部
-      const pickEdge = edgePts.length > 0 && (rand() < 0.72 || fillPts.length === 0);
-      const arr = pickEdge ? edgePts : fillPts;
-      const pt = arr[Math.floor(rand() * arr.length)];
-      const u = (pt[0] - minX) / spanX;
-      const v = (pt[1] - minY) / spanY;
-      out[i * 3] = wxLeft + u * targetW + (rand() - 0.5) * 0.018;
-      out[i * 3 + 1] = (yMid + realH * 0.5) - v * realH + (rand() - 0.5) * 0.018;
-      out[i * 3 + 2] = (rand() - 0.5) * 0.16;
+    while (idx < count) {
+      const [wx, wy] = toWorld(rand() * cw, rand() * ch);
+      out[idx * 3] = wx;
+      out[idx * 3 + 1] = wy;
+      out[idx * 3 + 2] = 0;
+      outEdge[idx] = 2.0;
+      outXNorm[idx] = 0.5;
+      idx++;
     }
-    return { pos: out, centerX: wxLeft + targetW * 0.45, centerY: yMid };
+    const [centerX, centerY] = toWorld((minX + maxX) * 0.5 || cw * 0.45, ch * 0.5);
+    return { pos: out, edge: outEdge, xNorm: outXNorm, centerX, centerY };
   }
 
   class StoryParticle3DEngine {
@@ -2805,9 +2836,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
       this.gl = null;
       this.ctx2d = null;
       this.formations = {};
-      this.bgCount = 1720;
-      this.glyphCount = 920;
+      this.bgCount = 1500;
+      this.glyphCount = 2600;
       this.glCount = this.bgCount + this.glyphCount;
+      this._hasGlyphSeed = false;
       this.c2dCount = 420;
 
       this._initContext();
@@ -2883,6 +2915,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
         attribute float a_seed;
         attribute float a_warp;
         attribute float a_glyph;
+        attribute float a_xNorm;
         attribute float a_spark;
         uniform mat4 u_proj;
         uniform mat4 u_view;
@@ -2898,56 +2931,72 @@ const REPORT = /*__WRAPPED_DATA__*/;
         varying vec3 v_color;
         varying float v_alpha;
         varying float v_spark;
+        varying float v_glyph;
         void main() {
-          float stagger = clamp((u_morph - a_seed * 0.24) / 0.76, 0.0, 1.0);
-          float eased = 1.0 - pow(1.0 - stagger, 3.0);
+          float isGlyph = step(0.5, a_glyph);
+          float isEdge = step(1.5, a_glyph);
+          float morphDur = isGlyph > 0.5 ? 0.78 : 1.05;
+          float stagger = isGlyph > 0.5 ? (a_xNorm * 0.14 + a_seed * 0.10) : (a_seed * 0.22);
+          float rawP = isGlyph > 0.5
+            ? clamp((u_slideElapsed / morphDur - stagger) / max(0.01, 1.0 - stagger), 0.0, 1.0)
+            : clamp((u_morph - stagger) / max(0.01, 1.0 - stagger), 0.0, 1.0);
+          float eased = 1.0 - pow(1.0 - rawP, 3.0);
           vec3 pos = mix(a_fromPos, a_toPos, eased);
 
-          // 切幕漩涡脉冲 + Curl 流体柔波
           float burst = sin(eased * 3.14159265);
-          float swirlA = a_seed * 6.2831853 + u_time * 1.15;
-          float swirlAmp = a_glyph > 0.5 ? 0.36 : 0.26;
-          pos.x += cos(swirlA) * burst * swirlAmp;
-          pos.y += sin(swirlA * 1.35) * burst * swirlAmp;
-          pos.z += (a_glyph > 0.5 ? (1.0 - eased) * -1.85 : sin(swirlA * 0.7) * burst * 0.34);
-
-          // 多谐波 Curl 流体微扰
-          float cf = 0.022 + 0.016 * a_seed;
-          float curlX = sin(pos.y * 2.1 + u_time * 0.85 + a_seed * 12.0) * cos(pos.z * 1.6 - u_time * 0.55);
-          float curlY = cos(pos.x * 2.1 - u_time * 0.78 + a_seed * 9.0) * sin(pos.z * 1.7 + u_time * 0.62);
-          pos.x += curlX * cf;
-          pos.y += curlY * cf;
-
           float glyphAlpha = 1.0;
           float sparkBoost = 0.0;
 
-          if (a_glyph > 0.5) {
-            // 核心大字粒子：先汇聚锁形 -> 结晶爆光 -> 持续沿笔画边缘上升星尘余烬
-            float lockFlash = exp(-pow((u_slideElapsed - 0.58) / 0.26, 2.0));
-            sparkBoost = lockFlash * 0.85;
-            if (u_slideElapsed > 0.78) {
-              float post = u_slideElapsed - 0.78;
-              if (a_seed > 0.38) {
-                // 62% 粒子化作从文字边缘轻盈升腾的星尘余烬
-                float cycle = fract(post * (0.18 + a_seed * 0.16) + a_seed * 3.7);
-                float lift = cycle * (0.42 + a_seed * 0.36);
-                pos.y += lift;
-                pos.x += sin(cycle * 5.2 + a_seed * 20.0) * 0.09 * cycle;
-                pos.z += cycle * 0.32;
-                glyphAlpha = sin(cycle * 3.14159265) * 0.74;
+          if (isGlyph > 0.5) {
+            // 切幕时文字粒子打散成 3D 螺旋星流，精准吸附锁形为新文字
+            float swirlA = a_seed * 6.2831853 + a_xNorm * 4.2 + u_time * 1.6;
+            float swirlAmp = 0.46 * burst;
+            pos.x += cos(swirlA) * swirlAmp;
+            pos.y += sin(swirlA * 1.25) * swirlAmp * 0.75;
+            pos.z += ((a_seed - 0.36) * 2.15) * burst;
+
+            // 左到右结晶扫光（在 0.88s ~ 1.24s 扫过刚拼好的粒子文字）
+            float wave = exp(-pow((u_slideElapsed - 0.88 - a_xNorm * 0.28) / 0.14, 2.0));
+            sparkBoost = wave * 1.15;
+
+            if (u_slideElapsed > 1.26) {
+              float post = u_slideElapsed - 1.26;
+              if (isEdge > 0.5) {
+                if (a_seed > 0.66) {
+                  // 34% 边缘粒子化作从笔画顶部轻盈升腾的星尘余烬
+                  float cycle = fract(post * (0.20 + a_seed * 0.16) + a_seed * 3.7);
+                  pos.y += cycle * (0.34 + a_seed * 0.28);
+                  pos.x += sin(cycle * 5.2 + a_seed * 20.0) * 0.055 * cycle;
+                  pos.z += cycle * 0.22;
+                  glyphAlpha = sin(cycle * 3.14159265) * 0.82;
+                } else {
+                  // 66% 边缘粒子紧贴文字轮廓持续流光闪烁
+                  pos.z += 0.02;
+                  glyphAlpha = 0.68 + 0.28 * sin(u_time * 3.4 + a_seed * 29.0);
+                }
               } else {
-                // 38% 粒子贴合文字轮廓呼吸闪烁
-                pos.z += 0.04;
-                glyphAlpha = 0.42 + 0.24 * sin(u_time * 3.1 + a_seed * 29.0);
+                // 内部填充粒子保留细腻星尘晶粒透光感
+                glyphAlpha = mix(1.0, 0.36, smoothstep(1.26, 1.65, u_slideElapsed));
               }
             } else {
-              glyphAlpha = 0.96;
+              // 0s ~ 1.26s 期间：纯粒子形态 100% 清晰拼出大字
+              glyphAlpha = 1.0;
             }
+          } else {
+            float swirlA = a_seed * 6.2831853 + u_time * 1.15;
+            pos.x += cos(swirlA) * burst * 0.26;
+            pos.y += sin(swirlA * 1.35) * burst * 0.26;
+            pos.z += sin(swirlA * 0.7) * burst * 0.34;
+            float cf = 0.022 + 0.016 * a_seed;
+            float curlX = sin(pos.y * 2.1 + u_time * 0.85 + a_seed * 12.0) * cos(pos.z * 1.6 - u_time * 0.55);
+            float curlY = cos(pos.x * 2.1 - u_time * 0.78 + a_seed * 9.0) * sin(pos.z * 1.7 + u_time * 0.62);
+            pos.x += curlX * cf;
+            pos.y += curlY * cf;
           }
 
           // Slide 3 深空跃迁隧道沿 Z 轴穿梭
           float tunnelFade = 1.0;
-          if (a_glyph < 0.5 && u_warpMode > 0.5 && a_warp > 0.5) {
+          if (isGlyph < 0.5 && u_warpMode > 0.5 && a_warp > 0.5) {
             float zFlow = mod(pos.z + u_time * 1.55 + 3.6, 6.0) - 3.6;
             pos.z = zFlow;
             tunnelFade = smoothstep(-3.6, -2.4, zFlow) * (1.0 - smoothstep(1.5, 2.4, zFlow));
@@ -2956,11 +3005,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
           // 鼠标/触控 3D 磁力排斥场（光标划过文字与星云时粒子实时让开飞散）
           vec2 toCursor = pos.xy - u_pointer;
           float cDist = length(toCursor);
-          if (cDist > 0.001 && cDist < 0.85) {
-            float repulse = pow(1.0 - cDist / 0.85, 2.0) * (a_glyph > 0.5 ? 0.34 : 0.22);
+          if (cDist > 0.001 && cDist < 0.72) {
+            float repulse = pow(1.0 - cDist / 0.72, 2.0) * (isGlyph > 0.5 ? 0.30 : 0.20);
             pos.xy += (toCursor / cDist) * repulse;
-            pos.z += repulse * 0.55;
-            sparkBoost += repulse * 1.4;
+            pos.z += repulse * 0.48;
+            sparkBoost += repulse * 1.8;
+            if (isGlyph > 0.5) glyphAlpha = max(glyphAlpha, repulse * 2.2);
           }
 
           // 终章揭晓：粒子向外炸散拉开星幕
@@ -2970,21 +3020,24 @@ const REPORT = /*__WRAPPED_DATA__*/;
             pos.z += b2 * (3.6 + a_seed * 2.2);
           }
 
-          vec4 worldPos = a_glyph > 0.5 ? vec4(pos, 1.0) : (u_model * vec4(pos, 1.0));
+          vec4 worldPos = isGlyph > 0.5 ? vec4(pos, 1.0) : (u_model * vec4(pos, 1.0));
           vec4 mvPos = u_view * worldPos;
           gl_Position = u_proj * mvPos;
 
           float dist = max(1.15, -mvPos.z);
-          float twinkle = 0.74 + 0.26 * sin(u_time * (2.4 + a_seed * 3.0) + a_seed * 37.7);
-          float baseScale = a_glyph > 0.5 ? (a_size * u_pointScale * 0.88) : (a_size * u_pointScale);
-          gl_PointSize = clamp((baseScale * u_pixelRatio) / dist * (1.0 + burst * 0.32 + sparkBoost * 0.48), 1.8, 62.0);
+          float twinkle = isGlyph > 0.5
+            ? (0.86 + 0.14 * sin(u_time * (3.0 + a_seed * 2.4) + a_seed * 31.0))
+            : (0.74 + 0.26 * sin(u_time * (2.4 + a_seed * 3.0) + a_seed * 37.7));
+          float baseScale = isGlyph > 0.5 ? (a_size * 17.5) : (a_size * u_pointScale);
+          gl_PointSize = clamp((baseScale * u_pixelRatio) / dist * (1.0 + burst * 0.28 + sparkBoost * 0.45), 2.2 * u_pixelRatio, 54.0);
 
           vec3 col = mix(a_fromCol, a_toCol, eased);
-          v_color = mix(col, vec3(1.0), clamp(sparkBoost * 0.55, 0.0, 0.75));
-          float depthFade = clamp(1.42 - (dist - 2.3) * 0.14, 0.24, 1.0);
+          v_color = mix(col, vec3(1.0), clamp(sparkBoost * 0.48, 0.0, 0.72));
+          float depthFade = clamp(1.42 - (dist - 2.3) * 0.14, 0.28, 1.0);
           float burstFade = 1.0 - smoothstep(0.55, 1.0, u_burst);
           v_alpha = depthFade * twinkle * tunnelFade * glyphAlpha * burstFade;
           v_spark = clamp(a_spark + sparkBoost, 0.0, 1.4);
+          v_glyph = isGlyph;
         }
       `;
 
@@ -2998,27 +3051,28 @@ const REPORT = /*__WRAPPED_DATA__*/;
         varying vec3 v_color;
         varying float v_alpha;
         varying float v_spark;
+        varying float v_glyph;
         void main() {
           vec2 uv = gl_PointCoord - vec2(0.5);
           float d = length(uv) * 2.0;
           if (d > 1.0) discard;
 
-          float core = exp(-d * d * 9.2);
-          float halo = pow(1.0 - d, 2.5) * 0.58;
+          float core = exp(-d * d * (v_glyph > 0.5 ? 6.4 : 9.0));
+          float halo = pow(1.0 - d, v_glyph > 0.5 ? 2.0 : 2.5) * (v_glyph > 0.5 ? 0.68 : 0.58);
 
           // 电影级十字星芒（高能粒子与文字结晶瞬间呈现光学星芒）
-          float flareAmt = smoothstep(0.58, 1.25, v_spark);
+          float flareAmt = smoothstep(0.60, 1.25, v_spark);
           float rayH = exp(-abs(uv.y) * 24.0) * exp(-abs(uv.x) * 4.2);
           float rayV = exp(-abs(uv.x) * 24.0) * exp(-abs(uv.y) * 4.2);
-          float starburst = (rayH + rayV) * 0.68 * flareAmt;
+          float starburst = (rayH + rayV) * 0.65 * flareAmt;
 
           if (u_lightTheme > 0.5) {
-            vec3 tint = mix(v_color * 0.76, v_color * 1.06, core);
-            float a = clamp((core * 0.88 + halo * 0.38 + starburst * 0.45) * v_alpha * 0.78, 0.0, 0.90);
+            vec3 tint = v_glyph > 0.5 ? mix(v_color * 0.55, v_color * 0.85, core) : mix(v_color * 0.76, v_color * 1.06, core);
+            float a = clamp((core * (v_glyph > 0.5 ? 1.0 : 0.88) + halo * 0.42 + starburst * 0.45) * v_alpha * (v_glyph > 0.5 ? 0.96 : 0.78), 0.0, 0.98);
             gl_FragColor = vec4(tint, a);
           } else {
-            vec3 glowCol = mix(v_color, vec3(1.0), clamp(core * 0.68 + starburst * 0.5, 0.0, 0.92));
-            float a = clamp((core * 0.98 + halo * 0.64 + starburst * 0.85) * v_alpha * 0.92, 0.0, 1.0);
+            vec3 glowCol = mix(v_color, vec3(1.0), clamp(core * (v_glyph > 0.5 ? 0.44 : 0.68) + starburst * 0.52, 0.0, 0.92));
+            float a = clamp((core * 1.0 + halo * 0.70 + starburst * 0.85) * v_alpha * (v_glyph > 0.5 ? 1.0 : 0.92), 0.0, 1.0);
             gl_FragColor = vec4(glowCol, a);
           }
         }
@@ -3094,6 +3148,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
         a_seed: gl.getAttribLocation(pProg, "a_seed"),
         a_warp: gl.getAttribLocation(pProg, "a_warp"),
         a_glyph: gl.getAttribLocation(pProg, "a_glyph"),
+        a_xNorm: gl.getAttribLocation(pProg, "a_xNorm"),
         a_spark: gl.getAttribLocation(pProg, "a_spark"),
         u_proj: gl.getUniformLocation(pProg, "u_proj"),
         u_view: gl.getUniformLocation(pProg, "u_view"),
@@ -3135,6 +3190,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       this.curWarp = new Float32Array(N);
       this.seeds = new Float32Array(N);
       this.glyphFlags = new Float32Array(N);
+      this.xNorms = new Float32Array(N);
       this.sparkFlags = new Float32Array(N);
 
       const rand = mulberry32(90210);
@@ -3142,8 +3198,9 @@ const REPORT = /*__WRAPPED_DATA__*/;
         this.seeds[i] = rand();
         const isGlyph = i >= this.bgCount ? 1.0 : 0.0;
         this.glyphFlags[i] = isGlyph;
-        // 16% 背景高光星 + 40% 文字轮廓高亮星芒
-        this.sparkFlags[i] = isGlyph > 0.5 ? (rand() < 0.42 ? 0.85 : 0.35) : (rand() < 0.16 ? 0.88 : 0.2);
+        this.xNorms[i] = rand();
+        // 16% 背景高光星 + 24% 文字星芒
+        this.sparkFlags[i] = isGlyph > 0.5 ? (rand() < 0.24 ? 0.78 : 0.18) : (rand() < 0.16 ? 0.88 : 0.2);
       }
 
       // 96 段 3D 冲击波光环顶点
@@ -3164,6 +3221,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
         seed: gl.createBuffer(),
         warp: gl.createBuffer(),
         glyph: gl.createBuffer(),
+        xNorm: gl.createBuffer(),
         spark: gl.createBuffer(),
         linePos: gl.createBuffer(),
         lineCol: gl.createBuffer(),
@@ -3174,7 +3232,9 @@ const REPORT = /*__WRAPPED_DATA__*/;
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.seed);
       gl.bufferData(gl.ARRAY_BUFFER, this.seeds, gl.STATIC_DRAW);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.glyph);
-      gl.bufferData(gl.ARRAY_BUFFER, this.glyphFlags, gl.STATIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, this.glyphFlags, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.xNorm);
+      gl.bufferData(gl.ARRAY_BUFFER, this.xNorms, gl.DYNAMIC_DRAW);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.spark);
       gl.bufferData(gl.ARRAY_BUFFER, this.sparkFlags, gl.STATIC_DRAW);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.ringUnit);
@@ -3197,12 +3257,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
         outArr[i3 + 1] = c[1];
         outArr[i3 + 2] = c[2];
       }
-      // 文字粒子取主霓虹色与高亮色交替，第 4 幕（最晚时刻）偏主强调红粉
+      // 文字粒子取主霓虹色与高亮色平滑过渡，第 4 幕（最晚时刻）偏主强调红粉
       const heroC1 = slideIdx === 3 ? pal.rgb[1] : pal.rgb[0];
       const heroC2 = pal.rgb[2] || pal.rgb[1];
       for (let i = bgN; i < this.glCount; i++) {
         const i3 = i * 3;
-        const mixR = ((i - bgN) % 5 === 0) ? 0.55 : 0.14;
+        const mixR = slideIdx === 3 ? 0.14 : (0.04 + (this.xNorms[i] || 0) * 0.22);
         outArr[i3] = heroC1[0] * (1 - mixR) + heroC2[0] * mixR;
         outArr[i3 + 1] = heroC1[1] * (1 - mixR) + heroC2[1] * mixR;
         outArr[i3 + 2] = heroC1[2] * (1 - mixR) + heroC2[2] * mixR;
@@ -3220,16 +3280,27 @@ const REPORT = /*__WRAPPED_DATA__*/;
         this.fromPos.set(form.pos, 0);
         this.toPos.set(form.pos, 0);
       } else {
-        const t = Math.max(0, Math.min(1, this.morphT));
-        const eased = 1 - Math.pow(1 - t, 3);
-        for (let i = 0; i < N * 3; i++) {
-          this.fromPos[i] = this.fromPos[i] + (this.toPos[i] - this.fromPos[i]) * eased;
-          this.fromCol[i] = this.fromCol[i] + (this.toCol[i] - this.fromCol[i]) * eased;
+        const prevElapsed = Math.max(0, (performance.now() - (this.slideStart || 0)) * 0.001);
+        for (let i = 0; i < N; i++) {
+          const isG = i >= bgN;
+          const dur = isG ? 0.78 : 1.05;
+          const stag = isG ? (this.xNorms[i] * 0.14 + this.seeds[i] * 0.10) : (this.seeds[i] * 0.22);
+          const rawP = isG
+            ? Math.max(0, Math.min(1, (prevElapsed / dur - stag) / Math.max(0.01, 1 - stag)))
+            : Math.max(0, Math.min(1, (Math.max(0, Math.min(1, this.morphT)) - stag) / Math.max(0.01, 1 - stag)));
+          const eased = 1 - Math.pow(1 - rawP, 3);
+          const i3 = i * 3;
+          this.fromPos[i3] = this.fromPos[i3] + (this.toPos[i3] - this.fromPos[i3]) * eased;
+          this.fromPos[i3 + 1] = this.fromPos[i3 + 1] + (this.toPos[i3 + 1] - this.fromPos[i3 + 1]) * eased;
+          this.fromPos[i3 + 2] = this.fromPos[i3 + 2] + (this.toPos[i3 + 2] - this.fromPos[i3 + 2]) * eased;
+          this.fromCol[i3] = this.fromCol[i3] + (this.toCol[i3] - this.fromCol[i3]) * eased;
+          this.fromCol[i3 + 1] = this.fromCol[i3 + 1] + (this.toCol[i3 + 1] - this.fromCol[i3 + 1]) * eased;
+          this.fromCol[i3 + 2] = this.fromCol[i3 + 2] + (this.toCol[i3 + 2] - this.fromCol[i3 + 2]) * eased;
         }
         this.toPos.set(form.pos, 0);
       }
 
-      // 填充后段 920 颗核心大字凝聚粒子
+      // 填充后段 2,600 颗像素级大字凝聚粒子
       if (glyphPack && glyphPack.pos) {
         this.heroCenterX = glyphPack.centerX;
         this.heroCenterY = glyphPack.centerY;
@@ -3238,8 +3309,21 @@ const REPORT = /*__WRAPPED_DATA__*/;
           this.fromPos.set(glyphPack.pos, off);
           this.toPos.set(glyphPack.pos, off);
         } else {
+          if (!this._hasGlyphSeed) {
+            for (let i = bgN; i < N; i++) {
+              const k = i - bgN;
+              const ang = (k / this.glyphCount) * Math.PI * 10 + this.seeds[i] * 0.8;
+              const r = 0.85 + this.seeds[i] * 1.45;
+              this.fromPos[i * 3] = Math.cos(ang) * r;
+              this.fromPos[i * 3 + 1] = Math.sin(ang) * r * 0.72 + 0.12;
+              this.fromPos[i * 3 + 2] = -2.0 + this.seeds[i] * 2.6;
+            }
+          }
           this.toPos.set(glyphPack.pos, off);
         }
+        if (glyphPack.edge) this.glyphFlags.set(glyphPack.edge, bgN);
+        if (glyphPack.xNorm) this.xNorms.set(glyphPack.xNorm, bgN);
+        this._hasGlyphSeed = true;
       } else if (immediate) {
         for (let i = bgN; i < N; i++) {
           const i3 = i * 3;
@@ -3270,7 +3354,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
         this.curWarp[i] = form.warpFlags[i];
       }
       for (let i = bgN; i < N; i++) {
-        this.curSize[i] = 0.62 + ((i * 17) % 10) * 0.08;
+        this.curSize[i] = 0.76 + ((i * 17) % 10) * 0.058;
         this.curWarp[i] = 0;
       }
 
@@ -3286,6 +3370,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
       gl.bufferData(gl.ARRAY_BUFFER, this.curSize, gl.DYNAMIC_DRAW);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.warp);
       gl.bufferData(gl.ARRAY_BUFFER, this.curWarp, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.glyph);
+      gl.bufferData(gl.ARRAY_BUFFER, this.glyphFlags, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.xNorm);
+      gl.bufferData(gl.ARRAY_BUFFER, this.xNorms, gl.DYNAMIC_DRAW);
 
       // 上传 3D 星轨连线顶点
       const edges = form.edges;
@@ -3397,8 +3485,9 @@ const REPORT = /*__WRAPPED_DATA__*/;
       this.slideIdx = next;
       this.bursting = false;
       this.burstT = 0;
-      const aspect = (this.canvas.width || 440) / Math.max(1, this.canvas.height || 782);
-      const glyphPack = heroText ? sampleHeroGlyph3DPoints(heroText, heroEl, this.hostEl, this.glyphCount, aspect) : null;
+      this.resize();
+      const bodyEl = document.getElementById("storyBody");
+      const glyphPack = heroText ? sampleHeroGlyph3DPoints(heroText, heroEl, this.canvas, this.glyphCount, bodyEl) : null;
       this._lastGlyphPack = glyphPack;
 
       if (this.mode === "webgl") {
@@ -3561,8 +3650,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
         gl.disableVertexAttribArray(this.lLoc.a_col);
       }
 
-      // 2) 切幕径向能量冲击波光环（从大字中心扩散，终章双光环）
-      if (slideElapsed < 1.35 && !this.reducedMotion) {
+      // 2) 文字锁形结晶瞬间的径向能量冲击波光环（从大字中心扩散，终章双光环）
+      if (slideElapsed > 0.84 && slideElapsed < 2.35 && !this.reducedMotion) {
         const pal = getTheme3DPalette(this.theme, this.slideIdx);
         const rc = this.slideIdx === 3 ? pal.rgb[1] : pal.rgb[0];
         gl.useProgram(this.rProg);
@@ -3574,12 +3663,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
         gl.enableVertexAttribArray(this.rLoc.a_unit);
         gl.vertexAttribPointer(this.rLoc.a_unit, 2, gl.FLOAT, false, 0, 0);
 
-        const rings = this.slideIdx === STORY_SLIDE_COUNT - 1 ? [0, 0.22] : [0];
+        const rings = this.slideIdx === STORY_SLIDE_COUNT - 1 ? [0.88, 1.08] : [0.88];
         rings.forEach((delay) => {
-          const rp = Math.max(0, Math.min(1, (slideElapsed - delay) / 1.05));
+          const rp = Math.max(0, Math.min(1, (slideElapsed - delay) / 0.95));
           if (rp > 0 && rp < 1) {
-            const rad = 0.14 + (1 - Math.pow(1 - rp, 3)) * 2.55;
-            const ra = (1 - rp) * (1 - rp) * (isLight ? 0.36 : 0.52);
+            const rad = 0.16 + (1 - Math.pow(1 - rp, 3)) * 2.55;
+            const ra = (1 - rp) * (1 - rp) * (isLight ? 0.34 : 0.52);
             gl.uniform1f(this.rLoc.u_radius, rad);
             gl.uniform1f(this.rLoc.u_ringAlpha, ra);
             gl.drawArrays(gl.LINE_LOOP, 0, this.ringSegs);
@@ -3588,7 +3677,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
         gl.disableVertexAttribArray(this.rLoc.a_unit);
       }
 
-      // 3) 2,640 颗电影级 3D 光学粒子 + 文字凝聚星尘 Pass
+      // 3) 4,100 颗电影级 3D 光学粒子（1,500 星云 + 2,600 像素级文字形变粒子）
       const halfHw = 4.95 * Math.tan(25 * Math.PI / 180);
       const ptrWx = this.pointerX === 0 && this.pointerY === 0 ? 99.0 : (this.smoothPX * halfHw * aspect);
       const ptrWy = this.pointerX === 0 && this.pointerY === 0 ? 99.0 : (-this.smoothPY * halfHw);
@@ -3603,7 +3692,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       gl.uniform1f(this.pLoc.u_burst, this.burstT);
       gl.uniform2f(this.pLoc.u_pointer, ptrWx, ptrWy);
       gl.uniform1f(this.pLoc.u_pixelRatio, this.dpr || 1);
-      gl.uniform1f(this.pLoc.u_pointScale, isLight ? 24.0 : 29.0);
+      gl.uniform1f(this.pLoc.u_pointScale, isLight ? 15.0 : 17.5);
       gl.uniform1f(this.pLoc.u_warpMode, this.slideIdx === 3 ? 1.0 : 0.0);
       gl.uniform1f(this.pLoc.u_lightTheme, isLight ? 1.0 : 0.0);
 
@@ -3621,6 +3710,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       bindAttr(this.pLoc.a_seed, this.buf.seed, 1);
       bindAttr(this.pLoc.a_warp, this.buf.warp, 1);
       bindAttr(this.pLoc.a_glyph, this.buf.glyph, 1);
+      bindAttr(this.pLoc.a_xNorm, this.buf.xNorm, 1);
       bindAttr(this.pLoc.a_spark, this.buf.spark, 1);
 
       gl.drawArrays(gl.POINTS, 0, this.glCount);
@@ -3749,7 +3839,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
 
   // ===== 沉浸式 6 幕年度故事动画播放器（Story Mode） =====
   const STORY_SLIDE_COUNT = 6;
-  const STORY_DURATION_MS = 4000;
+  const STORY_DURATION_MS = 5600;
   let storyOpen = false;
   let storyIndex = 0;
   let storyPaused = false;
@@ -3884,9 +3974,9 @@ const REPORT = /*__WRAPPED_DATA__*/;
     if (idx === 0) {
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L(`${year} 和 AI 一起`, `${year} With AI`)}</div>
-        <div class="s-mega s-pop" style="--d:110ms"><span data-count-to="${Number(ov.active_days || 0)}" data-count-mode="int">0</span><span class="s-mega-unit">${L("天", "days")}</span></div>
-        <div class="s-divider s-anim" style="--d:180ms"></div>
-        <div class="s-metrics s-anim" style="--d:230ms">
+        <div class="s-mega s-pop" style="--d:1060ms">${fmtNum(ov.active_days || 0)}<span class="s-mega-unit">${L("天", "days")}</span></div>
+        <div class="s-divider s-anim" style="--d:1120ms"></div>
+        <div class="s-metrics s-anim" style="--d:1180ms">
           <div class="s-metric"><div class="s-metric-val" data-count-to="${Number(ov.total_sessions || 0)}">0</div><div class="s-metric-lbl">${L("聊天次数", "Total Chats")}</div></div>
           <div class="s-metric"><div class="s-metric-val" data-count-to="${Number(ov.total_turns || 0)}">0</div><div class="s-metric-lbl">${L("对话轮数", "Total Turns")}</div></div>
           <div class="s-metric"><div class="s-metric-val"><span data-count-to="${Number(ov.longest_streak || 0)}">0</span><span style="font-size:18px;margin-left:3px">${L("天", "d")}</span></div><div class="s-metric-lbl">${L("最长连续", "Longest Streak")}</div></div>
@@ -3907,10 +3997,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const rightLbl = savedDays >= 1 ? L("省下时间", "Time Saved") : L("AI 回复字数比", "AI Reply Ratio");
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L("这一年用掉", "Total Usage")}</div>
-        <div class="s-mega s-pop" style="--d:110ms;font-size:60px"><span data-count-to="${Number(ov.estimated_tokens || 0)}" data-count-mode="tokens">0</span><span class="s-mega-unit" style="font-size:20px">${L("Token", "Tokens")}</span></div>
-        <div class="s-sub s-anim" style="--d:170ms">${escHtml(bookText)}</div>
-        <div class="s-divider s-anim" style="--d:220ms"></div>
-        <div class="s-metrics s-anim" style="--d:270ms">
+        <div class="s-mega s-pop" style="--d:1060ms;font-size:60px">${escHtml(fmtTokensZh(ov.estimated_tokens || 0))}<span class="s-mega-unit" style="font-size:20px">${L("Token", "Tokens")}</span></div>
+        <div class="s-sub s-anim" style="--d:1120ms">${escHtml(bookText)}</div>
+        <div class="s-divider s-anim" style="--d:1170ms"></div>
+        <div class="s-metrics s-anim" style="--d:1220ms">
           <div class="s-metric">
             <div class="s-metric-val a1" style="font-size:${costVal.length > 7 ? 32 : 42}px">${escHtml(costVal)}</div>
             <div class="s-metric-lbl">${escHtml(costLbl)}</div>
@@ -3932,23 +4022,23 @@ const REPORT = /*__WRAPPED_DATA__*/;
               <span style="color:${col};font-size:18px">${Number(m.displayPct || 0).toFixed(1)}%</span>
             </div>
             <div class="s-bar-track">
-              <div class="s-bar-fill" style="width:${pct}%;background:${col};--d:${200 + mi * 85}ms"></div>
+              <div class="s-bar-fill" style="width:${pct}%;background:${col};--d:${1160 + mi * 85}ms"></div>
             </div>
           </div>`;
       }).join("");
       const sourceItems = sources.slice(0, 4).map(s => `<span class="s-inline-item">${escHtml(s.label)} <strong style="color:var(--story-text)">${Number(s.pct || 0).toFixed(0)}%</strong></span>`).join("");
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L("最常用的模型", "Most Used Model")}</div>
-        <div class="s-mega s-pop" style="--d:110ms;font-size:56px">${escHtml(d.topModel.family)}<span class="s-mega-unit" style="font-size:24px">${Number(d.topModel.displayPct || 0).toFixed(1)}%</span></div>
-        <div class="s-bars s-anim" style="--d:180ms">${barsHtml || `<div class="s-metric-lbl">${L("暂无模型数据", "No model data")}</div>`}</div>
-        ${sourceItems ? `<div class="s-divider s-anim" style="--d:310ms"></div><div class="s-anim" style="--d:350ms"><div class="s-metric-lbl" style="margin-top:0">${L("常用工具", "Top Tools")}</div><div class="s-inline-list">${sourceItems}</div></div>` : ""}`;
+        <div class="s-mega s-pop" style="--d:1060ms;font-size:56px">${escHtml(d.topModel.family)}<span class="s-mega-unit" style="font-size:24px">${Number(d.topModel.displayPct || 0).toFixed(1)}%</span></div>
+        <div class="s-bars s-anim" style="--d:1140ms">${barsHtml || `<div class="s-metric-lbl">${L("暂无模型数据", "No model data")}</div>`}</div>
+        ${sourceItems ? `<div class="s-divider s-anim" style="--d:1240ms"></div><div class="s-anim" style="--d:1290ms"><div class="s-metric-lbl" style="margin-top:0">${L("常用工具", "Top Tools")}</div><div class="s-inline-list">${sourceItems}</div></div>` : ""}`;
     } else if (idx === 3) {
       const hMax = Math.max(1, ...hourly);
       const bars = hourly.map((v, hi) => {
         const pxH = Math.max(8, Math.round((v / hMax) * 72));
         const col = hi === peakH ? P.a2 : (hi < 6 ? P.a1 : P.hm[3]);
         const op = hi === peakH ? 1 : (hi < 6 ? 0.9 : 0.5);
-        return `<div class="s-spec-bar" style="height:${pxH}px;background:${col};opacity:${op};--d:${150 + hi * 15}ms"></div>`;
+        return `<div class="s-spec-bar" style="height:${pxH}px;background:${col};opacity:${op};--d:${1140 + hi * 14}ms"></div>`;
       }).join("");
       const latestDateText = fmtDateShort(d.latest.date) ? `${fmtDateShort(d.latest.date)} · ` : "";
       const memHook = d.holidayEgg
@@ -3958,60 +4048,60 @@ const REPORT = /*__WRAPPED_DATA__*/;
           : "");
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L("熬得最晚的一晚", "Latest Night")}</div>
-        <div class="s-mega accent2 s-pop" style="--d:110ms;font-size:74px">${escHtml(d.latest.time || "--:--")}</div>
-        <div class="s-sub s-anim" style="--d:170ms">${escHtml(latestDateText)}${L(`熬夜占 ${dp.late}% · 最忙 ${String(peakH).padStart(2, "0")}:00`, `Late Nights ${dp.late}% · Peak ${String(peakH).padStart(2, "0")}:00`)}</div>
-        <div class="s-anim" style="--d:230ms">
+        <div class="s-mega accent2 s-pop" style="--d:1060ms;font-size:74px">${escHtml(d.latest.time || "--:--")}</div>
+        <div class="s-sub s-anim" style="--d:1120ms">${escHtml(latestDateText)}${L(`熬夜占 ${dp.late}% · 最忙 ${String(peakH).padStart(2, "0")}:00`, `Late Nights ${dp.late}% · Peak ${String(peakH).padStart(2, "0")}:00`)}</div>
+        <div class="s-anim" style="--d:1160ms">
           <div class="s-spectrum">${bars}</div>
           <div class="s-spec-axis"><span>${L("0点", "12 AM")}</span><span>${L("中午12点", "12 PM")}</span><span>${L("23点", "11 PM")}</span></div>
         </div>
-        <div class="s-divider s-anim" style="--d:310ms"></div>
-        <div class="s-anim" style="--d:350ms;display:flex;align-items:baseline;justify-content:space-between;gap:12px">
+        <div class="s-divider s-anim" style="--d:1240ms"></div>
+        <div class="s-anim" style="--d:1280ms;display:flex;align-items:baseline;justify-content:space-between;gap:12px">
           <div class="s-metric-val a1" style="font-size:42px"><span data-count-to="${Number(d.longest.turns || 0)}">0</span><span style="font-size:20px;margin-left:4px;color:var(--story-text)">${L("轮", "turns")}</span></div>
           <div class="s-metric-lbl" style="margin-top:0">${L("聊得最长的一次", "Longest Chat")} · ${escHtml(d.longest.source || "AI")}</div>
         </div>
-        ${memHook ? `<div class="s-metric-lbl s-anim" style="--d:390ms;margin-top:10px;font-size:14px">${escHtml(memHook)}</div>` : ""}`;
+        ${memHook ? `<div class="s-metric-lbl s-anim" style="--d:1320ms;margin-top:10px;font-size:14px">${escHtml(memHook)}</div>` : ""}`;
     } else if (idx === 4) {
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L("在 AI 眼里你是", "Your AI Vibe")}</div>
-        <div class="s-mega s-pop" style="--d:110ms;font-size:50px">${escHtml(styleLabel)}</div>
-        <div class="s-anim" style="--d:180ms;margin-top:16px">
+        <div class="s-mega s-pop" style="--d:1060ms;font-size:50px">${escHtml(styleLabel)}</div>
+        <div class="s-anim" style="--d:1140ms;margin-top:16px">
           <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px;gap:8px">
             <span class="s-metric-val" style="font-size:34px">${d.politePct}%<span style="font-size:15px;font-weight:800;color:var(--story-sub);margin-left:6px">${L("很客气", "Polite")}</span></span>
             <span style="font-size:14px;font-weight:800;color:var(--story-sub);text-shadow:var(--story-text-shadow)"><span style="color:${P.polite}">${isEn() ? `"${escHtml(d.topPolite.word)}"` : `「${escHtml(d.topPolite.word)}」`}${fmtNum(d.topPolite.count)}</span> · <span style="color:${P.impatient}">${isEn() ? `"${escHtml(d.topImp.word)}"` : `「${escHtml(d.topImp.word)}」`}${fmtNum(d.topImp.count)}</span></span>
           </div>
           <div class="s-bar-track" style="display:flex;gap:3px;height:10px;background:transparent">
-            <div class="s-bar-fill" style="width:${politeBarPct}%;background:${P.polite};--d:240ms"></div>
-            <div class="s-bar-fill" style="width:${100 - politeBarPct}%;background:${P.impatient};--d:300ms"></div>
+            <div class="s-bar-fill" style="width:${politeBarPct}%;background:${P.polite};--d:1180ms"></div>
+            <div class="s-bar-fill" style="width:${100 - politeBarPct}%;background:${P.impatient};--d:1240ms"></div>
           </div>
         </div>
-        <div class="s-divider s-anim" style="--d:320ms"></div>
-        <div class="s-anim" style="--d:360ms">
+        <div class="s-divider s-anim" style="--d:1260ms"></div>
+        <div class="s-anim" style="--d:1300ms">
           <div class="s-catchphrase" style="${isEn() ? "" : "text-indent:-0.45em"}">${isEn() ? `"${escHtml(d.topPhrase.phrase)}"` : `「${escHtml(d.topPhrase.phrase)}」`}</div>
           <div class="s-metric-lbl" style="margin-top:8px">${L(`口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`, `Top Phrase · ${fmtNum(d.topPhrase.count)} times`)}</div>
         </div>`;
     } else {
       const roastHtml = d.roastLine
-        ? `<div class="s-roast-quote s-anim" style="--d:170ms">${escHtml(d.roastLine)}</div>`
+        ? `<div class="s-roast-quote s-anim" style="--d:1140ms">${escHtml(d.roastLine)}</div>`
         : "";
       const mbtiTag = d.aiMbti
         ? ` · <span style="color:var(--story-a1);letter-spacing:0.06em">${escHtml(d.aiMbti.code)}</span> · ${L(`协同分 ${d.aiMbti.power_score}`, `${d.aiMbti.power_score}/100`)}`
         : "";
       const badgesHtml = d.topBadges && d.topBadges.length
-        ? `<div class="s-inline-list s-anim" style="--d:310ms;margin-top:16px">${d.topBadges.map(b => `<span class="s-inline-item">${escHtml(b.icon)} ${escHtml(b.title)}</span>`).join("")}</div>`
+        ? `<div class="s-inline-list s-anim" style="--d:1280ms;margin-top:16px">${d.topBadges.map(b => `<span class="s-inline-item">${escHtml(b.icon)} ${escHtml(b.title)}</span>`).join("")}</div>`
         : "";
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L(`${year} 年度总结`, `${year} Summary`)}${mbtiTag}</div>
-        <div class="s-mega s-pop" style="--d:90ms;font-size:50px;line-height:1.08">${escHtml(d.personaTitle)}</div>
+        <div class="s-mega s-pop" style="--d:1060ms;font-size:50px;line-height:1.08">${escHtml(d.personaTitle)}</div>
         ${roastHtml}
-        <div class="s-divider s-anim" style="--d:230ms"></div>
-        <div class="s-metrics s-anim" style="--d:270ms;gap:16px 16px">
+        <div class="s-divider s-anim" style="--d:1200ms"></div>
+        <div class="s-metrics s-anim" style="--d:1240ms;gap:16px 16px">
           <div class="s-metric"><div class="s-metric-val" style="font-size:32px">${fmtNum(ov.active_days || 0)}<span style="font-size:16px;margin-left:3px">${L("天", "d")}</span></div><div class="s-metric-lbl">${L("和 AI 一起", "With AI")}</div></div>
           <div class="s-metric"><div class="s-metric-val a1" style="font-size:32px">${escHtml(fmtTokensZh(ov.estimated_tokens || 0))}</div><div class="s-metric-lbl">${L("用掉 Token", "Tokens Used")}</div></div>
           <div class="s-metric"><div class="s-metric-val" style="font-size:30px">${escHtml(d.topModel.family)}</div><div class="s-metric-lbl">${L("最常用模型", "Top Model")}</div></div>
           <div class="s-metric"><div class="s-metric-val a2" style="font-size:32px">${escHtml(d.latest.time || "--:--")}</div><div class="s-metric-lbl">${L("熬得最晚", "Latest Night")}</div></div>
         </div>
         ${badgesHtml}
-        <button type="button" class="s-reveal-cue s-anim" id="storyRevealCue" style="--d:360ms">
+        <button type="button" class="s-reveal-cue s-anim" id="storyRevealCue" style="--d:1340ms">
           <span class="s-reveal-arrow">↑</span>
           <span>${L("上滑或点击 · 展开完整年度海报", "Swipe up or tap · Open Full HD Poster")}</span>
         </button>`;
@@ -4127,7 +4217,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       engine.start(targetSlide);
     }
 
-    goToStorySlide(targetSlide, true);
+    goToStorySlide(targetSlide, false);
     cancelAnimationFrame(storyRaf);
     storyLastTick = performance.now();
     storyRaf = requestAnimationFrame(tickStory);
