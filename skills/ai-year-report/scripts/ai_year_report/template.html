@@ -661,6 +661,72 @@
     gap: 8px;
     flex-wrap: wrap;
   }
+  .custom-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .custom-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--sub);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .custom-input {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.28);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 12px;
+    outline: none;
+  }
+  [data-theme="light"] .custom-input { background: #f8fafc; }
+  .custom-input:focus { border-color: var(--accent); }
+  .kw-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 148px;
+    overflow-y: auto;
+    padding: 2px 0;
+  }
+  .kw-chip {
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--text);
+    cursor: pointer;
+    transition: opacity 120ms ease, border-color 120ms ease;
+  }
+  .kw-chip.is-hidden {
+    opacity: 0.42;
+    text-decoration: line-through;
+    border-style: dashed;
+  }
+  .bgm-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .bgm-status {
+    font-size: 12px;
+    color: var(--sub);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 240px;
+  }
   .video-preview-wrap {
     display: flex;
     flex-direction: column;
@@ -732,6 +798,7 @@
       </div>
       <div class="btn-group">
         <button type="button" id="safeToggleBtn">隐去金额与日期</button>
+        <button type="button" id="customizeBtn">自定义</button>
         <button type="button" id="langToggleBtn" title="Switch language / 切换中英文">EN</button>
         <button type="button" id="copyShareBtn">总结</button>
         <button type="button" class="primary" id="downloadPngBtn" data-export="3:4">保存高清 PNG</button>
@@ -798,6 +865,40 @@
     <div class="modal-foot">
       <span class="hint" id="sharePlatformTip">已自动脱敏，可直接复制保存或分享</span>
       <button type="button" class="primary" id="confirmCopyShareBtn">复制总结</button>
+    </div>
+  </div>
+</div>
+
+<!-- 自定义署名、词云脱敏与本地配乐弹层 -->
+<div class="modal-mask" id="customizeModal" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-title" id="customizeModalTitle">自定义海报与隐私选项</div>
+      <button type="button" id="closeCustomizeModalBtn">关闭</button>
+    </div>
+    <div class="custom-field">
+      <label class="custom-label" for="customSignatureInput" id="customSigLabel">海报署名（留空则不显示，支持 @handle 或昵称）</label>
+      <input type="text" class="custom-input" id="customSignatureInput" maxlength="32" placeholder="@yourname" />
+    </div>
+    <div class="custom-field" id="customKwSection">
+      <div class="custom-label">
+        <span id="customKwLabel">高频词云隐私筛选（点击可隐藏不想晒出的词）</span>
+        <button type="button" id="resetKwBtn">全部显示</button>
+      </div>
+      <div class="kw-chips" id="keywordChips"></div>
+    </div>
+    <div class="custom-field">
+      <div class="custom-label" id="customBgmLabel">本地自定义短视频与动画配乐（零上传）</div>
+      <div class="bgm-row">
+        <input type="file" id="customBgmInput" accept="audio/*" hidden />
+        <button type="button" id="pickBgmBtn">选择本地音频</button>
+        <button type="button" id="resetBgmBtn">恢复默认配乐</button>
+        <span class="bgm-status" id="customBgmStatus">默认内置配乐</span>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="hint" id="customizeTip">所有调整仅在当前浏览器本地实时生效</span>
+      <button type="button" class="primary" id="doneCustomizeBtn">完成</button>
     </div>
   </div>
 </div>
@@ -921,10 +1022,15 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   const ratioPref = params.get("ratio") || uiDefaults.ratio;
   const langPref = params.get("lang") || uiDefaults.lang;
   const modePref = params.get("mode") || uiDefaults.mode || "poster";
+  const sigPref = (params.get("sig") || uiDefaults.signature || "").replace(/\s+/g, " ").trim().slice(0, 32);
   let currentTheme = PALETTES[themePref] ? themePref : "cyber";
   let currentRatio = ["3:4", "9:16", "16:9"].includes(ratioPref) ? ratioPref : "3:4";
   let currentLang = langPref === "en" ? "en" : "zh";
   let maskSensitive = params.get("mask") === "1";
+  let customSignature = sigPref;
+  const hiddenKeywords = new Set();
+  const defaultBgmUri = typeof window.__AI_WRAPPED_BGM_URI__ === "string" ? window.__AI_WRAPPED_BGM_URI__ : "";
+  let customBgmName = "";
   let lastDataUrl = "";
   let lastPage2Url = "";
   const isEn = () => currentLang === "en";
@@ -1575,7 +1681,8 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         fitFontSize,
         fmtNum,
         SOURCE_COLORS,
-        EN_ACH_MAP
+        EN_ACH_MAP,
+        hiddenKeywords
       }, extra || {}));
     }
   }
@@ -1618,9 +1725,10 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     ctx.fillText(L(`${year} 使用明细`, `${year} Usage Breakdown`), pad, pad + 62);
 
     const scorePart = d.synergyScore > 0 ? L(`  ·  综合分 ${d.synergyScore}`, `  ·  Score ${d.synergyScore}/99`) : "";
+    const sigPart = customSignature ? `  ·  ${customSignature}` : "";
     const subLine = L(
-      `${d.personaTitle}${scorePart}  ·  ${fmtNum(ov.active_days)} 天活跃`,
-      `${d.personaTitle}${scorePart}  ·  ${fmtNum(ov.active_days)} active days`
+      `${d.personaTitle}${scorePart}  ·  ${fmtNum(ov.active_days)} 天活跃${sigPart}`,
+      `${d.personaTitle}${scorePart}  ·  ${fmtNum(ov.active_days)} active days${sigPart}`
     );
     ctx.fillStyle = P.sub;
     ctx.font = `700 24px ${font}`;
@@ -1855,7 +1963,10 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
     ctx.fillStyle = P.text;
     ctx.font = `900 ${ratio === "16:9" ? 76 : (isEn() ? 74 : 82)}px ${font}`;
-    ctx.fillText(L(`${year} AI 使用年度报告`, `${year} AI Year in Review`), pad, pad + 78);
+    const mainTitleText = L(`${year} AI 使用年度报告`, `${year} AI Year in Review`);
+    ctx.fillText(mainTitleText, pad, pad + 78);
+    const titleRightX = pad + ctx.measureText(mainTitleText).width;
+    const clockSafeLeftX = W - pad - clockR * 2 - 26;
 
     // 第二行：3 组大号亮白数字 + 退灰小单位，宽间距呼吸感
     const kpis = [
@@ -1873,6 +1984,37 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.fillText(unitStr, kx, ky - 2);
       kx += ctx.measureText(unitStr).width + 40;
     });
+
+    // 若设置了自定义署名，优先放置在主标题右侧，空间不足时顺移至 KPI 行右侧，严格避开时钟区域
+    if (customSignature) {
+      const sigFont = `800 22px ${font}`;
+      ctx.font = sigFont;
+      const drawSigPill = (sx, sy, maxW) => {
+        if (maxW < 96) return false;
+        let label = customSignature;
+        const innerMax = maxW - 28;
+        if (ctx.measureText(label).width > innerMax) {
+          while (label.length > 1 && ctx.measureText(label + "…").width > innerMax) {
+            label = label.slice(0, -1);
+          }
+          label += "…";
+        }
+        const pillW = Math.min(maxW, Math.ceil(ctx.measureText(label).width) + 28);
+        const pillH = 38;
+        rr(ctx, sx, sy, pillW, pillH, 19);
+        ctx.fillStyle = P.subCard;
+        ctx.fill();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = P.border;
+        ctx.stroke();
+        ctx.fillStyle = P.a1;
+        ctx.fillText(label, sx + 14, sy + 26);
+        return true;
+      };
+      if (!drawSigPill(titleRightX + 20, pad + 34, clockSafeLeftX - (titleRightX + 20))) {
+        drawSigPill(kx - 14, ky - 30, clockSafeLeftX - (kx - 14));
+      }
+    }
 
     const bannerY = pad + 196;
     const modelView = d.modelView;
@@ -2445,10 +2587,64 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     modal.setAttribute("aria-hidden", "true");
   }
 
+  function renderKeywordChips() {
+    const container = document.getElementById("keywordChips");
+    const section = document.getElementById("customKwSection");
+    if (!container || !section) return;
+    const rawKws = Array.isArray(REPORT.top_keywords) ? REPORT.top_keywords : [];
+    const validKws = rawKws.filter(k => k && String(k.word || "").trim().length > 0).slice(0, 20);
+    section.style.display = validKws.length ? "" : "none";
+    container.innerHTML = "";
+    validKws.forEach(item => {
+      const word = String(item.word).trim();
+      const key = word.toLowerCase();
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "kw-chip" + (hiddenKeywords.has(key) ? " is-hidden" : "");
+      btn.textContent = `${word} (${Number(item.count || 0)})`;
+      btn.addEventListener("click", () => {
+        if (hiddenKeywords.has(key)) hiddenKeywords.delete(key);
+        else hiddenKeywords.add(key);
+        btn.classList.toggle("is-hidden", hiddenKeywords.has(key));
+        refreshPreview();
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function updateCustomizeBgmStatus() {
+    const el = document.getElementById("customBgmStatus");
+    if (!el) return;
+    if (customBgmName) {
+      el.textContent = L(`自定义：${customBgmName}`, `Custom: ${customBgmName}`);
+    } else if (defaultBgmUri) {
+      el.textContent = L("默认内置配乐", "Built-in default track");
+    } else {
+      el.textContent = L("未加载配乐（静音模式）", "No track loaded");
+    }
+  }
+
+  function openCustomizeModal() {
+    const modal = document.getElementById("customizeModal");
+    const sigInput = document.getElementById("customSignatureInput");
+    if (sigInput) sigInput.value = customSignature;
+    renderKeywordChips();
+    updateCustomizeBgmStatus();
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+  }
+
+  function closeCustomizeModal() {
+    const modal = document.getElementById("customizeModal");
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+  }
+
   // ===== 离线配乐与 Story 背景音乐控制（优先使用内嵌 bgm.m4a，无 BGM 时平滑回退轻音效） =====
   const audioEngine = window.AIYearReportAudio || null;
   const storyBgm = (audioEngine && typeof audioEngine.StoryBgmController === "function")
-    ? new audioEngine.StoryBgmController(window.__AI_WRAPPED_BGM_URI__)
+    ? new audioEngine.StoryBgmController()
     : null;
   function hasStoryBgm() {
     return Boolean(audioEngine && typeof audioEngine.hasBgm === "function" && audioEngine.hasBgm(window.__AI_WRAPPED_BGM_URI__));
@@ -4296,7 +4492,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     shell.style.setProperty("--story-grid", currentTheme === "light" ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.10)");
     shell.style.setProperty("--story-pill", currentTheme === "light" ? "rgba(255,255,255,0.72)" : "rgba(15,23,42,0.44)");
     shell.style.setProperty("--story-roast-bg", P.hero1A);
-    document.getElementById("storyBrand").textContent = `${year} AI YEAR REPORT`;
+    document.getElementById("storyBrand").textContent = customSignature
+      ? `${year} AI YEAR REPORT · ${customSignature}`
+      : `${year} AI YEAR REPORT`;
     const maskBtn = document.getElementById("storyMaskBtn");
     maskBtn.classList.toggle("active", maskSensitive);
     maskBtn.textContent = maskSensitive ? L("已脱敏", "Masked") : L("脱敏", "Mask");
@@ -5603,7 +5801,11 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
     ctx.fillStyle = P.muted;
     ctx.font = `800 26px ${font}`;
-    ctx.fillText(`${year} AI YEAR REPORT`, pad, 120);
+    ctx.fillText(
+      customSignature ? `${year} AI YEAR REPORT · ${customSignature}` : `${year} AI YEAR REPORT`,
+      pad,
+      120
+    );
 
     // 3) 像素级锁定的核心大字层（WebGL 模式下与 2,600 颗聚字粒子 1:1 同步左到右羽化融墨）
     const kickerEnter = easeOutCubic(Math.min(1, Math.max(0, localMs - 40) / 420));
@@ -6146,6 +6348,33 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ? L("保存高清 PNG", "Save HD PNG")
       : L("保存组图 PNG", "Save 2-Page PNG");
     document.getElementById("copyShareBtn").textContent = L("总结", "Summary");
+    const customBtn = document.getElementById("customizeBtn");
+    if (customBtn) {
+      const hasCustom = Boolean(customSignature || hiddenKeywords.size > 0 || customBgmName);
+      customBtn.classList.toggle("active", hasCustom);
+      customBtn.textContent = L("自定义", "Customize");
+    }
+    const cTitle = document.getElementById("customizeModalTitle");
+    if (cTitle) cTitle.textContent = L("自定义海报与隐私选项", "Customize Poster & Privacy");
+    const cClose = document.getElementById("closeCustomizeModalBtn");
+    if (cClose) cClose.textContent = L("关闭", "Close");
+    const cSigLbl = document.getElementById("customSigLabel");
+    if (cSigLbl) cSigLbl.textContent = L("海报署名（留空则不显示，支持 @handle 或昵称）", "Poster Signature (optional, e.g. @handle)");
+    const cKwLbl = document.getElementById("customKwLabel");
+    if (cKwLbl) cKwLbl.textContent = L("高频词云隐私筛选（点击可隐藏不想晒出的词）", "Keyword Privacy Filter (click to hide sensitive words)");
+    const cResetKw = document.getElementById("resetKwBtn");
+    if (cResetKw) cResetKw.textContent = L("全部显示", "Show All");
+    const cBgmLbl = document.getElementById("customBgmLabel");
+    if (cBgmLbl) cBgmLbl.textContent = L("本地自定义短视频与动画配乐（零上传）", "Custom Local Music for Story & Video (offline)");
+    const cPickBgm = document.getElementById("pickBgmBtn");
+    if (cPickBgm) cPickBgm.textContent = L("选择本地音频", "Pick Audio File");
+    const cResetBgm = document.getElementById("resetBgmBtn");
+    if (cResetBgm) cResetBgm.textContent = L("恢复默认配乐", "Reset Default");
+    const cTip = document.getElementById("customizeTip");
+    if (cTip) cTip.textContent = L("所有调整仅在当前浏览器本地实时生效", "All edits stay 100% local in your browser");
+    const cDone = document.getElementById("doneCustomizeBtn");
+    if (cDone) cDone.textContent = L("完成", "Done");
+    updateCustomizeBgmStatus();
 
     const stageHint = document.getElementById("stageHint");
     if (stageHint) {
@@ -6277,6 +6506,60 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   document.getElementById("playStoryBtn").addEventListener("click", () => openStoryMode(0, { autoSound: true }));
   document.getElementById("exportVideoBtn").addEventListener("click", () => startVideoExport());
   document.getElementById("copyShareBtn").addEventListener("click", () => openShareModal(isEn() ? "en" : "zh"));
+  document.getElementById("customizeBtn").addEventListener("click", () => openCustomizeModal());
+  document.getElementById("closeCustomizeModalBtn").addEventListener("click", closeCustomizeModal);
+  document.getElementById("doneCustomizeBtn").addEventListener("click", closeCustomizeModal);
+  document.getElementById("customizeModal").addEventListener("click", (e) => {
+    if (e.target.id === "customizeModal") closeCustomizeModal();
+  });
+  document.getElementById("customSignatureInput").addEventListener("input", (e) => {
+    customSignature = String(e.target.value || "").replace(/\s+/g, " ").trim().slice(0, 32);
+    refreshPreview();
+  });
+  document.getElementById("resetKwBtn").addEventListener("click", () => {
+    hiddenKeywords.clear();
+    renderKeywordChips();
+    refreshPreview();
+    showToast(L("已恢复显示全部词云词条", "Restored all keyword cloud items"));
+  });
+  document.getElementById("pickBgmBtn").addEventListener("click", () => {
+    const input = document.getElementById("customBgmInput");
+    if (input) input.click();
+  });
+  document.getElementById("customBgmInput").addEventListener("change", (e) => {
+    const file = e.target && e.target.files && e.target.files[0];
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) {
+      showToast(L("音频文件过大（建议 ≤ 20 MB）", "Audio file too large (recommended <= 20 MB)"));
+      e.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      if (!result.startsWith("data:audio/")) {
+        showToast(L("请选择有效的音频文件", "Please select a valid audio file"));
+        return;
+      }
+      if (storyBgm) storyBgm.stop();
+      window.__AI_WRAPPED_BGM_URI__ = result;
+      customBgmName = file.name || "custom";
+      applyUiLocale();
+      showToast(L(`已切换本地配乐：${customBgmName}`, `Switched local track: ${customBgmName}`));
+    };
+    reader.onerror = () => {
+      showToast(L("读取本地音频失败，请重试", "Failed to read local audio file"));
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  });
+  document.getElementById("resetBgmBtn").addEventListener("click", () => {
+    if (storyBgm) storyBgm.stop();
+    window.__AI_WRAPPED_BGM_URI__ = defaultBgmUri;
+    customBgmName = "";
+    applyUiLocale();
+    showToast(L("已恢复默认内置配乐", "Restored default built-in track"));
+  });
 
   // Story 交互事件
   document.getElementById("storyCloseBtn").addEventListener("click", (e) => { e.stopPropagation(); revealFinalPoster(); });
@@ -6362,6 +6645,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     if (e.key === "Escape") {
       if (storyOpen) closeStoryMode();
       closeShareModal();
+      closeCustomizeModal();
       if (videoExportState) cancelVideoExport();
       return;
     }

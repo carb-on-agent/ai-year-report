@@ -85,7 +85,7 @@ Computed purely from local metrics using `score = 100 × x / (x + half_point)` (
 | Tooling | 15% | Avg. tool calls per turn | 2.0 / turn |
 | Streak | 15% | Longest active streak | 14 days |
 
-- **Scope & Redaction**: Covers session logs present on disk using your local timezone. Equivalent API cost uses public model-family rates with a 10% Prompt Cache factor. Rendered HTML strips raw paths, repository names, and prompt snippets by default (pass `--include-raw` to keep them).
+- **Scope & Redaction**: Covers session logs present on disk using your local timezone. Equivalent API cost resolves sub-model rates when available (Opus / Haiku / Flash / mini / o1 / o3 / R1) with a 10% Prompt Cache factor and falls back to model-family defaults. Rendered HTML strips raw paths, repository names, and prompt snippets by default (pass `--include-raw` to keep them), and lets you customize your signature, filter sensitive keywords from the word cloud, or load a local music track in the browser.
 - **Specs**: Full formulas, thresholds, adapter paths, and JSON schemas are documented in [references/scoring-and-schema.md](skills/ai-year-report/references/scoring-and-schema.md). Agent workflow instructions live in [SKILL.md](skills/ai-year-report/SKILL.md).
 
 ---
@@ -121,6 +121,9 @@ claude plugin install ai-year-report@ai-year-report
 | `--mode` | `poster` | Default HTML view: `poster` or `story` |
 | `--sources` | All local tools | Comma-separated source filter, e.g. `claude_code,codex,antigravity,cursor,opencode,gemini_cli,cline_family,kiro,deepseek_harness` |
 | `--extra-file` | — | Import `.zip` / `.json` chat archives (repeatable) |
+| `--merge` | — | Merge multiple same-year `report.json` files from different machines and recompute streaks/scores |
+| `--doctor` | `False` | Diagnostic mode: inspect local source detection and session counts without generating HTML |
+| `--signature` | — | Optional signature rendered on posters, Story Mode, and 9:16 video (max 32 chars) |
 | `--output` | `ai-year-report-<year>.html` | Output HTML path (HD `.png` saved alongside it) |
 | `--no-html` | `False` | Export JSON/digest only without writing HTML or PNG |
 | `--no-open` | `False` | Do not auto-open the browser (UI flags are persisted in HTML) |

@@ -952,10 +952,17 @@
   /**
    * 卡片 5：高频技术词云（椭圆阿基米德螺旋 + AABB 碰撞检测，零重叠不越界）
    */
-  function drawWordCloudCard(ctx, cx, cy, cw, ch, P, font, isWide, isLight, REPORT, L) {
+  function drawWordCloudCard(ctx, cx, cy, cw, ch, P, font, isWide, isLight, REPORT, L, hiddenKeywords) {
     const rawKws = Array.isArray(REPORT.top_keywords) ? REPORT.top_keywords : [];
+    const hiddenSet = hiddenKeywords instanceof Set ? hiddenKeywords : null;
     const kws = rawKws
-      .filter(k => k && String(k.word || "").trim().length > 0)
+      .filter(k => {
+        if (!k) return false;
+        const w = String(k.word || "").trim();
+        if (!w) return false;
+        if (hiddenSet && hiddenSet.has(w.toLowerCase())) return false;
+        return true;
+      })
       .map(k => ({
         word: String(k.word).trim(),
         count: Math.max(1, Number(k.count || 1))
@@ -1508,7 +1515,13 @@
       // 右：高频词云
       const rx = x + r2LeftW + gap;
       drawShell(rx, y2, r2RightW, r2H, L("高频词云", "Top Keywords"), P.a2);
-      const kwCount = Array.isArray(REPORT.top_keywords) ? REPORT.top_keywords.length : 0;
+      const hiddenKws = ctxObj && ctxObj.hiddenKeywords instanceof Set ? ctxObj.hiddenKeywords : null;
+      const visibleKws = (Array.isArray(REPORT.top_keywords) ? REPORT.top_keywords : []).filter(k => {
+        if (!k) return false;
+        const w = String(k.word || "").trim();
+        return w.length > 0 && !(hiddenKws && hiddenKws.has(w.toLowerCase()));
+      });
+      const kwCount = visibleKws.length;
       if (kwCount > 0) {
         ctx.textAlign = "right";
         ctx.fillStyle = P.muted;
@@ -1516,7 +1529,7 @@
         ctx.fillText(L(`已脱敏 · Top ${Math.min(20, kwCount)}`, `Anonymized · Top ${Math.min(20, kwCount)}`), rx + r2RightW - 26, y2 + 39);
         ctx.textAlign = "left";
       }
-      drawWordCloudCard(ctx, rx, y2, r2RightW, r2H, P, font, true, isLight, REPORT, L);
+      drawWordCloudCard(ctx, rx, y2, r2RightW, r2H, P, font, true, isLight, REPORT, L, hiddenKws);
     }
 
     // ===== Row 3：左月度对话量（50%）+ 右 24 小时分布与常用词（50%） =====
@@ -1796,7 +1809,8 @@
       ctx.textBaseline = "alphabetic";
       ctx.globalAlpha = 1;
       drawBentoPortraitPage(ctx, x, y, w, h, palette, safeFont, d, isLight, {
-        REPORT, fun, ov, sources, maskSensitive, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS, EN_ACH_MAP
+        REPORT, fun, ov, sources, maskSensitive, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS, EN_ACH_MAP,
+        hiddenKeywords: H.hiddenKeywords
       });
       ctx.restore();
       return;
@@ -1884,7 +1898,7 @@
         drawMonthlyTrendCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, REPORT, enMode, L, rr, fmtNum);
       } else if (kind === "wordcloud") {
         drawCardShell(cx, cy, L("高频词云", "Top Keywords"), palette.a2);
-        drawWordCloudCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, REPORT, L);
+        drawWordCloudCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, REPORT, L, H.hiddenKeywords);
       } else if (kind === "stats") {
         drawCardShell(cx, cy, L("换算与参考", "Reference Metrics"), palette.a1);
         drawMoreStatsCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, d, fun, ov, maskSensitive, enMode, L, rr, fitFontSize, fmtNum);

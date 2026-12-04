@@ -1030,6 +1030,255 @@ class TestCLI(unittest.TestCase):
         empty_report = analyze_sessions([], year=2026)
         self.assertEqual(empty_report.fun_stats["synergy_score"], 0)
 
+    def test_submodel_pricing_and_cache_savings(self) -> None:
+        sessions = [
+            SessionRecord(
+                session_id="opus-1",
+                source="claude_code",
+                source_label="Claude Code",
+                started_at="2026-04-01T10:00:00",
+                model_raw="claude-opus-4-1-20260101",
+                model_family="Claude",
+                input_tokens=2_000_000,
+                cached_input_tokens=1_000_000,
+                output_tokens=100_000,
+                messages=[
+                    MessageRecord(role="user", text="分析架构", timestamp="2026-04-01T10:00:00"),
+                    MessageRecord(role="assistant", text="完成。", timestamp="2026-04-01T10:00:10"),
+                ],
+            ),
+            SessionRecord(
+                session_id="flash-1",
+                source="gemini_cli",
+                source_label="Gemini CLI",
+                started_at="2026-04-02T11:00:00",
+                model_raw="gemini-2.5-flash",
+                model_family="Gemini",
+                input_tokens=2_000_000,
+                cached_input_tokens=0,
+                output_tokens=1_000_000,
+                messages=[
+                    MessageRecord(role="user", text="总结日志", timestamp="2026-04-02T11:00:00"),
+                    MessageRecord(role="assistant", text="好的。", timestamp="2026-04-02T11:00:05"),
+                ],
+            ),
+            SessionRecord(
+                session_id="r1-1",
+                source="deepseek_harness",
+                source_label="DeepSeek Harness",
+                started_at="2026-04-03T12:00:00",
+                model_raw="deepseek-reasoner",
+                model_family="DeepSeek",
+                input_tokens=1_000_000,
+                cached_input_tokens=0,
+                output_tokens=1_000_000,
+                messages=[
+                    MessageRecord(role="user", text="推导公式", timestamp="2026-04-03T12:00:00"),
+                    MessageRecord(role="assistant", text="推导如下。", timestamp="2026-04-03T12:00:05"),
+                ],
+            ),
+        ]
+        report = analyze_sessions(sessions, year=2026)
+        # Opus: 1M * 15 + 1M * 1.5 + 0.1M * 75 = 24.00; cache saved = 1M * 13.5 = 13.50
+        # Flash: 2M * 0.15 + 1M * 0.60 = 0.90
+        # DeepSeek R1: 1M * 0.55 + 1M * 2.19 = 2.74
+        self.assertAlmostEqual(report.overview["estimated_cost_usd"], 27.64, places=2)
+        self.assertAlmostEqual(report.fun_stats["cache_saved_usd"], 13.50, places=2)
+        self.assertAlmostEqual(report.fun_stats["cache_hit_pct"], 20.0, places=1)
+        digest = build_llm_digest(sessions, report)
+        self.assertAlmostEqual(digest["fun_summary"]["cache_saved_usd"], 13.50, places=2)
+        self.assertAlmostEqual(digest["fun_summary"]["cache_hit_pct"], 20.0, places=1)
+
+    def test_merge_reports_multi_device_and_streak_recalc(self) -> None:
+        from ai_year_report.analytics import merge_reports
+
+        dev_a = analyze_sessions(
+            [
+                SessionRecord(
+                    session_id="a1",
+                    source="claude_code",
+                    source_label="Claude Code",
+                    started_at="2026-05-01T10:00:00",
+                    model_raw="claude-sonnet-4",
+                    model_family="Claude",
+                    project_raw="/Users/alice/work-app",
+                    input_tokens=1_000_000,
+                    cached_input_tokens=500_000,
+                    output_tokens=200_000,
+                    tool_calls=8,
+                    messages=[
+                        MessageRecord(role="user", text="请帮忙优化 Python 性能", timestamp="2026-05-01T10:00:00"),
+                        MessageRecord(role="assistant", text="已优化。", timestamp="2026-05-01T10:00:08"),
+                    ],
+                ),
+                SessionRecord(
+                    session_id="a2",
+                    source="claude_code",
+                    source_label="Claude Code",
+                    started_at="2026-05-02T23:30:00",
+                    model_raw="claude-sonnet-4",
+                    model_family="Claude",
+                    input_tokens=500_000,
+                    output_tokens=100_000,
+                    tool_calls=4,
+                    messages=[
+                        MessageRecord(role="user", text="谢谢，再跑下测试", timestamp="2026-05-02T23:30:00"),
+                        MessageRecord(role="assistant", text="全部通过。", timestamp="2026-05-02T23:30:05"),
+                    ],
+                ),
+            ],
+            year=2026,
+        ).to_dict()
+
+        dev_b = analyze_sessions(
+            [
+                SessionRecord(
+                    session_id="b1",
+                    source="codex",
+                    source_label="Codex CLI",
+                    started_at="2026-05-03T02:45:00",
+                    model_raw="gpt-5-codex",
+                    model_family="Codex/GPT",
+                    project_raw="/Users/alice/home-lab",
+                    input_tokens=2_000_000,
+                    cached_input_tokens=1_000_000,
+                    output_tokens=300_000,
+                    tool_calls=15,
+                    messages=[
+                        MessageRecord(role="user", text="重构 Python 模块", timestamp="2026-05-03T02:45:00"),
+                        MessageRecord(role="user", text="不错，继续补单测", timestamp="2026-05-03T02:50:00"),
+                        MessageRecord(role="assistant", text="已补全。", timestamp="2026-05-03T02:51:00"),
+                    ],
+                ),
+                SessionRecord(
+                    session_id="b2",
+                    source="codex",
+                    source_label="Codex CLI",
+                    started_at="2026-05-04T14:00:00",
+                    model_raw="gpt-5-codex",
+                    model_family="Codex/GPT",
+                    input_tokens=500_000,
+                    output_tokens=100_000,
+                    tool_calls=3,
+                    messages=[
+                        MessageRecord(role="user", text="写发布脚本", timestamp="2026-05-04T14:00:00"),
+                        MessageRecord(role="assistant", text="完成。", timestamp="2026-05-04T14:00:05"),
+                    ],
+                ),
+            ],
+            year=2026,
+        ).to_dict()
+
+        merged = merge_reports([dev_a, dev_b])
+        self.assertEqual(merged["meta"]["merged_reports"], 2)
+        self.assertEqual(merged["overview"]["total_sessions"], 4)
+        self.assertEqual(merged["overview"]["total_turns"], 5)
+        self.assertEqual(merged["overview"]["active_days"], 4)
+        self.assertEqual(merged["overview"]["longest_streak"], 4)
+        self.assertEqual(merged["overview"]["tool_calls"], 30)
+        self.assertEqual(merged["late_night"]["latest_moment"]["time"], "02:50")
+        self.assertEqual(merged["late_night"]["longest_session"]["turns"], 2)
+        self.assertGreater(merged["fun_stats"]["cache_saved_usd"], 0.0)
+        self.assertGreater(merged["fun_stats"]["synergy_score"], 0)
+        self.assertEqual(len(merged["models"]), 2)
+        self.assertEqual(len(merged["sources"]), 2)
+
+        dev_other_year = analyze_sessions([], year=2025).to_dict()
+        with self.assertRaises(ValueError):
+            merge_reports([dev_a, dev_other_year])
+
+    def test_cli_doctor_merge_and_signature(self) -> None:
+        import io
+        from contextlib import redirect_stdout
+        from unittest import mock
+
+        from ai_year_report import cli
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            r1 = tmp / "r1.json"
+            r2 = tmp / "r2.json"
+            out_html = tmp / "merged.html"
+
+            rep1 = analyze_sessions(
+                [
+                    SessionRecord(
+                        session_id="m1",
+                        source="claude_code",
+                        source_label="Claude Code",
+                        started_at="2026-06-01T09:00:00",
+                        model_family="Claude",
+                        input_tokens=100_000,
+                        output_tokens=50_000,
+                        messages=[MessageRecord(role="user", text="写测试", timestamp="2026-06-01T09:00:00")],
+                    )
+                ],
+                year=2026,
+            ).to_dict()
+            rep2 = analyze_sessions(
+                [
+                    SessionRecord(
+                        session_id="m2",
+                        source="codex",
+                        source_label="Codex CLI",
+                        started_at="2026-06-02T09:00:00",
+                        model_family="Codex/GPT",
+                        input_tokens=200_000,
+                        output_tokens=50_000,
+                        messages=[MessageRecord(role="user", text="跑测试", timestamp="2026-06-02T09:00:00")],
+                    )
+                ],
+                year=2026,
+            ).to_dict()
+            r1.write_text(json.dumps(rep1, ensure_ascii=False), encoding="utf-8")
+            r2.write_text(json.dumps(rep2, ensure_ascii=False), encoding="utf-8")
+
+            # 1) --merge + --signature 端到端渲染
+            rc = cli.main(
+                [
+                    "--merge", str(r1), str(r2),
+                    "--signature", "  @dev_alice  ",
+                    "--output", str(out_html),
+                    "--no-png", "--no-open",
+                ]
+            )
+            self.assertEqual(rc, 0)
+            html_text = out_html.read_text(encoding="utf-8")
+            self.assertIn("@dev_alice", html_text)
+            self.assertIn('"merged_reports":2', html_text)
+
+            # 2) --from-json 与 --merge 互斥报错
+            rc_err = cli.main(["--from-json", str(r1), "--merge", str(r2), "--no-html"])
+            self.assertEqual(rc_err, 1)
+
+            # 3) --doctor 诊断模式
+            fake_diag = {
+                "year": 2026,
+                "items": [
+                    {
+                        "source": "claude_code",
+                        "status": "ok",
+                        "files_scanned": 5,
+                        "sessions": 3,
+                        "turns": 12,
+                        "estimated_tokens": 50000,
+                        "sub_sources": ["Claude Code"],
+                        "warnings": [],
+                    }
+                ],
+                "totals": {"files_scanned": 5, "sessions": 3, "turns": 12, "estimated_tokens": 50000},
+                "warnings": [],
+            }
+            buf = io.StringIO()
+            with mock.patch("ai_year_report.adapters.inspect_sources", return_value=fake_diag):
+                with redirect_stdout(buf):
+                    rc_doc = cli.main(["--doctor", "--year", "2026", "--sources", "claude_code"])
+            self.assertEqual(rc_doc, 0)
+            out_doc = buf.getvalue()
+            self.assertIn("本地数据源体检", out_doc)
+            self.assertIn("claude_code", out_doc)
+            self.assertIn("5.0 万", out_doc)
+
 
 if __name__ == "__main__":
     unittest.main()

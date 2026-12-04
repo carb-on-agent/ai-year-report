@@ -111,13 +111,9 @@
 ### 2.8 API 价格、字数与时间折算
 - **Token 估算回落**：若日志无真实 Token 字段，按中文字符 `1.5 字/token`、其他字符 `4 字/token` 估算。
 - **公开 API 阶梯参考价（USD / 1M tokens）**：
-  - `Claude`：输入 `$3.00` / 输出 `$15.00`
-  - `Codex/GPT`：输入 `$2.50` / 输出 `$10.00`
-  - `Gemini`：输入 `$1.25` / 输出 `$5.00`
-  - `DeepSeek`：输入 `$0.27` / 输出 `$1.10`
-  - `Qwen`：输入 `$0.40` / 输出 `$1.20`
-  - `Other`：输入 `$1.50` / 输出 `$6.00`
-  - **Prompt Cache 折价**：`cached_input_tokens` 按对应模型输入单价的 **10%** 计费，避免缓存命中被虚算。
+  - 优先按子型号匹配：`Claude Opus`（`$15.00 / $75.00`）、`Claude Haiku`（`$0.80 / $4.00`）、`Claude Sonnet`（`$3.00 / $15.00`）、`Gemini Flash-Lite`（`$0.10 / $0.40`）、`Gemini Flash`（`$0.15 / $0.60`）、`GPT/Codex nano`（`$0.10 / $0.40`）、`GPT/Codex mini`（`$0.25 / $2.00`）、`o1/o3`（`$10.00 / $40.00`）、`DeepSeek R1/Reasoner`（`$0.55 / $2.19`）。
+  - 未命中子型号时回落至模型家族默认价：`Claude`（`$3.00 / $15.00`）、`Codex/GPT`（`$2.50 / $10.00`）、`Gemini`（`$1.25 / $5.00`）、`DeepSeek`（`$0.27 / $1.10`）、`Qwen`（`$0.40 / $1.20`）、`Other`（`$1.50 / $6.00`）。
+  - **Prompt Cache 折价与省钱估算**：`cached_input_tokens` 按对应模型输入单价的 **10%** 计费，并同步在 `fun_stats` 中产出 `cache_saved_usd`（按 90% 差价估算省下的费用）与 `cache_hit_pct`（缓存命中率）。
 - **生活化换算**：
   - `books_equivalent`：`total_chars / 880,000`（《三体》全集约 88 万字）
   - `saved_hours`：`ai_output_chars / 2,500`（按 2,500 字符/小时估算节省打字时间），`saved_workdays = saved_hours / 8`
@@ -161,12 +157,15 @@
 | `--digest-out` | `None` | 导出 ≤7.5KB 脱敏 `digest.json` 路径 |
 | `--commentary` | `None` | 读取并合并宿主 Agent 生成的 `commentary.json` |
 | `--from-json` | `None` | 从已有 `report.json` 直接加载（配合 `--commentary` 秒级重渲染） |
+| `--merge` | `None` | 合并多台设备生成的同一年份 `report.json`（支持传入多个路径，与 `--from-json` 互斥） |
+| `--doctor` | `False` | 诊断模式：逐项检查本机各工具日志扫描状态并打印汇总，不生成报告 |
 | `--extra-file` | `None` | 额外导入外部 `.zip`/`.json` 聊天导出，可重复指定 |
 | `--sources` | 全部 11 款工具 | 逗号限定本地数据源（自动去重，已选 `cline_family` 时忽略子别名） |
 | `--ratio` | `3:4` | 海报画幅：`3:4` / `9:16` / `16:9` |
 | `--theme` | `cyber` | 海报皮肤：`cyber` / `obsidian` / `netease` / `light` / `terminal` |
 | `--mode` | `poster` | 默认打开视图：`poster`（海报工作台）或 `story`（6 幕 3D 动画） |
 | `--lang` | `zh` | 界面与海报语言：`zh` / `en` |
+| `--signature` | `""` | 可选海报与动画页眉署名（如 `@yourname`，最多 32 字符） |
 | `--png-out` | 与 HTML 同名 `.png` | 指定高清 PNG 输出路径 |
 | `--no-png` | `False` | 跳过无头浏览器 PNG 直出 |
 | `--no-html` | `False` | 仅统计与导出 JSON/摘要，不生成 HTML 与 PNG（适合分步第 1 阶段） |

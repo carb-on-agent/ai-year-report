@@ -267,18 +267,8 @@ def _dedupe_selected_sources(raw_sources: Sequence[str]) -> List[str]:
     return cleaned
 
 
-def collect_sessions(
-    year: int,
-    sources: Optional[List[str]] = None,
-    extra_files: Optional[List[str]] = None,
-) -> Tuple[List[SessionRecord], Dict[str, Any]]:
-    """从各本地客户端及可选导出文件收集指定年份的会话记录。
-
-    返回 (sessions, meta)，其中 meta 包含：
-    - sources_found: list[str]
-    - total_files_scanned: int
-    - warnings: list[str]
-    """
+def _build_collector_registry() -> Dict[str, Any]:
+    """延迟加载并返回全部内置数据源采集器映射表。"""
     from ai_year_report.adapters import (
         antigravity,
         claude_code,
@@ -286,13 +276,12 @@ def collect_sessions(
         codex,
         cursor,
         deepseek_harness,
-        exports,
         gemini_cli,
         kiro,
         opencode,
     )
 
-    registry = {
+    return {
         "claude_code": claude_code.collect_sessions,
         "codex": codex.collect_sessions,
         "antigravity": antigravity.collect_sessions,
@@ -306,6 +295,171 @@ def collect_sessions(
         "kiro": kiro.collect_sessions,
         "deepseek_harness": deepseek_harness.collect_sessions,
     }
+
+
+def _summarize_sessions_quick(sessions: Sequence[SessionRecord]) -> Tuple[int, int]:
+    """轻量汇总一批会话的 (总轮数, 总 Token)，用于 --doctor 诊断展示。"""
+    turns = 0
+    tokens = 0
+    for rec in sessions:
+        u_msgs = sum(1 for m in rec.messages if m.role == "user")
+        a_msgs = sum(1 for m in rec.messages if m.role == "assistant")
+        turns += u_msgs if u_msgs > 0 else (1 if a_msgs > 0 else 0)
+        msg_tok = sum(max(0, m.input_tokens) + max(0, m.output_tokens) for m in rec.messages)
+        rec_tok = max(0, rec.input_tokens) + max(0, rec.output_tokens)
+        est_tok = max(rec_tok, msg_tok)
+        if est_tok == 0:
+            chars = sum(len(m.text or "") for m in rec.messages if m.role in ("user", "assistant"))
+            est_tok = chars // 3
+        tokens += est_tok
+    return turns, tokens
+
+
+def inspect_sources(
+    year: int,
+    sources: Optional[List[str]] = None,
+    extra_files: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """逐项诊断本机各数据源与可选导出包的扫描状态，不输出任何对话原文。"""
+    from ai_year_report.adapters import exports
+
+    registry = _build_collector_registry()
+    selected = list(BUILTIN_SOURCES) if sources is None else _dedupe_selected_sources(sources)
+
+    items: List[Dict[str, Any]] = []
+    all_warnings: List[str] = []
+    total_files = 0
+    total_sessions = 0
+    total_turns = 0
+    total_tokens = 0
+
+    for src in selected:
+        collector = registry.get(src)
+        if collector is None:
+            warn = f"未知数据源名称，已跳过: {src}"
+            all_warnings.append(warn)
+            items.append(
+                {
+                    "source": src,
+                    "status": "unknown",
+                    "files_scanned": 0,
+                    "sessions": 0,
+                    "turns": 0,
+                    "estimated_tokens": 0,
+                    "sub_sources": [],
+                    "warnings": [warn],
+                }
+            )
+            continue
+
+        try:
+            src_sessions, scanned, src_warnings = collector(year=year)
+            turns, tokens = _summarize_sessions_quick(src_sessions)
+            sub_sources = sorted({s.source_label or s.source for s in src_sessions})
+            status = "ok" if src_sessions else "empty"
+            items.append(
+                {
+                    "source": src,
+                    "status": status,
+                    "files_scanned": scanned,
+                    "sessions": len(src_sessions),
+                    "turns": turns,
+                    "estimated_tokens": tokens,
+                    "sub_sources": sub_sources,
+                    "warnings": list(src_warnings),
+                }
+            )
+            total_files += scanned
+            total_sessions += len(src_sessions)
+            total_turns += turns
+            total_tokens += tokens
+            all_warnings.extend(src_warnings)
+        except Exception as exc:
+            warn = f"采集 {src} 失败: {exc}"
+            all_warnings.append(warn)
+            items.append(
+                {
+                    "source": src,
+                    "status": "error",
+                    "files_scanned": 0,
+                    "sessions": 0,
+                    "turns": 0,
+                    "estimated_tokens": 0,
+                    "sub_sources": [],
+                    "warnings": [warn],
+                }
+            )
+
+    if extra_files:
+        for file_path in extra_files:
+            label = f"extra:{Path(file_path).expanduser().name}"
+            try:
+                exp_sessions, scanned, exp_warnings = exports.collect_sessions(
+                    year=year, extra_files=[file_path]
+                )
+                turns, tokens = _summarize_sessions_quick(exp_sessions)
+                sub_sources = sorted({s.source_label or s.source for s in exp_sessions})
+                items.append(
+                    {
+                        "source": label,
+                        "status": "ok" if exp_sessions else "empty",
+                        "files_scanned": scanned,
+                        "sessions": len(exp_sessions),
+                        "turns": turns,
+                        "estimated_tokens": tokens,
+                        "sub_sources": sub_sources,
+                        "warnings": list(exp_warnings),
+                    }
+                )
+                total_files += scanned
+                total_sessions += len(exp_sessions)
+                total_turns += turns
+                total_tokens += tokens
+                all_warnings.extend(exp_warnings)
+            except Exception as exc:
+                warn = f"解析额外导出文件失败 ({file_path}): {exc}"
+                all_warnings.append(warn)
+                items.append(
+                    {
+                        "source": label,
+                        "status": "error",
+                        "files_scanned": 0,
+                        "sessions": 0,
+                        "turns": 0,
+                        "estimated_tokens": 0,
+                        "sub_sources": [],
+                        "warnings": [warn],
+                    }
+                )
+
+    return {
+        "year": year,
+        "items": items,
+        "totals": {
+            "files_scanned": total_files,
+            "sessions": total_sessions,
+            "turns": total_turns,
+            "estimated_tokens": total_tokens,
+        },
+        "warnings": all_warnings,
+    }
+
+
+def collect_sessions(
+    year: int,
+    sources: Optional[List[str]] = None,
+    extra_files: Optional[List[str]] = None,
+) -> Tuple[List[SessionRecord], Dict[str, Any]]:
+    """从各本地客户端及可选导出文件收集指定年份的会话记录。
+
+    返回 (sessions, meta)，其中 meta 包含：
+    - sources_found: list[str]
+    - total_files_scanned: int
+    - warnings: list[str]
+    """
+    from ai_year_report.adapters import exports
+
+    registry = _build_collector_registry()
 
     selected = list(BUILTIN_SOURCES) if sources is None else _dedupe_selected_sources(sources)
 
@@ -364,6 +518,7 @@ __all__ = [
     "collect_sessions",
     "extract_project_name",
     "filter_messages_by_year",
+    "inspect_sources",
     "parse_timestamp",
     "pick_primary_model",
 ]

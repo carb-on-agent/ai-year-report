@@ -13,7 +13,7 @@
   </tr>
 </table>
 
-*示例图由合成数据生成。打开生成的单文件 HTML 可切换中/英文、5 套主题（暗黑霓虹 / 黑曜黑金 / 绯红暗夜 / 极简杂志白 / 复古终端）、3 种比例（`3:4` / `9:16` / `16:9`）、隐去金额与日期视图，并播放 3D 粒子动画或导出 9:16 短视频。*
+*示例图由合成数据生成。打开生成的单文件 HTML 可切换中/英文、5 套主题（暗黑霓虹 / 黑曜黑金 / 绯红暗夜 / 极简杂志白 / 复古终端）、3 种比例（`3:4` / `9:16` / `16:9`）、隐去金额与日期、自定义署名/词云隐私筛选/本地配乐，并播放 3D 粒子动画或导出 9:16 短视频。*
 
 ---
 
@@ -86,7 +86,7 @@ python3 skills/ai-year-report/scripts/run.py --year 2026 --no-open
 | 工具调用 | 15% | 轮均工具调用 | 2.0 次 / 轮 |
 | 连续打卡 | 15% | 最长连续天数 | 14 天 |
 
-- **数据边界**：统计仅覆盖本机现存日志，按本机时区归属年份；「API 价格」按各模型家族公开阶梯价与 Prompt Cache 10% 折价估算；渲染 HTML 时默认剥离原始路径、项目名与对话原文（可通过 `--include-raw` 保留）。
+- **数据边界**：统计仅覆盖本机现存日志，按本机时区归属年份；「API 价格」优先按子型号公开价（如 Opus / Haiku / Flash / mini / o1 / o3 / R1）与 Prompt Cache 10% 折价估算，未命中时回落至模型家族参考价；渲染 HTML 时默认剥离原始路径、项目名与对话原文（可通过 `--include-raw` 保留）。
 - **详细规范**：评分公式、勋章阈值、数据源路径与 JSON Schema 见 [references/scoring-and-schema.md](skills/ai-year-report/references/scoring-and-schema.md)；Agent 工作流定义见 [SKILL.md](skills/ai-year-report/SKILL.md)。
 
 ---
@@ -122,6 +122,9 @@ claude plugin install ai-year-report@ai-year-report
 | `--lang` | `zh` | 界面与海报语言：`zh` 或 `en` |
 | `--sources` | 全部本机工具 | 逗号分隔限定数据源，如 `claude_code,codex,antigravity,cursor,opencode,gemini_cli,cline_family,kiro,deepseek_harness` |
 | `--extra-file` | — | 导入 `.zip` / `.json` 聊天导出文件，可重复指定 |
+| `--merge` | — | 合并多台设备生成的同一年份 `report.json`（支持多个路径），无损重算热力图与连续天数 |
+| `--doctor` | `False` | 诊断模式：逐项检查本机各工具日志扫描状态并打印汇总，不生成文件 |
+| `--signature` | — | 可选海报与动画署名（如 `@yourname`，最多 32 字符） |
 | `--output` | `ai-year-report-<year>.html` | HTML 输出路径，同目录默认生成同名 `.png` |
 | `--no-html` | `False` | 仅导出 JSON / 摘要，不生成 HTML 与 PNG |
 | `--no-open` | `False` | 生成后不自动打开浏览器（样式参数会写入 HTML 默认配置） |

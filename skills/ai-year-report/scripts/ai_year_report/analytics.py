@@ -34,6 +34,34 @@ _MODEL_PRICING_USD_PER_M: Dict[str, Tuple[float, float]] = {
     "Other": (1.50, 6.00),
 }
 
+_OPENAI_HIGH_REASONING_RE = re.compile(r"(?:^|[-_/.:\s])o[13](?:$|[-_/.:\s])")
+_DEEPSEEK_R1_RE = re.compile(r"(?:^|[-_/.:\s])r1(?:$|[-_/.:\s])")
+
+
+def _resolve_model_pricing(model_raw: str, family: str) -> Tuple[float, float]:
+    """按原始模型标识匹配精细子型号单价，未命中时回落至模型家族默认价。"""
+    raw = (model_raw or "").lower()
+    if raw:
+        if "opus" in raw:
+            return (15.00, 75.00)
+        if "haiku" in raw:
+            return (0.80, 4.00)
+        if "sonnet" in raw:
+            return (3.00, 15.00)
+        if "flash-lite" in raw or "flash_lite" in raw:
+            return (0.10, 0.40)
+        if "flash" in raw and ("gemini" in raw or family == "Gemini"):
+            return (0.15, 0.60)
+        if "nano" in raw and family == "Codex/GPT":
+            return (0.10, 0.40)
+        if "mini" in raw and family == "Codex/GPT":
+            return (0.25, 2.00)
+        if family == "Codex/GPT" and _OPENAI_HIGH_REASONING_RE.search(raw):
+            return (10.00, 40.00)
+        if family == "DeepSeek" and ("reasoner" in raw or _DEEPSEEK_R1_RE.search(raw)):
+            return (0.55, 2.19)
+    return _MODEL_PRICING_USD_PER_M.get(family, _MODEL_PRICING_USD_PER_M["Other"])
+
 # 《三体》三部曲全集约 88 万字
 _THREE_BODY_CHARS = 880_000.0
 
@@ -954,6 +982,7 @@ def analyze_sessions(
     total_cached_tokens = 0
     total_output_tokens = 0
     total_cost_usd = 0.0
+    total_cache_saved_usd = 0.0
     total_tool_calls = 0
 
     model_stats: Dict[str, Dict[str, int]] = defaultdict(lambda: {"sessions": 0, "turns": 0, "tokens": 0})
@@ -1020,14 +1049,16 @@ def analyze_sessions(
         total_cached_tokens += s_cached_tokens
         total_output_tokens += s_out_tokens
 
-        # Prompt Cache 读取按各厂商通用 10% 阶梯单价估算，避免缓存命中被按全价虚算
+        # Prompt Cache 读取按各厂商通用 10% 阶梯单价估算，避免缓存命中被按全价虚算；同时统计缓存省下的费用
         s_uncached_in = max(0, s_in_tokens - s_cached_tokens)
-        in_price, out_price = _MODEL_PRICING_USD_PER_M.get(fam, _MODEL_PRICING_USD_PER_M["Other"])
+        in_price, out_price = _resolve_model_pricing(s.model_raw, fam)
         total_cost_usd += (
             (s_uncached_in / 1_000_000.0) * in_price
             + (s_cached_tokens / 1_000_000.0) * (in_price * 0.10)
             + (s_out_tokens / 1_000_000.0) * out_price
         )
+        if s_cached_tokens > 0:
+            total_cache_saved_usd += (s_cached_tokens / 1_000_000.0) * (in_price * 0.90)
 
         msg_tool_calls = sum(max(0, m.tool_calls) for m in s.messages)
         s_tool_calls = max(max(0, s.tool_calls), msg_tool_calls)
@@ -1294,6 +1325,7 @@ def analyze_sessions(
         user_texts=user_texts,
         total_chars=total_chars,
         total_user_chars=total_user_chars,
+        cache_saved_usd=total_cache_saved_usd,
     )
 
     ai_commentary = _build_default_commentary(
@@ -1378,6 +1410,7 @@ def _build_fun_stats_and_milestones(
     user_texts: Sequence[str],
     total_chars: int,
     total_user_chars: int,
+    cache_saved_usd: float = 0.0,
 ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
     """计算零隐私泄露的趣味反差统计、五维能力雷达、成就勋章与年度高光节点。"""
     weekend_turns = 0
@@ -1409,6 +1442,66 @@ def _build_fun_stats_and_milestones(
                 "turns": len(counted_u) if counted_u else len(s.messages),
                 "source": src_label,
             }
+
+    # 用真实用户发言的中位数反映“手打提问字数”，避免偶尔大段粘贴日志拉偏均值
+    real_lens = sorted(len(t.strip()) for t in user_texts if t.strip())
+    if real_lens:
+        mid = len(real_lens) // 2
+        avg_chars_int = real_lens[mid]
+        real_typed_chars = sum(min(l, 500) for l in real_lens)
+    else:
+        avg_chars_int = 0
+        real_typed_chars = 0
+
+    question_count = sum(1 for t in user_texts if "?" in t or "？" in t)
+    exclamation_count = sum(1 for t in user_texts if "!" in t or "！" in t)
+    ai_chars = max(0, total_chars - total_user_chars)
+
+    return _assemble_fun_stats_and_milestones(
+        year=year,
+        daily_counts=daily_counts,
+        hourly=hourly,
+        overview=overview,
+        models=models,
+        tone=tone,
+        late_night=late_night,
+        ai_chars=ai_chars,
+        real_typed_chars=real_typed_chars,
+        avg_chars_int=avg_chars_int,
+        question_count=question_count,
+        exclamation_count=exclamation_count,
+        day_sessions=day_sessions,
+        day_tools=day_tools,
+        first_session=first_session,
+        peak_tool_session=peak_tool_session,
+        cache_saved_usd=cache_saved_usd,
+    )
+
+
+def _assemble_fun_stats_and_milestones(
+    *,
+    year: int,
+    daily_counts: Dict[str, int],
+    hourly: Sequence[int],
+    overview: Dict[str, Any],
+    models: Sequence[Dict[str, Any]],
+    tone: Dict[str, Any],
+    late_night: Dict[str, Any],
+    ai_chars: int,
+    real_typed_chars: int,
+    avg_chars_int: int,
+    question_count: int,
+    exclamation_count: int,
+    day_sessions: Dict[str, int],
+    day_tools: Dict[str, int],
+    first_session: Optional[Tuple[str, str]],
+    peak_tool_session: Optional[Dict[str, Any]],
+    cache_saved_usd: float = 0.0,
+) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    """根据已聚合统计量计算趣味指标、五维雷达、成就勋章、综合分与里程碑（供单机与多机合并共用）。"""
+    weekend_turns = 0
+    total_dated_turns = 0
+    weekday_turns = [0] * 7
 
     for d_iso, cnt in daily_counts.items():
         try:
@@ -1451,19 +1544,6 @@ def _build_fun_stats_and_milestones(
         day_pct, eve_pct, late_dp_pct = 0.0, 0.0, 0.0
     daypart_pct = {"day": day_pct, "evening": eve_pct, "late": late_dp_pct}
 
-    # 用真实用户发言的中位数反映“手打提问字数”，避免偶尔大段粘贴日志拉偏均值
-    real_lens = sorted(len(t.strip()) for t in user_texts if t.strip())
-    if real_lens:
-        mid = len(real_lens) // 2
-        avg_chars_int = real_lens[mid]
-        real_typed_chars = sum(min(l, 500) for l in real_lens)
-    else:
-        avg_chars_int = 0
-        real_typed_chars = 0
-
-    question_count = sum(1 for t in user_texts if "?" in t or "？" in t)
-    exclamation_count = sum(1 for t in user_texts if "!" in t or "！" in t)
-
     if avg_chars_int < 25:
         prompt_style = "简短直接"
     elif avg_chars_int <= 80:
@@ -1471,7 +1551,6 @@ def _build_fun_stats_and_milestones(
     else:
         prompt_style = "详细描述"
 
-    ai_chars = max(0, total_chars - total_user_chars)
     ai_reply_ratio = round(ai_chars / max(1, real_typed_chars), 1) if real_typed_chars > 0 else 0.0
     # 按人类每小时约 2500 字/代码字符折算 AI 替你省下的纯打字时间
     saved_hours = round(ai_chars / 2500.0, 1)
@@ -1652,6 +1731,9 @@ def _build_fun_stats_and_milestones(
     first_active_date = active_dates_sorted[0] if active_dates_sorted else ""
     last_active_date = active_dates_sorted[-1] if active_dates_sorted else ""
     is_partial_year = bool(active_span_days > 0 and active_span_days < 180)
+    in_tok_val = int(overview.get("input_tokens") or 0)
+    cached_tok_val = int(overview.get("cached_input_tokens") or 0)
+    cache_hit_pct = round(cached_tok_val / in_tok_val * 100.0, 1) if in_tok_val > 0 else 0.0
 
     fun_stats: Dict[str, Any] = {
         "weekend_pct": weekend_pct,
@@ -1675,6 +1757,8 @@ def _build_fun_stats_and_milestones(
         "saved_hours": saved_hours,
         "saved_workdays": saved_workdays,
         "coffee_cups": coffee_cups,
+        "cache_saved_usd": round(max(0.0, float(cache_saved_usd)), 2),
+        "cache_hit_pct": cache_hit_pct,
         "tier": tier,
         "radar": radar,
         "achievements": achievements,
@@ -1801,3 +1885,504 @@ def _build_fun_stats_and_milestones(
 
     milestones.sort(key=lambda item: item["date"])
     return fun_stats, milestones
+
+
+def _latest_moment_rank(moment: Dict[str, Any]) -> Tuple[int, int]:
+    """按与 analyze_sessions 相同的凌晨优先规则比较最晚时刻。"""
+    t_str = str(moment.get("time") or "").strip()
+    m = re.match(r"^(\d{1,2}):(\d{2})$", t_str)
+    if not m:
+        return (-1, -1)
+    hh, mm = int(m.group(1)), int(m.group(2))
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        return (-1, -1)
+    is_after_midnight = 1 if 0 <= hh < 6 else 0
+    return (is_after_midnight, hh * 60 + mm)
+
+
+def _merge_ranked_counts(
+    items_lists: Sequence[Sequence[Dict[str, Any]]],
+    *,
+    key_field: str,
+    limit: int,
+    case_insensitive: bool = False,
+) -> List[Dict[str, Any]]:
+    """合并多个 {key_field, count} 榜单并按计数降序截取前 limit 项。"""
+    counts: Counter[str] = Counter()
+    display: Dict[str, str] = {}
+    for seq in items_lists:
+        for item in seq:
+            if not isinstance(item, dict):
+                continue
+            raw_key = str(item.get(key_field) or "").strip()
+            cnt = int(item.get("count") or 0)
+            if not raw_key or cnt <= 0:
+                continue
+            norm = raw_key.lower() if case_insensitive else raw_key
+            if norm not in display:
+                display[norm] = raw_key
+            counts[norm] += cnt
+    return [{key_field: display[k], "count": c} for k, c in counts.most_common(limit)]
+
+
+def merge_reports(reports: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """将多台设备生成的同一年份 WrappedReport JSON 无损合并为一份年度报告。"""
+    if not reports:
+        raise ValueError("至少需要提供 1 份报告用于合并")
+    for idx, rep in enumerate(reports):
+        if not isinstance(rep, dict):
+            raise ValueError(f"第 {idx + 1} 份待合并报告不是合法 JSON 对象")
+
+    if len(reports) == 1:
+        return copy.deepcopy(reports[0])
+
+    years = sorted({
+        int((r.get("meta") or {}).get("year"))
+        for r in reports
+        if isinstance((r.get("meta") or {}).get("year"), int)
+    })
+    if len(years) > 1:
+        raise ValueError(f"待合并报告包含不同年份，无法合并: {', '.join(str(y) for y in years)}")
+    year = years[0] if years else datetime.now().year
+
+    # 1. 合并元信息与总览基础累计量
+    sources_found_set = set()
+    total_files_scanned = 0
+    warnings: List[str] = []
+    seen_warnings = set()
+
+    total_sessions = 0
+    total_turns = 0
+    user_messages = 0
+    assistant_messages = 0
+    total_chars = 0
+    total_input_tokens = 0
+    total_cached_tokens = 0
+    total_output_tokens = 0
+    estimated_tokens_sum = 0
+    total_cost_usd = 0.0
+    total_tool_calls = 0
+    fallback_active_days = 0
+    fallback_longest_streak = 0
+
+    daily_counts: Dict[str, int] = defaultdict(int)
+    hourly = [0] * 24
+
+    model_stats: Dict[str, Dict[str, int]] = defaultdict(lambda: {"sessions": 0, "turns": 0, "tokens": 0})
+    source_stats: Dict[str, Dict[str, Any]] = {}
+    monthly_sessions: Dict[str, int] = defaultdict(int)
+    monthly_turns: Dict[str, int] = defaultdict(int)
+    monthly_source_turns: Dict[str, Counter[str]] = defaultdict(Counter)
+    monthly_model_turns: Dict[str, Counter[str]] = defaultdict(Counter)
+
+    polite_total = 0
+    impatient_total = 0
+    polite_word_lists: List[Sequence[Dict[str, Any]]] = []
+    impatient_word_lists: List[Sequence[Dict[str, Any]]] = []
+    catchphrase_lists: List[Sequence[Dict[str, Any]]] = []
+    keyword_lists: List[Sequence[Dict[str, Any]]] = []
+
+    late_sessions = 0
+    best_latest_moment: Dict[str, Any] = {
+        "date": "",
+        "time": "",
+        "source": "",
+        "snippet_safe": "",
+        "snippet_raw": "",
+    }
+    best_latest_rank = (-1, -1)
+    best_longest_session: Dict[str, Any] = {
+        "date": "",
+        "turns": 0,
+        "source": "",
+        "project_safe": "",
+        "project_raw": "",
+    }
+
+    raw_project_stats: Dict[str, Dict[str, int]] = defaultdict(lambda: {"sessions": 0, "turns": 0})
+    safe_project_entries: List[Tuple[int, int]] = []
+
+    ai_chars_sum = 0
+    real_typed_chars_sum = 0
+    weighted_avg_chars_num = 0.0
+    weighted_avg_chars_den = 0
+    question_count = 0
+    exclamation_count = 0
+    cache_saved_usd_sum = 0.0
+    day_sessions: Dict[str, int] = defaultdict(int)
+    day_tools: Dict[str, int] = defaultdict(int)
+    first_session: Optional[Tuple[str, str]] = None
+    peak_tool_session: Optional[Dict[str, Any]] = None
+
+    for rep in reports:
+        meta = rep.get("meta") or {}
+        for sf in meta.get("sources_found") or []:
+            if sf:
+                sources_found_set.add(str(sf))
+        total_files_scanned += max(0, int(meta.get("total_files_scanned") or 0))
+        for w in meta.get("warnings") or []:
+            w_str = str(w)
+            if w_str and w_str not in seen_warnings:
+                seen_warnings.add(w_str)
+                warnings.append(w_str)
+
+        ov = rep.get("overview") or {}
+        r_sessions = max(0, int(ov.get("total_sessions") or 0))
+        r_turns = max(0, int(ov.get("total_turns") or 0))
+        r_user_msgs = max(0, int(ov.get("user_messages") or 0))
+        r_chars = max(0, int(ov.get("total_chars") or 0))
+        total_sessions += r_sessions
+        total_turns += r_turns
+        user_messages += r_user_msgs
+        assistant_messages += max(0, int(ov.get("assistant_messages") or 0))
+        total_chars += r_chars
+        total_input_tokens += max(0, int(ov.get("input_tokens") or 0))
+        total_cached_tokens += max(0, int(ov.get("cached_input_tokens") or 0))
+        total_output_tokens += max(0, int(ov.get("output_tokens") or 0))
+        estimated_tokens_sum += max(0, int(ov.get("estimated_tokens") or 0))
+        total_cost_usd += max(0.0, float(ov.get("estimated_cost_usd") or 0.0))
+        total_tool_calls += max(0, int(ov.get("tool_calls") or 0))
+        fallback_active_days = max(fallback_active_days, max(0, int(ov.get("active_days") or 0)))
+        fallback_longest_streak = max(fallback_longest_streak, max(0, int(ov.get("longest_streak") or 0)))
+
+        for cell in rep.get("heatmap") or []:
+            if not isinstance(cell, dict):
+                continue
+            d_str = str(cell.get("date") or "").strip()
+            cnt = max(0, int(cell.get("count") or 0))
+            if d_str and cnt > 0:
+                daily_counts[d_str] += cnt
+
+        r_hourly = rep.get("hourly") or []
+        for idx in range(min(24, len(r_hourly))):
+            hourly[idx] += max(0, int(r_hourly[idx] or 0))
+
+        for m_item in rep.get("models") or []:
+            if not isinstance(m_item, dict):
+                continue
+            fam = str(m_item.get("family") or "Other")
+            model_stats[fam]["sessions"] += max(0, int(m_item.get("sessions") or 0))
+            model_stats[fam]["turns"] += max(0, int(m_item.get("turns") or 0))
+            model_stats[fam]["tokens"] += max(0, int(m_item.get("tokens") or 0))
+
+        for s_item in rep.get("sources") or []:
+            if not isinstance(s_item, dict):
+                continue
+            s_key = str(s_item.get("source") or "unknown")
+            s_label = str(s_item.get("label") or _SOURCE_LABELS.get(s_key, s_key))
+            if s_key not in source_stats:
+                source_stats[s_key] = {"source": s_key, "label": s_label, "sessions": 0, "turns": 0}
+            source_stats[s_key]["sessions"] += max(0, int(s_item.get("sessions") or 0))
+            source_stats[s_key]["turns"] += max(0, int(s_item.get("turns") or 0))
+
+        for mo in rep.get("monthly") or []:
+            if not isinstance(mo, dict):
+                continue
+            m_key = str(mo.get("month") or "").strip()
+            if not m_key:
+                continue
+            mo_sessions = max(0, int(mo.get("sessions") or 0))
+            mo_turns = max(0, int(mo.get("turns") or 0))
+            monthly_sessions[m_key] += mo_sessions
+            monthly_turns[m_key] += mo_turns
+            weight = max(1, mo_turns) if (mo_sessions > 0 or mo_turns > 0) else 0
+            if weight > 0:
+                if mo.get("top_source"):
+                    monthly_source_turns[m_key][str(mo["top_source"])] += weight
+                if mo.get("top_model"):
+                    monthly_model_turns[m_key][str(mo["top_model"])] += weight
+
+        t_obj = rep.get("tone") or {}
+        polite_total += max(0, int(t_obj.get("polite_count") or 0))
+        impatient_total += max(0, int(t_obj.get("impatient_count") or 0))
+        polite_word_lists.append(t_obj.get("top_polite_words") or [])
+        impatient_word_lists.append(t_obj.get("top_impatient_words") or [])
+        catchphrase_lists.append(t_obj.get("catchphrases") or [])
+        keyword_lists.append(rep.get("top_keywords") or [])
+
+        ln_obj = rep.get("late_night") or {}
+        late_sessions += max(0, int(ln_obj.get("late_sessions") or 0))
+        cand_latest = ln_obj.get("latest_moment") or {}
+        if isinstance(cand_latest, dict):
+            cand_rank = _latest_moment_rank(cand_latest)
+            if cand_rank > best_latest_rank:
+                best_latest_rank = cand_rank
+                best_latest_moment = copy.deepcopy(cand_latest)
+        cand_longest = ln_obj.get("longest_session") or {}
+        if isinstance(cand_longest, dict) and int(cand_longest.get("turns") or 0) > int(best_longest_session.get("turns") or 0):
+            best_longest_session = copy.deepcopy(cand_longest)
+
+        for p in rep.get("projects_raw") or []:
+            if isinstance(p, dict) and p.get("name"):
+                pname = str(p["name"])
+                raw_project_stats[pname]["sessions"] += max(0, int(p.get("sessions") or 0))
+                raw_project_stats[pname]["turns"] += max(0, int(p.get("turns") or 0))
+        if not (rep.get("projects_raw") or []):
+            for p in rep.get("projects_safe") or []:
+                if isinstance(p, dict):
+                    safe_project_entries.append(
+                        (max(0, int(p.get("turns") or 0)), max(0, int(p.get("sessions") or 0)))
+                    )
+
+        fun = rep.get("fun_stats") or {}
+        r_ai_chars = max(0, int(fun.get("ai_output_chars") or 0))
+        r_typed_chars = max(0, int(fun.get("user_typed_chars") or 0))
+        if r_ai_chars == 0 and r_chars > 0:
+            r_ai_chars = max(0, r_chars - r_typed_chars)
+        ai_chars_sum += r_ai_chars
+        real_typed_chars_sum += r_typed_chars
+        r_avg_u = max(0, int(fun.get("avg_user_chars") or 0))
+        if r_avg_u > 0:
+            w_u = max(1, r_user_msgs or r_turns)
+            weighted_avg_chars_num += r_avg_u * w_u
+            weighted_avg_chars_den += w_u
+        question_count += max(0, int(fun.get("question_count") or 0))
+        exclamation_count += max(0, int(fun.get("exclamation_count") or 0))
+        cache_saved_usd_sum += max(0.0, float(fun.get("cache_saved_usd") or 0.0))
+
+        b_day = fun.get("busiest_day") or {}
+        if isinstance(b_day, dict) and b_day.get("date"):
+            b_iso = str(b_day["date"])
+            day_sessions[b_iso] += max(0, int(b_day.get("sessions") or 0))
+            day_tools[b_iso] += max(0, int(b_day.get("tool_calls") or 0))
+
+        p_tool = fun.get("peak_tool_session") or {}
+        if isinstance(p_tool, dict) and int(p_tool.get("tool_calls") or 0) > 0:
+            if peak_tool_session is None or int(p_tool["tool_calls"]) > int(peak_tool_session.get("tool_calls") or 0):
+                peak_tool_session = copy.deepcopy(p_tool)
+
+        for ms in rep.get("milestones") or []:
+            if isinstance(ms, dict) and ms.get("tag") == "首次记录" and ms.get("date"):
+                ms_date = str(ms["date"])
+                ms_head = str(ms.get("headline") or "").replace("启用 ", "").strip() or "AI"
+                if first_session is None or ms_date < first_session[0]:
+                    first_session = (ms_date, ms_head)
+
+    # 2. 重算日期热力图、活跃天数与连续打卡
+    active_date_objs: List[date] = []
+    for d_iso, cnt in daily_counts.items():
+        if cnt <= 0:
+            continue
+        try:
+            active_date_objs.append(date.fromisoformat(d_iso))
+        except ValueError:
+            continue
+
+    active_days = len(set(active_date_objs)) if active_date_objs else fallback_active_days
+    longest_streak = _compute_longest_streak(active_date_objs) if active_date_objs else fallback_longest_streak
+    estimated_tokens = max(estimated_tokens_sum, total_input_tokens + total_output_tokens)
+
+    overview: Dict[str, Any] = {
+        "total_sessions": total_sessions,
+        "total_turns": total_turns,
+        "user_messages": user_messages,
+        "assistant_messages": assistant_messages,
+        "total_chars": total_chars,
+        "estimated_tokens": estimated_tokens,
+        "input_tokens": total_input_tokens,
+        "cached_input_tokens": min(total_input_tokens, total_cached_tokens),
+        "output_tokens": total_output_tokens,
+        "estimated_cost_usd": round(total_cost_usd, 2),
+        "books_equivalent": round(total_chars / _THREE_BODY_CHARS, 2),
+        "books_label": "《三体》全集",
+        "active_days": active_days,
+        "longest_streak": longest_streak,
+        "tool_calls": total_tool_calls,
+        "avg_turns_per_session": round(total_turns / total_sessions, 1) if total_sessions > 0 else 0.0,
+    }
+
+    # 3. 模型与来源占比重算
+    total_turns_for_pct = max(1, total_turns) if total_turns > 0 else max(1, total_sessions)
+    total_model_tokens = sum(st["tokens"] for st in model_stats.values())
+    use_token_pct = total_model_tokens > 0
+    models_list: List[Dict[str, Any]] = []
+    for fam, st in sorted(
+        model_stats.items(),
+        key=lambda kv: (kv[1]["tokens"], kv[1]["turns"], kv[1]["sessions"])
+        if use_token_pct
+        else (kv[1]["turns"], kv[1]["sessions"]),
+        reverse=True,
+    ):
+        if use_token_pct:
+            pct_val = round(st["tokens"] / total_model_tokens * 100.0, 1)
+        else:
+            num = st["turns"] if total_turns > 0 else st["sessions"]
+            pct_val = round(num / total_turns_for_pct * 100.0, 1) if total_sessions > 0 else 0.0
+        models_list.append(
+            {
+                "family": fam,
+                "sessions": st["sessions"],
+                "turns": st["turns"],
+                "tokens": st["tokens"],
+                "pct": pct_val,
+            }
+        )
+
+    sources_list: List[Dict[str, Any]] = []
+    for st in sorted(
+        source_stats.values(), key=lambda item: (item["turns"], item["sessions"]), reverse=True
+    ):
+        num = st["turns"] if total_turns > 0 else st["sessions"]
+        sources_list.append(
+            {
+                "source": st["source"],
+                "label": st["label"],
+                "sessions": st["sessions"],
+                "turns": st["turns"],
+                "pct": round(num / total_turns_for_pct * 100.0, 1) if total_sessions > 0 else 0.0,
+            }
+        )
+
+    # 4. 项目榜与脱敏映射
+    if raw_project_stats:
+        sorted_projects = sorted(
+            raw_project_stats.items(), key=lambda kv: (kv[1]["turns"], kv[1]["sessions"]), reverse=True
+        )
+        safe_map = build_safe_project_map(name for name, _ in sorted_projects)
+        projects_raw = [
+            {"name": name, "sessions": st["sessions"], "turns": st["turns"]}
+            for name, st in sorted_projects[:12]
+        ]
+        projects_safe = [
+            {"name": safe_map[name], "sessions": st["sessions"], "turns": st["turns"]}
+            for name, st in sorted_projects[:12]
+        ]
+        raw_p = str(best_longest_session.get("project_raw") or "")
+        if raw_p and raw_p in safe_map:
+            best_longest_session["project_safe"] = safe_map[raw_p]
+    else:
+        projects_raw = []
+        safe_project_entries.sort(reverse=True)
+        projects_safe = [
+            {"name": f"Project #{idx}", "sessions": sess, "turns": turns}
+            for idx, (turns, sess) in enumerate(safe_project_entries[:12], start=1)
+        ]
+
+    # 5. 月度、热力图、语气、熬夜、关键词与人格
+    monthly_list: List[Dict[str, Any]] = []
+    for month_idx in range(1, 13):
+        m_key = f"{year}-{month_idx:02d}"
+        top_src = monthly_source_turns[m_key].most_common(1)[0][0] if monthly_source_turns[m_key] else ""
+        top_mod = monthly_model_turns[m_key].most_common(1)[0][0] if monthly_model_turns[m_key] else ""
+        monthly_list.append(
+            {
+                "month": m_key,
+                "sessions": monthly_sessions.get(m_key, 0),
+                "turns": monthly_turns.get(m_key, 0),
+                "top_source": top_src,
+                "top_model": top_mod,
+            }
+        )
+
+    heatmap = _build_heatmap(year, daily_counts)
+
+    denom = polite_total + impatient_total
+    polite_ratio = round(polite_total / denom, 3) if denom > 0 else 0.5
+    if polite_ratio >= 0.65:
+        style_label = "客气型"
+    elif polite_ratio <= 0.35:
+        style_label = "直接型"
+    else:
+        style_label = "克制型"
+    tone: Dict[str, Any] = {
+        "polite_count": polite_total,
+        "impatient_count": impatient_total,
+        "polite_ratio": polite_ratio,
+        "style_label": style_label,
+        "top_polite_words": _merge_ranked_counts(polite_word_lists, key_field="word", limit=5),
+        "top_impatient_words": _merge_ranked_counts(impatient_word_lists, key_field="word", limit=5),
+        "catchphrases": _merge_ranked_counts(catchphrase_lists, key_field="phrase", limit=6),
+    }
+
+    peak_hour = max(range(24), key=lambda h: hourly[h]) if any(hourly) else 0
+    late_pct = round(late_sessions / total_sessions * 100.0, 1) if total_sessions > 0 else 0.0
+    late_night: Dict[str, Any] = {
+        "late_sessions": late_sessions,
+        "late_pct": late_pct,
+        "peak_hour": peak_hour,
+        "chronotype": _determine_chronotype(peak_hour, late_pct),
+        "latest_moment": best_latest_moment,
+        "longest_session": best_longest_session,
+    }
+
+    top_keywords = _merge_ranked_counts(keyword_lists, key_field="word", limit=20, case_insensitive=True)
+    avg_chars_int = (
+        int(round(weighted_avg_chars_num / weighted_avg_chars_den))
+        if weighted_avg_chars_den > 0
+        else int(round(real_typed_chars_sum / max(1, user_messages))) if user_messages > 0 else 0
+    )
+
+    if first_session is None and active_date_objs:
+        earliest_iso = min(active_date_objs).isoformat()
+        first_src = sources_list[0]["label"] if sources_list else "AI"
+        first_session = (earliest_iso, first_src)
+
+    persona = _determine_persona(
+        overview=overview,
+        tone=tone,
+        late_night=late_night,
+        models=models_list,
+        sources=sources_list,
+        avg_user_prompt_chars=float(avg_chars_int),
+    )
+
+    fun_stats, milestones = _assemble_fun_stats_and_milestones(
+        year=year,
+        daily_counts=daily_counts,
+        hourly=hourly,
+        overview=overview,
+        models=models_list,
+        tone=tone,
+        late_night=late_night,
+        ai_chars=ai_chars_sum,
+        real_typed_chars=real_typed_chars_sum,
+        avg_chars_int=avg_chars_int,
+        question_count=question_count,
+        exclamation_count=exclamation_count,
+        day_sessions=day_sessions,
+        day_tools=day_tools,
+        first_session=first_session,
+        peak_tool_session=peak_tool_session,
+        cache_saved_usd=cache_saved_usd_sum,
+    )
+
+    ai_commentary = _build_default_commentary(
+        year=year,
+        overview=overview,
+        models=models_list,
+        tone=tone,
+        late_night=late_night,
+        monthly=monthly_list,
+        persona=persona,
+        synergy_score=int(fun_stats.get("synergy_score") or 0),
+    )
+
+    sources_found = sorted(sources_found_set | {item["source"] for item in sources_list})
+    meta: Dict[str, Any] = {
+        "year": year,
+        "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "version": __version__,
+        "sources_found": sources_found,
+        "total_files_scanned": total_files_scanned,
+        "warnings": warnings,
+        "merged_reports": len(reports),
+    }
+
+    return WrappedReport(
+        meta=meta,
+        overview=overview,
+        models=models_list,
+        sources=sources_list,
+        heatmap=heatmap,
+        hourly=hourly,
+        monthly=monthly_list,
+        tone=tone,
+        late_night=late_night,
+        persona=persona,
+        top_keywords=top_keywords,
+        projects_raw=projects_raw,
+        projects_safe=projects_safe,
+        ai_commentary=ai_commentary,
+        fun_stats=fun_stats,
+        milestones=milestones,
+    ).to_dict()

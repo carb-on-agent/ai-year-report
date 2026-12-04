@@ -156,6 +156,7 @@ def export_png_headless(
     ratio: str = "3:4",
     theme: str = "cyber",
     lang: str = "zh",
+    signature: str = "",
     timeout: int = 25,
 ) -> Tuple[bool, str]:
     """调用本机无头 Chrome/Edge 静默将海报 HTML 导出为无损高清 PNG（不弹窗、不抢焦点）。"""
@@ -173,9 +174,12 @@ def export_png_headless(
     ratio_key = ratio if ratio in POSTER_DIMENSIONS else "3:4"
     theme_key = theme if theme in VALID_THEMES else "cyber"
     lang_key = lang if lang in ("zh", "en") else "zh"
+    sig_clean = " ".join(str(signature or "").split()).strip()[:32]
     width, height = POSTER_DIMENSIONS[ratio_key]
     def _capture(target: Path, extra_query: Optional[Dict[str, str]] = None) -> Tuple[int, str]:
         q = {"poster-only": "1", "ratio": ratio_key, "theme": theme_key, "lang": lang_key}
+        if sig_clean:
+            q["sig"] = sig_clean
         if extra_query:
             q.update(extra_query)
         url = f"{html_resolved.as_uri()}?{urlencode(q)}"

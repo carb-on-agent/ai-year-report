@@ -224,6 +224,12 @@ class TestRenderer(unittest.TestCase):
             "drawRoastBanner",
             "API 等价账单",
             "maskSensitive",
+            'id="customizeBtn"',
+            'id="customizeModal"',
+            'id="customSignatureInput"',
+            'id="keywordChips"',
+            'id="customBgmInput"',
+            "hiddenKeywords",
         ):
             self.assertIn(marker, html)
 
@@ -408,6 +414,37 @@ class TestRenderer(unittest.TestCase):
             js_file.write_text("\n;\n".join(scripts), encoding="utf-8")
             proc = subprocess.run([node_bin, "--check", str(js_file)], capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, f"template.html JS 语法检查失败:\n{proc.stderr}")
+
+    def test_export_png_headless_forwards_signature_query(self) -> None:
+        from ai_year_report import renderer
+
+        captured_urls = []
+
+        def _fake_run(cmd, **kwargs):
+            captured_urls.append(cmd[-1])
+            for arg in cmd:
+                if arg.startswith("--screenshot="):
+                    Path(arg.split("=", 1)[1]).write_bytes(b"PNG" + b"0" * 2048)
+            return mock.Mock(returncode=0, stderr=b"")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            html_file = Path(tmpdir) / "report.html"
+            png_file = Path(tmpdir) / "report.png"
+            html_file.write_text("<html></html>", encoding="utf-8")
+            with mock.patch.object(renderer, "_find_headless_browser", return_value="/usr/bin/chrome"):
+                with mock.patch.object(renderer.subprocess, "run", side_effect=_fake_run):
+                    ok, _ = renderer.export_png_headless(
+                        html_path=html_file,
+                        png_path=png_file,
+                        ratio="3:4",
+                        theme="cyber",
+                        lang="zh",
+                        signature="@alice",
+                    )
+        self.assertTrue(ok)
+        self.assertEqual(len(captured_urls), 2)
+        for url in captured_urls:
+            self.assertIn("sig=%40alice", url)
 
 
 if __name__ == "__main__":

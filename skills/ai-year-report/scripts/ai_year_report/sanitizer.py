@@ -400,6 +400,8 @@ def build_llm_digest(
             "busiest_weekday": fun.get("busiest_weekday", ""),
             "busiest_day": fun.get("busiest_day", {}),
             "coffee_cups": fun.get("coffee_cups", 0),
+            "cache_saved_usd": fun.get("cache_saved_usd", 0.0),
+            "cache_hit_pct": fun.get("cache_hit_pct", 0.0),
         },
         "top_keywords": (rep.get("top_keywords") or [])[:15],
         "projects_safe": (rep.get("projects_safe") or [])[:8],

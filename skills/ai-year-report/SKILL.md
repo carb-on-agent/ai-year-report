@@ -75,7 +75,10 @@ python3 "<skill_dir>/scripts/run.py" --from-json ./.ai-year-report-tmp/report.js
 - **第 1 步**：
   - `--sources`：逗号分隔来源名（`claude_code,codex,antigravity,cursor,opencode,gemini_cli,cline_family,cline,roo_code,kilo_code,kiro,deepseek_harness`）。
   - `--extra-file`：外部 `.zip` / `.json` 导出包路径，可重复指定。
+  - `--doctor`：仅打印本机各数据源扫描诊断表，排查日志路径与命中条数。
 - **第 3 步**：
+  - `--merge <a.json> <b.json>`：替代 `--from-json`，合并多台设备导出的同一年份 `report.json` 并重算连续天数与综合分。
+  - `--signature <署名>`：海报与动画页眉署名（如 `@yourname`，最多 32 字符）。
   - `--ratio`：`3:4`（默认）、`9:16`、`16:9`。
   - `--theme`：`cyber`（默认）、`obsidian`、`netease`、`light`、`terminal`。
   - `--mode`：`poster`（默认）或 `story`。

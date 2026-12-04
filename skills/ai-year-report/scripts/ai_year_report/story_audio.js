@@ -538,6 +538,18 @@
       return this.resume();
     }
 
+    if (this._activeUri !== uri) {
+      this._buffer = null;
+      this._offsetSec = 0;
+      if (this._audioEl) {
+        try {
+          this._audioEl.pause();
+          this._audioEl.src = "";
+        } catch (_) {}
+        this._audioEl = null;
+      }
+    }
+
     const token = ++this._opToken;
     this._activeUri = uri;
     this._playing = true;

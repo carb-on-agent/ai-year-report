@@ -55,6 +55,21 @@ class TestRunEntry(unittest.TestCase):
         self.assertEqual(plugin["version"], __version__)
         self.assertEqual(plugin["skills"], ["./skills/ai-year-report"])
 
+        # 3) renderer.py 依赖的所有非 .py 静态资源必须全部声明在 pyproject.toml package-data 中
+        from ai_year_report.renderer import (
+            BGM_AUDIO_PATH,
+            INSIGHTS_VIZ_PATH,
+            STORY_AUDIO_PATH,
+            TEMPLATE_PATH,
+        )
+
+        m_pkg = re.search(r'(?m)^ai_year_report\s*=\s*\[([^\]]+)\]', pyproject_text)
+        self.assertIsNotNone(m_pkg, "pyproject.toml 缺少 ai_year_report package-data 配置")
+        declared_assets = set(re.findall(r'"([^"]+)"', m_pkg.group(1)))
+        for asset_path in (TEMPLATE_PATH, INSIGHTS_VIZ_PATH, STORY_AUDIO_PATH, BGM_AUDIO_PATH):
+            self.assertTrue(asset_path.is_file(), f"缺少静态资源文件: {asset_path}")
+            self.assertIn(asset_path.name, declared_assets, f"pyproject.toml 遗漏打包资源: {asset_path.name}")
+
     def test_install_sh_link_copy_dedup_and_uninstall(self) -> None:
         bash_bin = shutil.which("bash")
         if not bash_bin or not INSTALLER.is_file():

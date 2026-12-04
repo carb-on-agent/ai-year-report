@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional, Sequence
 from urllib.parse import urlencode
 
 from ai_year_report import __version__
-from ai_year_report.analytics import analyze_sessions, merge_commentary
+from ai_year_report.analytics import analyze_sessions, merge_commentary, merge_reports
 from ai_year_report.sanitizer import build_llm_digest
 from ai_year_report.schema import SessionRecord
 
@@ -58,6 +58,18 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         default=None,
         help="可选：直接从已有 WrappedReport JSON 加载数据（配合 --commentary 秒级重渲染）",
+    )
+    parser.add_argument(
+        "--merge",
+        action="extend",
+        nargs="+",
+        default=None,
+        help="可选：合并多台设备生成的同一年份 report.json（支持传入多个路径或多次指定）",
+    )
+    parser.add_argument(
+        "--doctor",
+        action="store_true",
+        help="诊断模式：逐项检查本机各 AI 工具日志扫描状态并打印汇总，不生成报告",
     )
     parser.add_argument(
         "--extra-file",
@@ -124,6 +136,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="海报与动画界面语言：zh（中文，默认）或 en（英文，适合发 X / 海外社区）",
     )
     parser.add_argument(
+        "--signature",
+        type=str,
+        default="",
+        help="可选：海报与动画页眉署名（如 @yourname 或昵称，最多 32 字符）",
+    )
+    parser.add_argument(
         "--no-png",
         action="store_true",
         help="仅生成 HTML，不调用无头浏览器直接导出 PNG",
@@ -178,6 +196,94 @@ def _strip_raw_fields(report_dict: Dict[str, Any]) -> Dict[str, Any]:
     return cleaned
 
 
+def _clean_signature(raw: Optional[str]) -> str:
+    """规范化用户署名：折叠空白并限制最大长度，避免撑破海报刊头排版。"""
+    if not raw:
+        return ""
+    cleaned = " ".join(str(raw).split()).strip()
+    return cleaned[:32]
+
+
+def _format_token_short(tokens: int) -> str:
+    if tokens >= 100_000_000:
+        return f"{tokens / 1e8:.2f} 亿"
+    if tokens >= 10_000:
+        return f"{tokens / 1e4:.1f} 万"
+    return f"{tokens:,}"
+
+
+def _display_width(text: str) -> int:
+    """估算终端等宽字体下的显示列宽（CJK 宽字符计 2 列）。"""
+    import unicodedata
+
+    return sum(2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1 for ch in text)
+
+
+def _pad_cell(text: str, width: int, *, right: bool = False) -> str:
+    pad = max(0, width - _display_width(text))
+    return (" " * pad + text) if right else (text + " " * pad)
+
+
+def _print_doctor_report(diag: Dict[str, Any]) -> None:
+    """输出清晰的终端体检表，帮助快速排查哪些工具日志已命中或缺失。"""
+    year = diag.get("year")
+    items = diag.get("items") or []
+    totals = diag.get("totals") or {}
+    print(f"[ai-year-report] 本地数据源体检（目标年份：{year}）")
+    print("-" * 78)
+    header = " ".join(
+        [
+            _pad_cell("数据源", 22),
+            _pad_cell("状态", 8),
+            _pad_cell("扫描文件", 10, right=True),
+            _pad_cell("会话", 8, right=True),
+            _pad_cell("轮数", 10, right=True),
+            _pad_cell("估算Token", 14, right=True),
+        ]
+    )
+    print(header)
+    print("-" * 78)
+    status_map = {"ok": "OK", "empty": "EMPTY", "error": "ERROR", "unknown": "UNKNOWN"}
+    for item in items:
+        st_label = status_map.get(str(item.get("status") or ""), "UNKNOWN")
+        src = str(item.get("source") or "")
+        subs = item.get("sub_sources") or []
+        if subs and src == "cline_family":
+            src = f"{src}({','.join(subs[:2])})"
+        if len(src) > 22:
+            src = src[:19] + "..."
+        row = " ".join(
+            [
+                _pad_cell(src, 22),
+                _pad_cell(st_label, 8),
+                _pad_cell(f"{int(item.get('files_scanned') or 0):,}", 10, right=True),
+                _pad_cell(f"{int(item.get('sessions') or 0):,}", 8, right=True),
+                _pad_cell(f"{int(item.get('turns') or 0):,}", 10, right=True),
+                _pad_cell(_format_token_short(int(item.get("estimated_tokens") or 0)), 14, right=True),
+            ]
+        )
+        print(row)
+    print("-" * 78)
+    total_row = " ".join(
+        [
+            _pad_cell("合计", 22),
+            _pad_cell("", 8),
+            _pad_cell(f"{int(totals.get('files_scanned') or 0):,}", 10, right=True),
+            _pad_cell(f"{int(totals.get('sessions') or 0):,}", 8, right=True),
+            _pad_cell(f"{int(totals.get('turns') or 0):,}", 10, right=True),
+            _pad_cell(_format_token_short(int(totals.get("estimated_tokens") or 0)), 14, right=True),
+        ]
+    )
+    print(total_row)
+    if int(totals.get("sessions") or 0) == 0:
+        print(
+            "[ai-year-report] 提示：未在本机命中目标年份会话，可尝试切换 --year，"
+            "或通过 --extra-file 导入 ChatGPT / Claude.ai / DeepSeek / Cherry Studio / Chatbox 导出包。"
+        )
+    for warn in diag.get("warnings") or []:
+        print(f"[ai-year-report] warning: {warn}", file=sys.stderr)
+
+
 def _prepare_render_payload(
     report_dict: Dict[str, Any],
     *,
@@ -186,6 +292,7 @@ def _prepare_render_payload(
     ratio: str,
     mode: str,
     lang: str,
+    signature: str = "",
 ) -> Dict[str, Any]:
     """构造注入 HTML 的安全载荷，并持久化 CLI 指定的默认展示参数（URL 参数仍具更高优先级）。"""
     payload = (
@@ -197,12 +304,16 @@ def _prepare_render_payload(
     if not isinstance(meta, dict):
         meta = {}
         payload["meta"] = meta
-    meta["ui_defaults"] = {
+    ui_defaults: Dict[str, str] = {
         "theme": theme,
         "ratio": ratio,
         "mode": mode,
         "lang": lang,
     }
+    clean_sig = _clean_signature(signature)
+    if clean_sig:
+        ui_defaults["signature"] = clean_sig
+    meta["ui_defaults"] = ui_defaults
     return payload
 
 
@@ -215,7 +326,29 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     report_dict: Dict[str, Any]
 
     try:
-        if args.from_json:
+        if args.doctor:
+            from ai_year_report.adapters import inspect_sources
+
+            sources = _parse_sources(args.sources)
+            diag = inspect_sources(
+                year=args.year,
+                sources=sources,
+                extra_files=args.extra_file,
+            )
+            _print_doctor_report(diag)
+            return 0
+
+        if args.from_json and args.merge:
+            raise ValueError("--from-json 与 --merge 不能同时指定，请二选一")
+
+        if args.merge:
+            loaded_reports = [
+                _load_json(path_str, f"--merge[{idx + 1}]")
+                for idx, path_str in enumerate(args.merge)
+            ]
+            report_dict = merge_reports(loaded_reports)
+            print(f"[ai-year-report] 已合并 {len(loaded_reports)} 份设备报告")
+        elif args.from_json:
             report_dict = _load_json(args.from_json, "--from-json")
         else:
             # 延迟导入适配器层，避免在独立测试统计/脱敏模块时产生强耦合
@@ -255,6 +388,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
             output_path = Path(output_str).expanduser()
             output_path.parent.mkdir(parents=True, exist_ok=True)
+            clean_signature = _clean_signature(args.signature)
             render_payload = _prepare_render_payload(
                 report_dict,
                 include_raw=args.include_raw,
@@ -262,6 +396,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 ratio=args.ratio,
                 mode=args.mode,
                 lang=args.lang,
+                signature=clean_signature,
             )
             renderer_mod.render_html(render_payload, output_path=str(output_path))
             print(f"[ai-year-report] 已生成海报工作台 HTML: {output_path.resolve()}")
@@ -270,13 +405,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 export_fn = getattr(renderer_mod, "export_png_headless", None)
                 if callable(export_fn):
                     png_target = Path(args.png_out).expanduser() if args.png_out else output_path.with_suffix(".png")
-                    ok, info = export_fn(
-                        html_path=output_path,
-                        png_path=png_target,
-                        ratio=args.ratio,
-                        theme=args.theme,
-                        lang=args.lang,
-                    )
+                    export_kwargs: Dict[str, Any] = {
+                        "html_path": output_path,
+                        "png_path": png_target,
+                        "ratio": args.ratio,
+                        "theme": args.theme,
+                        "lang": args.lang,
+                    }
+                    if clean_signature:
+                        export_kwargs["signature"] = clean_signature
+                    ok, info = export_fn(**export_kwargs)
                     if ok:
                         print(f"[ai-year-report] 已直接导出高清 PNG 海报 ({args.ratio}/{args.theme}/{args.lang}): {info}")
                     else:
@@ -307,6 +445,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     query_params["mode"] = "story"
                 if args.lang == "en":
                     query_params["lang"] = "en"
+                clean_sig = _clean_signature(args.signature)
+                if clean_sig:
+                    query_params["sig"] = clean_sig
                 if query_params:
                     open_uri = f"{open_uri}?{urlencode(query_params)}"
                 webbrowser.open(open_uri)
