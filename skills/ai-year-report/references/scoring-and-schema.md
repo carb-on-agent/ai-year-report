@@ -17,8 +17,8 @@
 ```
 
 ### 隐私与脱敏规则
-- **零外部网络请求**：扫描、统计、HTML 渲染、WebGL 3D 粒子动画与 9:16 短视频导出 100% 离线在本机完成。
-- **默认剥离 `*_raw` 字段**：渲染 HTML 前默认清空 `projects_raw`、`late_night.latest_moment.snippet_raw`、`late_night.longest_session.project_raw`（仅在显式传入 `--include-raw` 时保留）。
+- **离线处理**：扫描、统计、HTML 渲染、WebGL 3D 粒子动画与 9:16 短视频导出均在本机完成，不依赖外部网络。
+- **默认剥离 `*_raw` 字段**：渲染 HTML 前默认清空 `projects_raw`、`late_night.latest_moment.snippet_raw`、`late_night.longest_session.project_raw`（传入 `--include-raw` 时保留）。
 - **正则脱敏（`sanitizer.sanitize_text`）**：自动替换为安全占位符：
   - PEM 私钥区块/头 → `[REDACTED_PRIVATE_KEY]`
   - JWT Token → `[REDACTED_JWT]`
@@ -30,14 +30,14 @@
   - IPv4 → `[REDACTED_IP]`；中国大陆及国际手机号 → `[REDACTED_PHONE]`
 - **项目代号稳定映射**：按会话轮数降序将末级目录名稳定映射为 `Project #1`、`Project #2`…，`digest.json` 的 `projects_safe` 与 `notable_sessions[*].project_safe` 使用同一归一化目录名。
 - **伪用户消息过滤（`is_synthetic_user_message`）**：自动排除 `<SYSTEM_MESSAGE>`、`<environment_context>`、`<external_codex_...>`、`[Orca...]`、`# Diff comments` 等框架注入消息，避免虚增对话轮数与凌晨统计。
-- **体积硬上限**：`digest.json` 经逐级裁切严格控制在 `≤ 7,500 bytes`（UTF-8 紧凑 JSON）。
+- **摘要体积上限**：`digest.json` 经逐级裁切控制在 `≤ 7,500 bytes`（UTF-8 紧凑 JSON）。
 
 ---
 
 ## 2. 评分公式与确定性规则
 
 ### 2.1 AI 协同分（`fun_stats.synergy_score`，0–99 分）
-完全基于本机客观数据，**绝不编造“超越全网 X% 用户”的假排名**。每个维度通过同一饱和映射计算单维分 `score = clamp(round(100 × x / (x + half_point)), 1, 99)`（`x <= 0` 时为 `0`），再按权重加权求和（无对话时总分为 `0`，有对话时为 `1–99`）：
+基于本机客观数据计算（不涉及跨用户排名）。每个维度通过同一饱和映射计算单维分 `score = clamp(round(100 × x / (x + half_point)), 1, 99)`（`x <= 0` 时为 `0`），再按权重加权求和（无对话时总分为 `0`，有对话时为 `1–99`）：
 
 | Key | 维度 | 权重 | 指标 | 50 分半饱和点 (`half_point`) |
 | :--- | :--- | :---: | :--- | :---: |
