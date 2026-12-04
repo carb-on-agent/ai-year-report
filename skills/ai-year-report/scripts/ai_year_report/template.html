@@ -493,24 +493,6 @@
     color: var(--story-text, #ffffff);
     text-shadow: var(--story-text-shadow, 0 2px 20px rgba(3, 6, 18, 0.88));
   }
-  .s-cta-stack {
-    position: relative;
-    z-index: 7;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 24px;
-  }
-  .s-cta-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .s-cta-stack button {
-    padding: 11px 12px;
-    font-size: 13px;
-    border-radius: 12px;
-  }
 
   .story-foot {
     position: relative;
@@ -3547,36 +3529,26 @@ const REPORT = /*__WRAPPED_DATA__*/;
         </div>`;
     } else {
       const roastHtml = d.roastLine
-        ? `<div class="s-roast-quote s-anim" style="--d:200ms">${escHtml(d.roastLine)}</div>`
+        ? `<div class="s-roast-quote s-anim" style="--d:190ms">${escHtml(d.roastLine)}</div>`
         : "";
-      const metaSub = [d.tierLabel, styleLabel].filter(Boolean).join("  ·  ");
+      const metaSub = [d.tierLabel, styleLabel].filter(Boolean).join(" · ");
       html = `
-        <div class="s-mega s-pop" style="--d:70ms;font-size:48px;line-height:1.08">${escHtml(d.personaTitle)}</div>
+        <div class="s-kicker s-anim" style="--d:40ms">${L(`${year} 年度总结`, `${year} Summary`)}</div>
+        <div class="s-mega s-pop" style="--d:90ms;font-size:50px;line-height:1.08">${escHtml(d.personaTitle)}</div>
         ${metaSub ? `<div class="s-sub s-anim" style="--d:140ms;font-size:15px">${escHtml(metaSub)}</div>` : ""}
         ${roastHtml}
-        <div class="s-cta-stack s-anim" style="--d:290ms">
-          <button type="button" class="story-cta" id="storyToVideoBtn">${L("导出 9:16 抖音 / X / 小红书短视频", "Export 9:16 Wrapped Video (MP4/WebM)")}</button>
-          <div class="s-cta-row">
-            <button type="button" class="primary" id="storyToPosterBtn">${L("保存高清海报 PNG", "Save HD Poster PNG")}</button>
-            <button type="button" id="storyToCopyBtn">${L("复制三平台文案", "Copy Share Copy")}</button>
-          </div>
-          <button type="button" id="storyReplayBtn" style="opacity:0.86">${L("↻ 重新播放动画", "↻ Replay Wrapped")}</button>
+        <div class="s-divider s-anim" style="--d:250ms"></div>
+        <div class="s-metrics s-anim" style="--d:290ms;gap:18px 16px">
+          <div class="s-metric"><div class="s-metric-val" style="font-size:32px">${fmtNum(ov.active_days || 0)}<span style="font-size:16px;margin-left:3px">${L("天", "d")}</span></div><div class="s-metric-lbl">${L("和 AI 一起", "With AI")}</div></div>
+          <div class="s-metric"><div class="s-metric-val a1" style="font-size:32px">${escHtml(fmtTokensZh(ov.estimated_tokens || 0))}</div><div class="s-metric-lbl">${L("用掉 Token", "Tokens Used")}</div></div>
+          <div class="s-metric"><div class="s-metric-val" style="font-size:30px">${escHtml(d.topModel.family)}</div><div class="s-metric-lbl">${L("最常用模型", "Top Model")}</div></div>
+          <div class="s-metric"><div class="s-metric-val a2" style="font-size:32px">${escHtml(d.latest.time || "--:--")}</div><div class="s-metric-lbl">${L("熬得最晚", "Latest Night")}</div></div>
         </div>`;
     }
 
     body.innerHTML = html;
     animateCounters(body);
     playStoryChime(idx);
-
-    // 绑定最后一幕的转化按钮
-    const toVideo = document.getElementById("storyToVideoBtn");
-    if (toVideo) toVideo.addEventListener("click", (e) => { e.stopPropagation(); closeStoryMode(); startVideoExport(); });
-    const toPoster = document.getElementById("storyToPosterBtn");
-    if (toPoster) toPoster.addEventListener("click", (e) => { e.stopPropagation(); closeStoryMode(); downloadRatio(currentRatio); });
-    const toCopy = document.getElementById("storyToCopyBtn");
-    if (toCopy) toCopy.addEventListener("click", (e) => { e.stopPropagation(); closeStoryMode(); openShareModal(isEn() ? "x" : "xhs"); });
-    const replayBtn = document.getElementById("storyReplayBtn");
-    if (replayBtn) replayBtn.addEventListener("click", (e) => { e.stopPropagation(); goToStorySlide(0); });
   }
 
   function updateStoryProgressBars() {
@@ -4133,28 +4105,50 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
       ctx.fillText(L(`口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`, `Top Phrase · ${fmtNum(d.topPhrase.count)} times`), pad, 1188);
     } else if (sceneIdx === 5) {
-      const pSz = fitFontSize(ctx, d.personaTitle, innerW, 132, 74, font, 900);
+      ctx.fillStyle = P.text; ctx.font = `800 44px ${font}`;
+      ctx.fillText(L(`${year} 年度总结`, `${year} Summary`), pad, 412);
+      const pSz = fitFontSize(ctx, d.personaTitle, innerW, 128, 72, font, 900);
       ctx.fillStyle = P.a1; ctx.font = `900 ${pSz}px ${font}`;
-      ctx.fillText(d.personaTitle, pad, 560);
-      const metaSub = [d.tierLabel, d.styleLabel].filter(Boolean).join("  ·  ");
+      ctx.fillText(d.personaTitle, pad, 562);
+      const metaSub = [d.tierLabel, d.styleLabel].filter(Boolean).join(" · ");
       if (metaSub) {
-        ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
-        ctx.fillText(metaSub, pad, 646);
+        ctx.fillStyle = P.sub; ctx.font = `800 38px ${font}`;
+        ctx.fillText(metaSub, pad, 642);
       }
 
       const qText = d.roastLine
-        ? (isEn() ? `"${d.roastLine}"` : `「${d.roastLine}」`)
-        : L(`「${year} 年与 AI 并肩走过 ${fmtNum(ov.active_days)} 天。」`, `"Shipped with AI across ${fmtNum(ov.active_days)} days in ${year}."`);
-      ctx.fillStyle = P.text; ctx.font = `900 54px ${font}`;
-      const lines = wrapLines(ctx, qText, innerW - 44, 5);
-      const barH = Math.max(88, lines.length * 80 - 16);
+        ? d.roastLine
+        : L(`${year} 年和 AI 一起走过 ${fmtNum(ov.active_days)} 天。`, `Shipped with AI across ${fmtNum(ov.active_days)} days in ${year}.`);
+      ctx.fillStyle = P.text; ctx.font = `900 48px ${font}`;
+      const lines = wrapLines(ctx, qText, innerW - 44, 4);
+      const barH = Math.max(80, lines.length * 70 - 16);
       ctx.save();
       ctx.shadowBlur = 0;
-      rr(ctx, pad, 756, 10, barH, 5);
+      rr(ctx, pad, 724, 10, barH, 5);
       ctx.fillStyle = P.a1;
       ctx.fill();
       ctx.restore();
-      lines.forEach((ln, li) => ctx.fillText(ln, pad + 40, 816 + li * 80));
+      lines.forEach((ln, li) => ctx.fillText(ln, pad + 38, 778 + li * 70));
+
+      const divY = 758 + barH + 54;
+      drawHairline(divY);
+      const sumStats = [
+        [L(`${fmtNum(ov.active_days || 0)} 天`, `${fmtNum(ov.active_days || 0)}d`), L("和 AI 一起", "With AI"), P.text],
+        [fmtTokensZh(ov.estimated_tokens || 0), L("用掉 Token", "Tokens Used"), P.a1],
+        [d.topModel.family, L("最常用模型", "Top Model"), P.text],
+        [d.latest.time || "--:--", L("熬得最晚", "Latest Night"), P.a2]
+      ];
+      const halfW = innerW / 2;
+      sumStats.forEach(([v, l, col], si) => {
+        const cx = pad + (si % 2) * halfW;
+        const cy = divY + 124 + Math.floor(si / 2) * 188;
+        ctx.fillStyle = col;
+        const sz = fitFontSize(ctx, v, halfW - 36, 78, 46, font, 900);
+        ctx.font = `900 ${sz}px ${font}`;
+        ctx.fillText(v, cx, cy);
+        ctx.fillStyle = P.sub; ctx.font = `800 34px ${font}`;
+        ctx.fillText(l, cx, cy + 48);
+      });
     } else {
       // 第 7 幕：终极海报定格 + 极简无框回流收尾
       ctx.textAlign = "center";
