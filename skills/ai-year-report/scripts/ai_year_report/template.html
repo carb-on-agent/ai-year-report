@@ -168,34 +168,45 @@
 
   .story-orb {
     position: absolute;
+    z-index: 1;
     border-radius: 999px;
-    filter: blur(56px);
+    filter: blur(60px);
     pointer-events: none;
-    opacity: 0.78;
+    opacity: 0.56;
     animation: storyFloat 9s ease-in-out infinite alternate;
   }
   .story-orb.orb-a {
-    width: 280px; height: 280px;
-    top: -70px; left: -60px;
+    width: 290px; height: 290px;
+    top: -80px; left: -70px;
     background: var(--story-glow1, rgba(56, 189, 248, 0.34));
   }
   .story-orb.orb-b {
-    width: 260px; height: 260px;
-    bottom: -60px; right: -70px;
+    width: 270px; height: 270px;
+    bottom: -70px; right: -70px;
     background: var(--story-glow2, rgba(244, 114, 182, 0.28));
     animation-delay: -4s;
   }
   .story-grid-bg {
     position: absolute;
     inset: 0;
+    z-index: 1;
     pointer-events: none;
-    opacity: 0.14;
+    opacity: 0.08;
     background-image:
       linear-gradient(to right, var(--story-grid, rgba(255,255,255,0.12)) 1px, transparent 1px),
       linear-gradient(to bottom, var(--story-grid, rgba(255,255,255,0.12)) 1px, transparent 1px);
     background-size: 32px 32px;
     mask-image: radial-gradient(circle at 50% 42%, black 25%, transparent 80%);
     -webkit-mask-image: radial-gradient(circle at 50% 42%, black 25%, transparent 80%);
+  }
+  .story-3d-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+    display: block;
   }
 
   @keyframes storyFloat {
@@ -257,20 +268,25 @@
   .story-brand {
     font-size: 11px;
     font-weight: 800;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
+    white-space: nowrap;
     color: var(--story-muted, #94a3b8);
   }
   .story-actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
+    flex-shrink: 0;
   }
   .story-icon-btn {
-    padding: 5px 9px;
+    padding: 5px 8px;
     font-size: 11px;
     border-radius: 999px;
     background: var(--story-pill, rgba(255,255,255,0.10));
+    border: 1px solid var(--story-glass-border, rgba(148,163,184,0.22));
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     color: var(--story-text, #ffffff);
   }
 
@@ -315,8 +331,11 @@
     font-weight: 800;
     letter-spacing: 0.06em;
     color: var(--story-a1, #38bdf8);
-    background: var(--story-card, rgba(255,255,255,0.06));
-    border: 1px solid var(--story-border, rgba(148,163,184,0.22));
+    background: var(--story-glass, rgba(11, 18, 36, 0.52));
+    border: 1px solid var(--story-glass-border, rgba(148,163,184,0.26));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: inset 0 1px 0 var(--story-top-light, rgba(255,255,255,0.14));
     padding: 5px 12px;
     border-radius: 999px;
     margin-bottom: 14px;
@@ -327,12 +346,14 @@
     font-weight: 900;
     letter-spacing: -0.02em;
     margin-bottom: 10px;
+    text-shadow: var(--story-text-shadow, 0 2px 18px rgba(3, 6, 18, 0.68));
   }
   .s-sub {
     font-size: 14px;
     line-height: 1.6;
     color: var(--story-sub, #cbd5e1);
     margin-bottom: 18px;
+    text-shadow: var(--story-text-shadow, 0 1px 12px rgba(3, 6, 18, 0.62));
   }
   .s-mega {
     font-size: 56px;
@@ -341,11 +362,15 @@
     letter-spacing: -0.03em;
     color: var(--story-a1, #38bdf8);
     margin: 6px 0 6px;
+    text-shadow: var(--story-mega-shadow, 0 4px 26px rgba(3, 6, 18, 0.72));
   }
   .s-mega.accent2 { color: var(--story-a2, #fb7185); }
   .s-card {
-    background: var(--story-card, rgba(255,255,255,0.06));
-    border: 1px solid var(--story-border, rgba(148,163,184,0.20));
+    background: var(--story-glass, rgba(11, 18, 36, 0.54));
+    border: 1px solid var(--story-glass-border, rgba(148,163,184,0.24));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: inset 0 1px 0 var(--story-top-light, rgba(255,255,255,0.14)), 0 12px 30px var(--story-shadow, rgba(0,0,0,0.24));
     border-radius: 18px;
     padding: 14px 16px;
     margin-top: 10px;
@@ -357,8 +382,11 @@
     margin-top: 14px;
   }
   .s-kpi {
-    background: var(--story-card, rgba(255,255,255,0.06));
-    border: 1px solid var(--story-border, rgba(148,163,184,0.20));
+    background: var(--story-glass, rgba(11, 18, 36, 0.54));
+    border: 1px solid var(--story-glass-border, rgba(148,163,184,0.24));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: inset 0 1px 0 var(--story-top-light, rgba(255,255,255,0.14)), 0 10px 24px var(--story-shadow, rgba(0,0,0,0.22));
     border-radius: 16px;
     padding: 12px 10px;
     text-align: center;
@@ -429,13 +457,18 @@
     font-weight: 800;
     padding: 5px 11px;
     border-radius: 999px;
-    background: var(--story-pill, rgba(255,255,255,0.09));
-    border: 1px solid var(--story-border, rgba(148,163,184,0.22));
+    background: var(--story-glass, rgba(11, 18, 36, 0.52));
+    border: 1px solid var(--story-glass-border, rgba(148,163,184,0.24));
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     color: var(--story-text, #ffffff);
   }
   .s-roast-box {
-    background: var(--story-roast-bg, rgba(56, 189, 248, 0.12));
+    background: var(--story-roast-glass, rgba(19, 41, 75, 0.62));
     border: 1px solid var(--story-a1, #38bdf8);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: inset 0 1px 0 var(--story-top-light, rgba(255,255,255,0.16)), 0 14px 36px var(--story-shadow, rgba(0,0,0,0.30));
     border-radius: 18px;
     padding: 16px;
     margin-top: 12px;
@@ -469,8 +502,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 11px;
+    gap: 10px;
+    font-size: 10.5px;
     font-weight: 700;
+    white-space: nowrap;
     color: var(--story-muted, #94a3b8);
   }
 
@@ -608,8 +643,8 @@
   </div>
 
   <div class="stage">
-    <img id="posterImg" alt="AI Year Report 年度使用报告海报" />
-    <div class="hint">点「▶ 播放年度动画」体验 6 幕沉浸式回忆，点「导出短视频」离线生成 9:16 抖音/X/小红书动态视频 · 100% 本地离线不上传对话</div>
+    <img id="posterImg" alt="AI Year Report Poster" />
+    <div class="hint" id="stageHint">点「▶ 播放年度动画」体验 6 幕沉浸式回忆，点「导出短视频」离线生成 9:16 抖音/X/小红书动态视频 · 100% 本地离线不上传对话</div>
   </div>
 </div>
 
@@ -619,23 +654,25 @@
     <div class="story-orb orb-a"></div>
     <div class="story-orb orb-b"></div>
     <div class="story-grid-bg"></div>
+    <canvas id="story3dCanvas" class="story-3d-canvas" aria-hidden="true"></canvas>
 
     <div class="story-top">
       <div class="story-progress" id="storyProgress"></div>
       <div class="story-head">
         <div class="story-brand" id="storyBrand">2026 AI YEAR REPORT</div>
         <div class="story-actions">
-          <button type="button" class="story-icon-btn" id="storySoundBtn" title="切换轻音效">静音</button>
-          <button type="button" class="story-icon-btn" id="storyPauseBtn" title="暂停或继续">暂停</button>
-          <button type="button" class="story-icon-btn" id="storyMaskBtn" title="切换脱敏">脱敏</button>
-          <button type="button" class="story-icon-btn" id="storyCloseBtn" title="返回海报">海报</button>
+          <button type="button" class="story-icon-btn" id="storySoundBtn" title="Toggle sound">静音</button>
+          <button type="button" class="story-icon-btn" id="storyPauseBtn" title="Pause / Resume">暂停</button>
+          <button type="button" class="story-icon-btn" id="storyMaskBtn" title="Toggle privacy mask">脱敏</button>
+          <button type="button" class="story-icon-btn" id="storyLangBtn" title="Switch language">EN</button>
+          <button type="button" class="story-icon-btn" id="storyCloseBtn" title="Back to poster">海报</button>
         </div>
       </div>
     </div>
 
     <div class="story-tap-zone" id="storyTapZone">
-      <div id="storyPrevZone" title="上一页"></div>
-      <div id="storyNextZone" title="下一页"></div>
+      <div id="storyPrevZone" title="Previous"></div>
+      <div id="storyNextZone" title="Next"></div>
     </div>
 
     <div class="story-body" id="storyBody"></div>
@@ -651,7 +688,7 @@
 <div class="modal-mask" id="shareModal" aria-hidden="true">
   <div class="modal-card">
     <div class="modal-head">
-      <div class="modal-title">分平台爆款文案（已自动同步隐私开关）</div>
+      <div class="modal-title" id="shareModalTitle">分平台爆款文案（已自动同步隐私开关）</div>
       <button type="button" id="closeShareModalBtn">关闭</button>
     </div>
     <div class="modal-tabs" id="sharePlatformTabs">
@@ -671,7 +708,7 @@
 <div class="modal-mask" id="videoModal" aria-hidden="true">
   <div class="modal-card">
     <div class="modal-head">
-      <div class="modal-title">本地离线合成 9:16 竖屏短视频</div>
+      <div class="modal-title" id="videoModalTitle">本地离线合成 9:16 竖屏短视频</div>
       <button type="button" id="cancelVideoBtn">取消</button>
     </div>
     <div class="video-preview-wrap">
@@ -1955,7 +1992,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
       btn.classList.toggle("active", btn.getAttribute("data-share-tab") === activeSharePlatform);
     });
     textarea.value = copies[activeSharePlatform] || copies.xhs;
-    tip.textContent = PLATFORM_TIPS[activeSharePlatform] || "";
+    const tipsEn = {
+      xhs: "Best paired with the 3:4 poster or 9:16 video; pin the one-line prompt in comments",
+      x: "Best paired with the 17s 9:16 video or 16:9 wide card; drop the GitHub link in thread",
+      douyin: "Upload the 9:16 vertical video exported locally and invite viewers to compare personas"
+    };
+    tip.textContent = (isEn() ? tipsEn[activeSharePlatform] : PLATFORM_TIPS[activeSharePlatform]) || "";
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
   }
@@ -1992,6 +2034,1274 @@ const REPORT = /*__WRAPPED_DATA__*/;
     } catch (_) {}
   }
 
+  // ===== 纯离线 WebGL + 3D 透视粒子宇宙引擎（零外部依赖，支持无缝 Canvas2D 3D 回退） =====
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function hexToRgb01(hex) {
+    const s = String(hex || "#38bdf8").trim().replace(/^#/, "");
+    const full = s.length === 3 ? (s[0] + s[0] + s[1] + s[1] + s[2] + s[2]) : s;
+    const n = parseInt(full.slice(0, 6), 16);
+    if (isNaN(n)) return [0.22, 0.74, 0.97];
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+
+  function rgb01ToCss(rgb, alpha) {
+    const r = Math.max(0, Math.min(255, Math.round(rgb[0] * 255)));
+    const g = Math.max(0, Math.min(255, Math.round(rgb[1] * 255)));
+    const b = Math.max(0, Math.min(255, Math.round(rgb[2] * 255)));
+    return alpha == null ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${alpha})`;
+  }
+
+  function getTheme3DPalette(theme, slideIdx) {
+    const P = PALETTES[theme] || PALETTES.cyber;
+    const isLight = theme === "light";
+    let hexes;
+    if (theme === "netease") {
+      hexes = ["#fb7185", "#fde047", "#fb923c", "#fff1f2"];
+    } else if (theme === "light") {
+      hexes = ["#2563eb", "#7c3aed", "#e11d48", "#0284c7"];
+    } else if (theme === "terminal") {
+      hexes = ["#4ade80", "#22c55e", "#facc15", "#dcfce7"];
+    } else {
+      hexes = ["#38bdf8", "#818cf8", "#f472b6", "#e0f2fe"];
+    }
+
+    // Slide 2（偏爱阵容）：按用户主力模型色系动态配色
+    if (slideIdx === 2) {
+      const mList = getModelView().list;
+      if (mList.length >= 1) hexes[0] = MODEL_COLORS[mList[0].family] || hexes[0];
+      if (mList.length >= 2) hexes[1] = MODEL_COLORS[mList[1].family] || hexes[1];
+      if (mList.length >= 3) hexes[2] = MODEL_COLORS[mList[2].family] || hexes[2];
+    } else if (slideIdx === 4) {
+      // Slide 4（对话脾气）：礼貌色与纠偏色双色交织
+      hexes[0] = P.polite || hexes[0];
+      hexes[1] = P.impatient || hexes[1];
+      hexes[2] = P.a1 || hexes[2];
+    } else if (slideIdx === 5) {
+      // Slide 5（终极人格揭晓）：高光超新星配比
+      hexes[0] = P.a1 || hexes[0];
+      hexes[1] = P.a2 || hexes[1];
+    }
+
+    return {
+      isLight,
+      hexes,
+      rgb: hexes.map(hexToRgb01)
+    };
+  }
+
+  function rotPoint3D(x, y, z, rx, ry, rz) {
+    const cx = Math.cos(rx), sx = Math.sin(rx);
+    const cy = Math.cos(ry), sy = Math.sin(ry);
+    const cz = Math.cos(rz), sz = Math.sin(rz);
+    const y1 = y * cx - z * sx;
+    const z1 = y * sx + z * cx;
+    const x2 = x * cy + z1 * sy;
+    const z2 = -x * sy + z1 * cy;
+    const x3 = x2 * cz - y1 * sz;
+    const y3 = x2 * sz + y1 * cz;
+    return [x3, y3, z2];
+  }
+
+  /**
+   * 6+1 幕共享 3D 几何粒子形态生成器（同时驱动 Story Mode 实时 WebGL 与 9:16 离线短视频）
+   * 0: 3D 旋转星河漩涡 (Logarithmic Spiral Galaxy)
+   * 1: 3D 斐波那契能量球核 + 倾斜土星光环 (Fibonacci Sphere + Orbiting Rings)
+   * 2: 3D 双螺旋神经网络矩阵 (Double Helix + Neural Rungs)
+   * 3: 3D 星空跃迁隧道 + 24h 全息星轨时钟 (Warp Starfield Tunnel + 24h Clock)
+   * 4: 3D 双色交织纽结环面 (Dual-Strand Torus Knot)
+   * 5: 3D 超新星绽放 + 三重星冕光环 (Supernova Crown Halo)
+   * 6: 短视频终幕海报外环星冕 (Finale Framing Halo)
+   */
+  function generate3DFormation(shapeIdx, count) {
+    const pos = new Float32Array(count * 3);
+    const colSlot = new Uint8Array(count);
+    const size = new Float32Array(count);
+    const warpFlags = new Uint8Array(count);
+    const edgeList = [];
+    const rand = mulberry32(20260017 + shapeIdx * 9973 + count * 31);
+
+    function setP(i, x, y, z, slot, sz, warp) {
+      const i3 = i * 3;
+      pos[i3] = x;
+      pos[i3 + 1] = y;
+      pos[i3 + 2] = z;
+      colSlot[i] = slot;
+      size[i] = sz;
+      warpFlags[i] = warp ? 1 : 0;
+    }
+
+    if (shapeIdx === 0) {
+      // Slide 0: 3D 旋转星河漩涡 + 深空星尘
+      const arms = 4;
+      const coreCount = Math.floor(count * 0.74);
+      const haloCount = Math.floor(count * 0.14);
+      const armAnchors = [[], [], [], []];
+      for (let i = 0; i < coreCount; i++) {
+        const arm = i % arms;
+        const u = Math.pow(rand(), 0.78);
+        const r = 0.08 + u * 1.56;
+        const baseAngle = (arm / arms) * Math.PI * 2;
+        const swirl = r * 2.95;
+        const spread = (rand() - 0.5) * (0.24 + u * 0.42);
+        const angle = baseAngle + swirl + spread;
+        const bulge = (rand() - 0.5) * (0.30 * Math.exp(-r * 1.5) + 0.07);
+        const lx = Math.cos(angle) * r;
+        const ly = bulge;
+        const lz = Math.sin(angle) * r;
+        const p3 = rotPoint3D(lx, ly, lz, 0.88, 0.16, -0.46);
+        const slot = r < 0.22 ? 3 : (arm % 2 === 0 ? 0 : (u > 0.62 ? 2 : 1));
+        const isBokeh = rand() < 0.055;
+        const sz = isBokeh ? (2.2 + rand() * 1.2) : (0.72 + (1 - u * 0.48) * 1.05 + rand() * 0.42);
+        setP(i, p3[0], p3[1] + 0.54, p3[2] - 0.14, slot, sz, 0);
+        if (Math.abs(spread) < 0.075 && armAnchors[arm].length < 28) {
+          armAnchors[arm].push({ idx: i, r });
+        }
+      }
+      for (let a = 0; a < arms; a++) {
+        armAnchors[a].sort((p, q) => p.r - q.r);
+        for (let k = 0; k < armAnchors[a].length - 1; k++) {
+          edgeList.push(armAnchors[a][k].idx, armAnchors[a][k + 1].idx);
+        }
+      }
+      for (let i = coreCount; i < coreCount + haloCount; i++) {
+        const a = rand() * Math.PI * 2;
+        const r = 1.25 + rand() * 0.58;
+        const p3 = rotPoint3D(Math.cos(a) * r, (rand() - 0.5) * 0.22, Math.sin(a) * r, 0.88, 0.16, -0.46);
+        setP(i, p3[0], p3[1] + 0.54, p3[2] - 0.14, rand() < 0.5 ? 2 : 0, 0.7 + rand() * 0.9, 0);
+      }
+      for (let i = coreCount + haloCount; i < count; i++) {
+        const sx = (rand() - 0.5) * 3.1;
+        const sy = (rand() - 0.5) * 4.4;
+        const szp = (rand() - 0.5) * 3.2 - 0.4;
+        setP(i, sx, sy, szp, rand() < 0.35 ? 3 : 1, 0.55 + rand() * 0.95, 0);
+      }
+    } else if (shapeIdx === 1) {
+      // Slide 1: 3D 斐波那契能量球核 + 倾斜旋转土星光环
+      const sphereN = Math.floor(count * 0.46);
+      const ringN = Math.floor(count * 0.42);
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      const latBands = [[], [], [], [], []];
+      for (let i = 0; i < sphereN; i++) {
+        const y0 = 1 - ((i + 0.5) / sphereN) * 2;
+        const rad = Math.sqrt(Math.max(0, 1 - y0 * y0));
+        const theta = goldenAngle * i;
+        const ripple = 1 + 0.045 * Math.sin(y0 * 7.5) * Math.cos(theta * 4.0);
+        const R = 0.86 * ripple;
+        const x = Math.cos(theta) * rad * R;
+        const y = y0 * R + 0.34;
+        const z = Math.sin(theta) * rad * R;
+        const slot = Math.abs(y0) < 0.20 ? 3 : (i % 3 === 0 ? 1 : 0);
+        const sz = (rand() < 0.05 ? 2.1 : 0.86) + rand() * 0.62;
+        setP(i, x, y, z, slot, sz, 0);
+        // 收集 5 条纬度环的球面锚点，避免贯穿球心的杂乱直线
+        const bandTargets = [-0.62, -0.30, 0.0, 0.30, 0.62];
+        for (let b = 0; b < bandTargets.length; b++) {
+          if (Math.abs(y0 - bandTargets[b]) < 0.032 && latBands[b].length < 28) {
+            latBands[b].push({ idx: i, a: ((theta % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) });
+          }
+        }
+      }
+      for (let b = 0; b < latBands.length; b++) {
+        latBands[b].sort((p, q) => p.a - q.a);
+        for (let k = 0; k < latBands[b].length; k++) {
+          edgeList.push(latBands[b][k].idx, latBands[b][(k + 1) % latBands[b].length].idx);
+        }
+      }
+      const ringStart = sphereN;
+      const innerRingAnchors = [];
+      const outerRingAnchors = [];
+      for (let i = 0; i < ringN; i++) {
+        const idx = ringStart + i;
+        const outer = i >= ringN * 0.56;
+        const a = (i / ringN) * Math.PI * 2 * (outer ? 7 : 11) + rand() * 0.10;
+        const r = outer ? (1.42 + rand() * 0.26) : (1.06 + rand() * 0.24);
+        const yj = (rand() - 0.5) * 0.04;
+        const p3 = rotPoint3D(Math.cos(a) * r, yj, Math.sin(a) * r, 1.18, 0.14, -0.36);
+        const slot = outer ? 2 : (i % 4 === 0 ? 3 : 0);
+        setP(idx, p3[0], p3[1] + 0.34, p3[2], slot, outer ? (0.85 + rand() * 0.9) : (0.9 + rand() * 0.9), 0);
+        const normA = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        if (!outer && innerRingAnchors.length < 44 && i % Math.max(1, Math.floor(ringN / 85)) === 0) {
+          innerRingAnchors.push({ idx, a: normA });
+        } else if (outer && outerRingAnchors.length < 44 && i % Math.max(1, Math.floor(ringN / 85)) === 0) {
+          outerRingAnchors.push({ idx, a: normA });
+        }
+      }
+      innerRingAnchors.sort((p, q) => p.a - q.a);
+      for (let k = 0; k < innerRingAnchors.length; k++) {
+        edgeList.push(innerRingAnchors[k].idx, innerRingAnchors[(k + 1) % innerRingAnchors.length].idx);
+      }
+      outerRingAnchors.sort((p, q) => p.a - q.a);
+      for (let k = 0; k < outerRingAnchors.length; k++) {
+        edgeList.push(outerRingAnchors[k].idx, outerRingAnchors[(k + 1) % outerRingAnchors.length].idx);
+      }
+      for (let i = sphereN + ringN; i < count; i++) {
+        const a = rand() * Math.PI * 2;
+        const r = 1.1 + rand() * 1.15;
+        setP(i, Math.cos(a) * r, (rand() - 0.5) * 3.8, Math.sin(a) * r - 0.4, rand() < 0.4 ? 2 : 1, 0.6 + rand() * 1.1, 0);
+      }
+    } else if (shapeIdx === 2) {
+      // Slide 2: 3D 双螺旋结构 / 立体神经网络矩阵
+      const strandN = Math.floor(count * 0.64);
+      const rungCount = 20;
+      const rungN = Math.floor(count * 0.22);
+      const halfStrand = Math.floor(strandN / 2);
+      const turns = 2.65;
+      const height = 3.9;
+      const radius = 0.78;
+      const spineA = [];
+      const spineB = [];
+
+      for (let i = 0; i < strandN; i++) {
+        const isB = i >= halfStrand;
+        const localIdx = isB ? (i - halfStrand) : i;
+        const t = localIdx / Math.max(1, halfStrand - 1);
+        const angle = t * Math.PI * 2 * turns + (isB ? Math.PI : 0);
+        const y0 = (t - 0.5) * height;
+        const jitterR = (rand() - 0.5) * 0.14;
+        const jitterY = (rand() - 0.5) * 0.08;
+        const lx = Math.cos(angle) * (radius + jitterR);
+        const lz = Math.sin(angle) * (radius + jitterR);
+        const p3 = rotPoint3D(lx, y0 + jitterY, lz, 0.12, 0.0, 0.14);
+        const isBokeh = rand() < 0.05;
+        setP(i, p3[0], p3[1] + 0.06, p3[2], isB ? 1 : 0, isBokeh ? (2.2 + rand() * 1.1) : (0.85 + rand() * 0.8), 0);
+        if (Math.abs(jitterR) < 0.035 && localIdx % Math.max(1, Math.floor(halfStrand / 38)) === 0) {
+          (isB ? spineB : spineA).push(i);
+        }
+      }
+      for (let k = 0; k < spineA.length - 1; k++) edgeList.push(spineA[k], spineA[k + 1]);
+      for (let k = 0; k < spineB.length - 1; k++) edgeList.push(spineB[k], spineB[k + 1]);
+
+      const rungStart = strandN;
+      const ptsPerRung = Math.max(2, Math.floor(rungN / rungCount));
+      for (let i = 0; i < rungN; i++) {
+        const rIdx = Math.min(rungCount - 1, Math.floor(i / ptsPerRung));
+        const sub = (i % ptsPerRung) / Math.max(1, ptsPerRung - 1);
+        const t = (rIdx + 0.5) / rungCount;
+        const angle = t * Math.PI * 2 * turns;
+        const y0 = (t - 0.5) * height;
+        const ax = Math.cos(angle) * radius, az = Math.sin(angle) * radius;
+        const bx = -ax, bz = -az;
+        const lx = ax + (bx - ax) * sub;
+        const lz = az + (bz - az) * sub;
+        const p3 = rotPoint3D(lx, y0, lz, 0.12, 0.0, 0.14);
+        setP(rungStart + i, p3[0], p3[1] + 0.06, p3[2], (sub > 0.3 && sub < 0.7) ? 2 : 3, 0.72 + rand() * 0.65, 0);
+        if (i % ptsPerRung === 0 && (rungStart + i + ptsPerRung - 1) < rungStart + rungN) {
+          edgeList.push(rungStart + i, rungStart + i + ptsPerRung - 1);
+        }
+      }
+      for (let i = strandN + rungN; i < count; i++) {
+        const a = rand() * Math.PI * 2;
+        const r = 1.05 + rand() * 0.95;
+        setP(i, Math.cos(a) * r, (rand() - 0.5) * 4.2, Math.sin(a) * r - 0.35, i % 3, 0.65 + rand() * 1.0, 0);
+      }
+    } else if (shapeIdx === 3) {
+      // Slide 3: 3D 星空跃迁隧道 + 数据驱动 24h 全息环形时钟星轨
+      const hMax = Math.max(1, ...hourly);
+      const peakH = late.peak_hour != null ? late.peak_hour : hourly.indexOf(hMax);
+      const clockN = Math.floor(count * 0.32);
+      const tunnelN = count - clockN;
+      const innerRim = [];
+      const outerTips = new Array(24).fill(-1);
+
+      for (let i = 0; i < clockN; i++) {
+        const h = i % 24;
+        const a = (h / 24) * Math.PI * 2 - Math.PI / 2;
+        const intensity = hourly[h] / hMax;
+        const isRim = i < 24 * 3;
+        const maxR = 0.76 + 0.14 + intensity * 0.64;
+        const isTip = !isRim && i < 24 * 4;
+        const r = isRim
+          ? (0.74 + (rand() - 0.5) * 0.04)
+          : (isTip ? maxR : (0.76 + rand() * (0.14 + intensity * 0.62)));
+        const lx = Math.cos(a) * r;
+        const ly = Math.sin(a) * r;
+        const lz = (rand() - 0.5) * 0.05;
+        const p3 = rotPoint3D(lx, ly, lz, 0.48, -0.24, 0.06);
+        const slot = h === peakH ? 2 : (h < 6 ? 0 : (isRim ? 3 : 1));
+        setP(i, p3[0], p3[1] + 0.46, p3[2] - 0.12, slot, (h === peakH || isTip) ? (1.45 + rand() * 0.85) : (0.88 + rand() * 0.7), 0);
+        if (i < 24) innerRim.push(i);
+        if (isTip) outerTips[h] = i;
+      }
+      for (let k = 0; k < innerRim.length; k++) {
+        edgeList.push(innerRim[k], innerRim[(k + 1) % innerRim.length]);
+      }
+      for (let h = 0; h < 24; h++) {
+        if (h < innerRim.length && outerTips[h] >= 0) {
+          edgeList.push(innerRim[h], outerTips[h]);
+        }
+      }
+
+      // 3D 深空跃迁星辰隧道（warpFlags = 1，沿 Z 轴向镜头高速穿梭）
+      for (let i = 0; i < tunnelN; i++) {
+        const idx = clockN + i;
+        const ringLayer = i % 18;
+        const a = rand() * Math.PI * 2;
+        const r = 0.58 + Math.pow(rand(), 0.75) * 1.50;
+        const z = -3.6 + ((ringLayer / 18) + rand() * 0.09) * 6.0;
+        const slot = i % 7 === 0 ? 2 : (i % 3 === 0 ? 3 : (i % 2 === 0 ? 0 : 1));
+        const isBright = rand() < 0.085;
+        setP(idx, Math.cos(a) * r, Math.sin(a) * r, z, slot, isBright ? (2.15 + rand() * 1.1) : (0.74 + rand() * 0.85), 1);
+      }
+    } else if (shapeIdx === 4) {
+      // Slide 4: 3D 双色交织纽结环面 (3D Torus Knot p=2, q=3)
+      const knotN = Math.floor(count * 0.82);
+      const halfKnot = Math.floor(knotN / 2);
+      const pVal = 2, qVal = 3;
+      const spine0 = [];
+      const spine1 = [];
+
+      for (let i = 0; i < knotN; i++) {
+        const strand = i >= halfKnot ? 1 : 0;
+        const local = strand ? (i - halfKnot) : i;
+        const u = (local / Math.max(1, halfKnot)) * Math.PI * 2;
+        const uShift = u + (strand ? Math.PI / 3 : 0);
+        const rr0 = 0.84 + 0.32 * Math.cos(qVal * uShift);
+        const cx = rr0 * Math.cos(pVal * uShift);
+        const cy = rr0 * Math.sin(pVal * uShift);
+        const cz = 0.40 * Math.sin(qVal * uShift);
+        // 管状截面厚度，打造饱满 3D 缎带体积感
+        const tubeA = rand() * Math.PI * 2;
+        const tubeR = Math.sqrt(rand()) * 0.11;
+        const nx = Math.cos(pVal * uShift) * Math.cos(tubeA) * tubeR;
+        const ny = Math.sin(pVal * uShift) * Math.cos(tubeA) * tubeR;
+        const nz = Math.sin(tubeA) * tubeR;
+        const p3 = rotPoint3D(cx + nx, cy + ny, cz + nz, 0.34, 0.24, 0.14);
+        const isBokeh = rand() < 0.05;
+        setP(i, p3[0], p3[1] + 0.36, p3[2], strand === 0 ? 0 : 1, isBokeh ? (2.1 + rand() * 1.0) : (0.86 + rand() * 0.72), 0);
+        if (tubeR < 0.032 && local % Math.max(1, Math.floor(halfKnot / 46)) === 0) {
+          (strand === 0 ? spine0 : spine1).push(i);
+        }
+      }
+      for (let k = 0; k < spine0.length; k++) edgeList.push(spine0[k], spine0[(k + 1) % spine0.length]);
+      for (let k = 0; k < spine1.length; k++) edgeList.push(spine1[k], spine1[(k + 1) % spine1.length]);
+
+      for (let i = knotN; i < count; i++) {
+        const a = rand() * Math.PI * 2;
+        const r = 1.18 + rand() * 0.92;
+        setP(i, Math.cos(a) * r, (rand() - 0.5) * 3.8, Math.sin(a) * r - 0.45, rand() < 0.5 ? 2 : 3, 0.65 + rand() * 0.95, 0);
+      }
+    } else if (shapeIdx === 5) {
+      // Slide 5: 3D 超新星绽放 + 三重旋转星冕光环
+      const burstN = Math.floor(count * 0.44);
+      const haloN = Math.floor(count * 0.38);
+      const rayCount = 32;
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      const rayDirs = [];
+      for (let r = 0; r < rayCount; r++) {
+        const y0 = 1 - ((r + 0.5) / rayCount) * 2;
+        const rad = Math.sqrt(Math.max(0, 1 - y0 * y0));
+        const th = goldenAngle * r;
+        rayDirs.push([Math.cos(th) * rad, y0, Math.sin(th) * rad]);
+      }
+
+      const rayTips = new Array(rayCount).fill(-1);
+      const rayCores = new Array(rayCount).fill(-1);
+      for (let i = 0; i < burstN; i++) {
+        const rIdx = i % rayCount;
+        const dir = rayDirs[rIdx];
+        const dist = 0.05 + Math.pow(rand(), 1.45) * 1.72;
+        const jitter = 0.04 + dist * 0.06;
+        const x = dir[0] * dist + (rand() - 0.5) * jitter;
+        const y = dir[1] * dist + (rand() - 0.5) * jitter + 0.28;
+        const z = dir[2] * dist + (rand() - 0.5) * jitter - 0.05;
+        const slot = dist < 0.36 ? 3 : (rIdx % 2 === 0 ? 0 : 1);
+        const sz = dist < 0.36 ? (1.4 + rand() * 1.0) : (0.75 + rand() * 0.95);
+        setP(i, x, y, z, slot, sz, 0);
+        if (dist < 0.24 && rayCores[rIdx] === -1) rayCores[rIdx] = i;
+        if (dist > 1.05 && rayTips[rIdx] === -1) rayTips[rIdx] = i;
+      }
+      for (let r = 0; r < rayCount; r++) {
+        if (rayCores[r] >= 0 && rayTips[r] >= 0) edgeList.push(rayCores[r], rayTips[r]);
+      }
+
+      // 三重星冕陀螺仪光环
+      const ringConfigs = [
+        { rad: 1.02, rx: 0.95, ry: 0.15, rz: 0.0, slot: 0 },
+        { rad: 1.24, rx: 0.85, ry: 0.35, rz: 0.92, slot: 1 },
+        { rad: 1.42, rx: 1.08, ry: -0.28, rz: -0.88, slot: 2 }
+      ];
+      const haloStart = burstN;
+      const perRing = Math.floor(haloN / 3);
+      for (let r = 0; r < 3; r++) {
+        const cfg = ringConfigs[r];
+        const anchors = [];
+        for (let j = 0; j < perRing; j++) {
+          const idx = haloStart + r * perRing + j;
+          if (idx >= haloStart + haloN) break;
+          const a = (j / perRing) * Math.PI * 2;
+          const rad = cfg.rad + (rand() - 0.5) * 0.065;
+          const p3 = rotPoint3D(Math.cos(a) * rad, (rand() - 0.5) * 0.04, Math.sin(a) * rad, cfg.rx, cfg.ry, cfg.rz);
+          setP(idx, p3[0], p3[1] + 0.28, p3[2] - 0.05, j % 7 === 0 ? 3 : cfg.slot, 0.85 + rand() * 0.85, 0);
+          if (j % Math.max(1, Math.floor(perRing / 24)) === 0) anchors.push(idx);
+        }
+        for (let k = 0; k < anchors.length; k++) {
+          edgeList.push(anchors[k], anchors[(k + 1) % anchors.length]);
+        }
+      }
+      for (let i = burstN + haloN; i < count; i++) {
+        const a = rand() * Math.PI * 2;
+        const r = 0.85 + rand() * 1.25;
+        setP(i, Math.cos(a) * r, (rand() - 0.5) * 4.2, Math.sin(a) * r - 0.3, rand() < 0.45 ? 3 : 2, (rand() < 0.14 ? 2.4 : 0.85) + rand() * 0.8, 0);
+      }
+    } else {
+      // Scene 6 (短视频终幕定格)：外环 3D 环绕星冕，完美避让中心海报区域
+      const ringN = Math.floor(count * 0.62);
+      const anchors = [];
+      for (let i = 0; i < ringN; i++) {
+        const outer = i >= ringN * 0.5;
+        const a = (i / Math.max(1, ringN * 0.5)) * Math.PI * 2 + rand() * 0.08;
+        const r = outer ? (1.55 + rand() * 0.32) : (1.26 + rand() * 0.22);
+        const p3 = rotPoint3D(Math.cos(a) * r, (rand() - 0.5) * 0.12, Math.sin(a) * r, outer ? 0.65 : 1.02, 0.2, outer ? -0.35 : 0.42);
+        setP(i, p3[0], p3[1], p3[2] - 0.2, outer ? 2 : (i % 3 === 0 ? 3 : 0), 0.9 + rand() * 1.0, 0);
+        if (!outer && anchors.length < 36 && i % Math.max(1, Math.floor((ringN * 0.5) / 36)) === 0) anchors.push(i);
+      }
+      for (let k = 0; k < anchors.length; k++) edgeList.push(anchors[k], anchors[(k + 1) % anchors.length]);
+      for (let i = ringN; i < count; i++) {
+        const topOrBot = i % 2 === 0 ? 1 : -1;
+        const x = (rand() - 0.5) * 2.8;
+        const y = topOrBot * (1.45 + rand() * 0.95);
+        const z = (rand() - 0.5) * 2.2 - 0.3;
+        setP(i, x, y, z, i % 4, (rand() < 0.15 ? 2.3 : 0.85) + rand() * 0.8, 0);
+      }
+    }
+
+    return {
+      pos,
+      colSlot,
+      size,
+      warpFlags,
+      edges: new Uint16Array(edgeList)
+    };
+  }
+
+  function mat4Perspective(fovyRad, aspect, near, far) {
+    const f = 1.0 / Math.tan(fovyRad * 0.5);
+    const nf = 1.0 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, 2 * far * near * nf, 0
+    ]);
+  }
+
+  function mat4Multiply(a, b) {
+    const out = new Float32Array(16);
+    for (let col = 0; col < 4; col++) {
+      const b0 = b[col * 4], b1 = b[col * 4 + 1], b2 = b[col * 4 + 2], b3 = b[col * 4 + 3];
+      out[col * 4]     = a[0] * b0 + a[4] * b1 + a[8]  * b2 + a[12] * b3;
+      out[col * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9]  * b2 + a[13] * b3;
+      out[col * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+      out[col * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+    }
+    return out;
+  }
+
+  function mat4ViewOrbit(camX, camY, camZ, tiltX, tiltY) {
+    const cx = Math.cos(tiltX), sx = Math.sin(tiltX);
+    const cy = Math.cos(tiltY), sy = Math.sin(tiltY);
+    const rotY = new Float32Array([
+      cy, 0, -sy, 0,
+      0,  1,   0, 0,
+      sy, 0,  cy, 0,
+      0,  0,   0, 1
+    ]);
+    const rotX = new Float32Array([
+      1,  0,  0, 0,
+      0, cx, sx, 0,
+      0, -sx, cx, 0,
+      0,  0,  0, 1
+    ]);
+    const trans = new Float32Array([
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      0, 0, 1, 0,
+      -camX, -camY, -camZ, 1
+    ]);
+    return mat4Multiply(trans, mat4Multiply(rotX, rotY));
+  }
+
+  function mat4RotationXYZ(rx, ry, rz) {
+    const cx = Math.cos(rx), sx = Math.sin(rx);
+    const cy = Math.cos(ry), sy = Math.sin(ry);
+    const cz = Math.cos(rz), sz = Math.sin(rz);
+    const mX = new Float32Array([1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1]);
+    const mY = new Float32Array([cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1]);
+    const mZ = new Float32Array([cz, sz, 0, 0, -sz, cz, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    return mat4Multiply(mZ, mat4Multiply(mY, mX));
+  }
+
+  function createBokehSprites(rgbList, isLight) {
+    return rgbList.map(rgb => {
+      const c = document.createElement("canvas");
+      const S = 48;
+      c.width = S;
+      c.height = S;
+      const gctx = c.getContext("2d");
+      const half = S / 2;
+      const grad = gctx.createRadialGradient(half, half, 0, half, half, half);
+      if (isLight) {
+        const deep = [rgb[0] * 0.78, rgb[1] * 0.78, rgb[2] * 0.84];
+        grad.addColorStop(0.0, rgb01ToCss(deep, 0.96));
+        grad.addColorStop(0.28, rgb01ToCss(rgb, 0.78));
+        grad.addColorStop(0.62, rgb01ToCss(rgb, 0.24));
+        grad.addColorStop(1.0, rgb01ToCss(rgb, 0.0));
+      } else {
+        grad.addColorStop(0.0, "rgba(255,255,255,0.98)");
+        grad.addColorStop(0.22, rgb01ToCss(rgb, 0.92));
+        grad.addColorStop(0.55, rgb01ToCss(rgb, 0.34));
+        grad.addColorStop(1.0, rgb01ToCss(rgb, 0.0));
+      }
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, S, S);
+      return c;
+    });
+  }
+
+  class StoryParticle3DEngine {
+    constructor(canvas, hostEl) {
+      this.canvas = canvas;
+      this.hostEl = hostEl;
+      this.running = false;
+      this.paused = false;
+      this.raf = 0;
+      this.theme = currentTheme;
+      this.slideIdx = 0;
+      this.prevSlideIdx = 0;
+      this.morphStart = 0;
+      this.morphDur = 920;
+      this.morphT = 1;
+      this.timeSec = 1.6;
+      this.lastNow = 0;
+      this.pointerX = 0;
+      this.pointerY = 0;
+      this.smoothPX = 0;
+      this.smoothPY = 0;
+      this.reducedMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      this.mode = "none";
+
+      this.gl = null;
+      this.ctx2d = null;
+      this.formations = {};
+      this.glCount = 1920;
+      this.c2dCount = 360;
+
+      this._initContext();
+      this._bindEvents();
+    }
+
+    _initContext() {
+      const force2d = params.get("renderer") === "2d";
+      if (!force2d) {
+        const glOpts = {
+          alpha: true,
+          antialias: true,
+          depth: false,
+          premultipliedAlpha: true,
+          preserveDrawingBuffer: true,
+          powerPreference: "high-performance"
+        };
+        let gl = null;
+        try {
+          gl = this.canvas.getContext("webgl2", glOpts)
+            || this.canvas.getContext("webgl", glOpts)
+            || this.canvas.getContext("experimental-webgl", glOpts);
+        } catch (_) {
+          gl = null;
+        }
+        if (gl && this._setupWebGL(gl)) {
+          this.gl = gl;
+          this.mode = "webgl";
+          return;
+        }
+      }
+      // 无缝降级到 3D 透视 Canvas2D 粒子引擎
+      this.ctx2d = this.canvas.getContext("2d");
+      this.mode = "canvas2d";
+      this._setupCanvas2D();
+    }
+
+    _compileShader(gl, type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        gl.deleteShader(sh);
+        return null;
+      }
+      return sh;
+    }
+
+    _createProgram(gl, vsSrc, fsSrc) {
+      const vs = this._compileShader(gl, gl.VERTEX_SHADER, vsSrc);
+      const fs = this._compileShader(gl, gl.FRAGMENT_SHADER, fsSrc);
+      if (!vs || !fs) return null;
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        gl.deleteProgram(prog);
+        return null;
+      }
+      return prog;
+    }
+
+    _setupWebGL(gl) {
+      const particleVS = `
+        precision highp float;
+        attribute vec3 a_fromPos;
+        attribute vec3 a_toPos;
+        attribute vec3 a_fromCol;
+        attribute vec3 a_toCol;
+        attribute float a_size;
+        attribute float a_seed;
+        attribute float a_warp;
+        uniform mat4 u_proj;
+        uniform mat4 u_view;
+        uniform mat4 u_model;
+        uniform float u_time;
+        uniform float u_morph;
+        uniform float u_pixelRatio;
+        uniform float u_pointScale;
+        uniform float u_warpMode;
+        varying vec3 v_color;
+        varying float v_alpha;
+        varying float v_depth;
+        void main() {
+          float stagger = clamp((u_morph - a_seed * 0.22) / 0.78, 0.0, 1.0);
+          float eased = 1.0 - pow(1.0 - stagger, 3.0);
+          vec3 pos = mix(a_fromPos, a_toPos, eased);
+
+          // 切幕时的星光螺旋散射重组脉冲
+          float burst = sin(eased * 3.14159265);
+          float swirlA = a_seed * 6.2831853 + u_time * 0.9;
+          pos.x += cos(swirlA) * burst * 0.24;
+          pos.y += sin(swirlA * 1.3) * burst * 0.24;
+          pos.z += sin(swirlA * 0.7) * burst * 0.30;
+
+          // 有机呼吸微扰
+          float breath = 0.022 + 0.015 * a_seed;
+          pos.x += sin(u_time * 0.72 + a_seed * 19.0) * breath;
+          pos.y += cos(u_time * 0.64 + a_seed * 13.0) * breath;
+
+          // Slide 3 深空跃迁隧道沿 Z 轴穿梭
+          float tunnelFade = 1.0;
+          if (u_warpMode > 0.5 && a_warp > 0.5) {
+            float zFlow = mod(pos.z + u_time * 1.45 + 3.6, 6.0) - 3.6;
+            pos.z = zFlow;
+            tunnelFade = smoothstep(-3.6, -2.4, zFlow) * (1.0 - smoothstep(1.5, 2.4, zFlow));
+          }
+
+          vec4 mvPos = u_view * u_model * vec4(pos, 1.0);
+          gl_Position = u_proj * mvPos;
+          float dist = max(1.15, -mvPos.z);
+          float twinkle = 0.78 + 0.22 * sin(u_time * (2.2 + a_seed * 2.6) + a_seed * 31.4);
+          gl_PointSize = clamp((a_size * u_pointScale * u_pixelRatio) / dist * (1.0 + burst * 0.28), 1.6, 54.0);
+
+          v_color = mix(a_fromCol, a_toCol, eased);
+          float depthFade = clamp(1.38 - (dist - 2.4) * 0.14, 0.26, 1.0);
+          v_alpha = depthFade * twinkle * tunnelFade;
+          v_depth = clamp((dist - 2.2) / 5.0, 0.0, 1.0);
+        }
+      `;
+
+      const particleFS = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+        precision highp float;
+        #else
+        precision mediump float;
+        #endif
+        uniform float u_lightTheme;
+        varying vec3 v_color;
+        varying float v_alpha;
+        varying float v_depth;
+        void main() {
+          vec2 uv = gl_PointCoord - vec2(0.5);
+          float d = length(uv) * 2.0;
+          if (d > 1.0) discard;
+          float core = exp(-d * d * 7.8);
+          float halo = pow(1.0 - d, 2.35) * 0.62;
+          if (u_lightTheme > 0.5) {
+            vec3 tint = mix(v_color * 0.78, v_color * 1.05, core);
+            float a = clamp((core * 0.88 + halo * 0.42) * v_alpha * 0.76, 0.0, 0.88);
+            gl_FragColor = vec4(tint, a);
+          } else {
+            vec3 glowCol = mix(v_color, vec3(1.0), core * 0.62);
+            float a = clamp((core * 0.96 + halo * 0.68) * v_alpha * 0.88, 0.0, 1.0);
+            gl_FragColor = vec4(glowCol, a);
+          }
+        }
+      `;
+
+      const lineVS = `
+        precision highp float;
+        attribute vec3 a_pos;
+        attribute vec3 a_col;
+        uniform mat4 u_proj;
+        uniform mat4 u_view;
+        uniform mat4 u_model;
+        varying vec3 v_col;
+        void main() {
+          gl_Position = u_proj * u_view * u_model * vec4(a_pos, 1.0);
+          v_col = a_col;
+        }
+      `;
+
+      const lineFS = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+        precision highp float;
+        #else
+        precision mediump float;
+        #endif
+        uniform float u_lineAlpha;
+        varying vec3 v_col;
+        void main() {
+          gl_FragColor = vec4(v_col, u_lineAlpha);
+        }
+      `;
+
+      const pProg = this._createProgram(gl, particleVS, particleFS);
+      const lProg = this._createProgram(gl, lineVS, lineFS);
+      if (!pProg || !lProg) return false;
+
+      this.pProg = pProg;
+      this.lProg = lProg;
+      this.pLoc = {
+        a_fromPos: gl.getAttribLocation(pProg, "a_fromPos"),
+        a_toPos: gl.getAttribLocation(pProg, "a_toPos"),
+        a_fromCol: gl.getAttribLocation(pProg, "a_fromCol"),
+        a_toCol: gl.getAttribLocation(pProg, "a_toCol"),
+        a_size: gl.getAttribLocation(pProg, "a_size"),
+        a_seed: gl.getAttribLocation(pProg, "a_seed"),
+        a_warp: gl.getAttribLocation(pProg, "a_warp"),
+        u_proj: gl.getUniformLocation(pProg, "u_proj"),
+        u_view: gl.getUniformLocation(pProg, "u_view"),
+        u_model: gl.getUniformLocation(pProg, "u_model"),
+        u_time: gl.getUniformLocation(pProg, "u_time"),
+        u_morph: gl.getUniformLocation(pProg, "u_morph"),
+        u_pixelRatio: gl.getUniformLocation(pProg, "u_pixelRatio"),
+        u_pointScale: gl.getUniformLocation(pProg, "u_pointScale"),
+        u_warpMode: gl.getUniformLocation(pProg, "u_warpMode"),
+        u_lightTheme: gl.getUniformLocation(pProg, "u_lightTheme")
+      };
+      this.lLoc = {
+        a_pos: gl.getAttribLocation(lProg, "a_pos"),
+        a_col: gl.getAttribLocation(lProg, "a_col"),
+        u_proj: gl.getUniformLocation(lProg, "u_proj"),
+        u_view: gl.getUniformLocation(lProg, "u_view"),
+        u_model: gl.getUniformLocation(lProg, "u_model"),
+        u_lineAlpha: gl.getUniformLocation(lProg, "u_lineAlpha")
+      };
+
+      const N = this.glCount;
+      this.fromPos = new Float32Array(N * 3);
+      this.toPos = new Float32Array(N * 3);
+      this.fromCol = new Float32Array(N * 3);
+      this.toCol = new Float32Array(N * 3);
+      this.curSize = new Float32Array(N);
+      this.curWarp = new Float32Array(N);
+      this.seeds = new Float32Array(N);
+      const rand = mulberry32(90210);
+      for (let i = 0; i < N; i++) this.seeds[i] = rand();
+
+      this.buf = {
+        fromPos: gl.createBuffer(),
+        toPos: gl.createBuffer(),
+        fromCol: gl.createBuffer(),
+        toCol: gl.createBuffer(),
+        size: gl.createBuffer(),
+        seed: gl.createBuffer(),
+        warp: gl.createBuffer(),
+        linePos: gl.createBuffer(),
+        lineCol: gl.createBuffer()
+      };
+      this.lineVertCount = 0;
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.seed);
+      gl.bufferData(gl.ARRAY_BUFFER, this.seeds, gl.STATIC_DRAW);
+
+      for (let s = 0; s < STORY_SLIDE_COUNT; s++) {
+        this.formations[s] = generate3DFormation(s, N);
+      }
+      this._applyFormationWebGL(0, true);
+      return true;
+    }
+
+    _fillColorsFromFormation(form, theme, slideIdx, outArr) {
+      const pal = getTheme3DPalette(theme, slideIdx);
+      const N = form.colSlot.length;
+      for (let i = 0; i < N; i++) {
+        const c = pal.rgb[form.colSlot[i] % pal.rgb.length];
+        const i3 = i * 3;
+        outArr[i3] = c[0];
+        outArr[i3 + 1] = c[1];
+        outArr[i3 + 2] = c[2];
+      }
+    }
+
+    _applyFormationWebGL(targetIdx, immediate) {
+      const gl = this.gl;
+      if (!gl) return;
+      const form = this.formations[targetIdx] || this.formations[0];
+      const N = this.glCount;
+
+      if (immediate) {
+        this.fromPos.set(form.pos);
+        this.toPos.set(form.pos);
+        this._fillColorsFromFormation(form, this.theme, targetIdx, this.fromCol);
+        this.toCol.set(this.fromCol);
+        this.morphT = 1;
+      } else {
+        // 从当前插值位置无缝过渡，避免快速连点跳变
+        const t = Math.max(0, Math.min(1, this.morphT));
+        const eased = 1 - Math.pow(1 - t, 3);
+        for (let i = 0; i < N * 3; i++) {
+          this.fromPos[i] = this.fromPos[i] + (this.toPos[i] - this.fromPos[i]) * eased;
+          this.fromCol[i] = this.fromCol[i] + (this.toCol[i] - this.fromCol[i]) * eased;
+        }
+        this.toPos.set(form.pos);
+        this._fillColorsFromFormation(form, this.theme, targetIdx, this.toCol);
+        this.morphT = 0;
+        this.morphStart = performance.now();
+      }
+
+      for (let i = 0; i < N; i++) {
+        this.curSize[i] = form.size[i];
+        this.curWarp[i] = form.warpFlags[i];
+      }
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.fromPos);
+      gl.bufferData(gl.ARRAY_BUFFER, this.fromPos, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.toPos);
+      gl.bufferData(gl.ARRAY_BUFFER, this.toPos, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.fromCol);
+      gl.bufferData(gl.ARRAY_BUFFER, this.fromCol, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.toCol);
+      gl.bufferData(gl.ARRAY_BUFFER, this.toCol, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.size);
+      gl.bufferData(gl.ARRAY_BUFFER, this.curSize, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.warp);
+      gl.bufferData(gl.ARRAY_BUFFER, this.curWarp, gl.DYNAMIC_DRAW);
+
+      // 上传 3D 星轨连线顶点
+      const edges = form.edges;
+      const vCount = edges.length;
+      const linePos = new Float32Array(vCount * 3);
+      const lineCol = new Float32Array(vCount * 3);
+      for (let k = 0; k < vCount; k++) {
+        const vi = edges[k];
+        const v3 = vi * 3;
+        const k3 = k * 3;
+        linePos[k3] = form.pos[v3];
+        linePos[k3 + 1] = form.pos[v3 + 1];
+        linePos[k3 + 2] = form.pos[v3 + 2];
+        lineCol[k3] = this.toCol[v3];
+        lineCol[k3 + 1] = this.toCol[v3 + 1];
+        lineCol[k3 + 2] = this.toCol[v3 + 2];
+      }
+      this.lineVertCount = vCount;
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.linePos);
+      gl.bufferData(gl.ARRAY_BUFFER, linePos, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.lineCol);
+      gl.bufferData(gl.ARRAY_BUFFER, lineCol, gl.DYNAMIC_DRAW);
+    }
+
+    _setupCanvas2D() {
+      const N = this.c2dCount;
+      for (let s = 0; s < STORY_SLIDE_COUNT; s++) {
+        this.formations[s] = generate3DFormation(s, N);
+      }
+      this.c2dFrom = new Float32Array(N * 3);
+      this.c2dTo = new Float32Array(N * 3);
+      this.c2dFrom.set(this.formations[0].pos);
+      this.c2dTo.set(this.formations[0].pos);
+      this.c2dSprites = null;
+      this.c2dSpriteKey = "";
+      this.c2dOrder = new Array(N);
+      for (let i = 0; i < N; i++) this.c2dOrder[i] = { i, sx: 0, sy: 0, z: 0, sz: 1, slot: 0, alpha: 1 };
+    }
+
+    _ensureC2DSprites(slideIdx) {
+      const pal = getTheme3DPalette(this.theme, slideIdx);
+      const key = `${this.theme}:${slideIdx}:${pal.hexes.join(",")}`;
+      if (this.c2dSpriteKey !== key) {
+        this.c2dSprites = createBokehSprites(pal.rgb, pal.isLight);
+        this.c2dPalette = pal;
+        this.c2dSpriteKey = key;
+      }
+    }
+
+    _bindEvents() {
+      this._onPointerMove = (e) => {
+        if (!this.running || !this.hostEl) return;
+        const rect = this.hostEl.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const cx = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+        this.pointerX = Math.max(-1, Math.min(1, ((cx - rect.left) / rect.width - 0.5) * 2));
+        this.pointerY = Math.max(-1, Math.min(1, ((cy - rect.top) / rect.height - 0.5) * 2));
+      };
+      this._onPointerLeave = () => {
+        this.pointerX = 0;
+        this.pointerY = 0;
+      };
+      this._onResize = () => this.resize();
+      if (this.hostEl) {
+        this.hostEl.addEventListener("pointermove", this._onPointerMove, { passive: true });
+        this.hostEl.addEventListener("pointerleave", this._onPointerLeave, { passive: true });
+      }
+      window.addEventListener("resize", this._onResize, { passive: true });
+      this.canvas.addEventListener("webglcontextlost", (e) => {
+        e.preventDefault();
+        this.gl = null;
+        this.mode = "canvas2d";
+        this.ctx2d = this.canvas.getContext("2d");
+        this._setupCanvas2D();
+      });
+    }
+
+    resize() {
+      if (!this.hostEl) return;
+      const rect = this.hostEl.getBoundingClientRect();
+      const cssW = Math.max(1, Math.round(rect.width || 440));
+      const cssH = Math.max(1, Math.round(rect.height || 782));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const pw = Math.round(cssW * dpr);
+      const ph = Math.round(cssH * dpr);
+      if (this.canvas.width !== pw || this.canvas.height !== ph) {
+        this.canvas.width = pw;
+        this.canvas.height = ph;
+      }
+      this.cssW = cssW;
+      this.cssH = cssH;
+      this.dpr = dpr;
+    }
+
+    setTheme(theme) {
+      this.theme = theme;
+      if (this.mode === "webgl") {
+        this._applyFormationWebGL(this.slideIdx, true);
+      } else {
+        this.c2dSpriteKey = "";
+      }
+      if (this.running) this.renderFrame(performance.now());
+    }
+
+    setSlide(idx, immediate) {
+      const next = Math.max(0, Math.min(STORY_SLIDE_COUNT - 1, idx));
+      this.prevSlideIdx = this.slideIdx;
+      this.slideIdx = next;
+      if (this.mode === "webgl") {
+        this._applyFormationWebGL(next, Boolean(immediate));
+      } else if (this.mode === "canvas2d") {
+        const form = this.formations[next] || this.formations[0];
+        if (immediate) {
+          this.c2dFrom.set(form.pos);
+          this.c2dTo.set(form.pos);
+          this.morphT = 1;
+        } else {
+          const eased = 1 - Math.pow(1 - Math.max(0, Math.min(1, this.morphT)), 3);
+          for (let i = 0; i < this.c2dFrom.length; i++) {
+            this.c2dFrom[i] = this.c2dFrom[i] + (this.c2dTo[i] - this.c2dFrom[i]) * eased;
+          }
+          this.c2dTo.set(form.pos);
+          this.morphT = 0;
+          this.morphStart = performance.now();
+        }
+        this.c2dSpriteKey = "";
+      }
+      if (this.running) this.renderFrame(performance.now());
+    }
+
+    setPaused(flag) {
+      this.paused = Boolean(flag);
+    }
+
+    start(initialSlide) {
+      this.resize();
+      this.running = true;
+      this.paused = false;
+      this.lastNow = performance.now();
+      this.setSlide(Number.isFinite(initialSlide) ? initialSlide : this.slideIdx, true);
+      cancelAnimationFrame(this.raf);
+      const loop = (now) => {
+        if (!this.running) return;
+        this.renderFrame(now);
+        this.raf = requestAnimationFrame(loop);
+      };
+      this.raf = requestAnimationFrame(loop);
+    }
+
+    stop() {
+      this.running = false;
+      cancelAnimationFrame(this.raf);
+    }
+
+    renderFrame(now) {
+      const dt = Math.min(0.05, Math.max(0, (now - (this.lastNow || now)) * 0.001));
+      this.lastNow = now;
+      const speedScale = this.reducedMotion ? 0.12 : (this.paused ? 0.24 : 1.0);
+      this.timeSec += dt * speedScale;
+
+      if (this.morphT < 1) {
+        this.morphT = Math.min(1, (now - this.morphStart) / this.morphDur);
+      }
+
+      // 鼠标/触控 3D 视差平滑阻尼
+      this.smoothPX += (this.pointerX - this.smoothPX) * 0.08;
+      this.smoothPY += (this.pointerY - this.smoothPY) * 0.08;
+
+      if (this.mode === "webgl") {
+        this._renderWebGL();
+      } else if (this.mode === "canvas2d") {
+        this._renderCanvas2D();
+      }
+    }
+
+    _getCameraAndModelAngles() {
+      const t = this.timeSec;
+      const morphKick = Math.sin(this.morphT * Math.PI);
+      const camZ = 4.95 + Math.sin(t * 0.42) * 0.22 + morphKick * 0.45;
+      const camX = Math.sin(t * 0.31) * 0.14 + this.smoothPX * 0.26;
+      const camY = Math.cos(t * 0.27) * 0.10 - this.smoothPY * 0.20;
+      const tiltX = this.smoothPY * 0.20 + Math.sin(t * 0.25) * 0.05;
+      const tiltY = this.smoothPX * 0.26;
+
+      let rx = 0, ry = 0, rz = 0;
+      if (this.slideIdx === 0) {
+        rx = 0.08 * Math.sin(t * 0.35);
+        ry = t * 0.26;
+        rz = Math.sin(t * 0.22) * 0.08;
+      } else if (this.slideIdx === 1) {
+        rx = 0.12 * Math.sin(t * 0.4);
+        ry = t * 0.34;
+        rz = 0.06 * Math.cos(t * 0.3);
+      } else if (this.slideIdx === 2) {
+        rx = 0.06 * Math.sin(t * 0.35);
+        ry = t * 0.44;
+        rz = 0.04 * Math.sin(t * 0.28);
+      } else if (this.slideIdx === 3) {
+        rx = 0.06 * Math.sin(t * 0.32);
+        ry = 0.14 * Math.sin(t * 0.26);
+        rz = t * 0.16;
+      } else if (this.slideIdx === 4) {
+        rx = 0.24 + 0.18 * Math.sin(t * 0.36);
+        ry = t * 0.28;
+        rz = t * 0.14;
+      } else {
+        rx = 0.14 * Math.sin(t * 0.38);
+        ry = t * 0.32;
+        rz = t * 0.09;
+      }
+      return { camX, camY, camZ, tiltX, tiltY, rx, ry, rz };
+    }
+
+    _renderWebGL() {
+      const gl = this.gl;
+      if (!gl || !this.canvas.width || !this.canvas.height) return;
+      const W = this.canvas.width;
+      const H = this.canvas.height;
+      gl.viewport(0, 0, W, H);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.disable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+
+      const isLight = this.theme === "light";
+      if (isLight) {
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      } else {
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      }
+
+      const aspect = W / Math.max(1, H);
+      const proj = mat4Perspective(50 * Math.PI / 180, aspect, 0.1, 40.0);
+      const ang = this._getCameraAndModelAngles();
+      const view = mat4ViewOrbit(ang.camX, ang.camY, ang.camZ, ang.tiltX, ang.tiltY);
+      const model = mat4RotationXYZ(ang.rx, ang.ry, ang.rz);
+
+      // 1) 细腻 3D 星轨连线 Pass
+      if (this.lineVertCount > 0 && this.morphT > 0.32) {
+        const lineFade = Math.max(0, Math.min(1, (this.morphT - 0.32) / 0.68));
+        gl.useProgram(this.lProg);
+        gl.uniformMatrix4fv(this.lLoc.u_proj, false, proj);
+        gl.uniformMatrix4fv(this.lLoc.u_view, false, view);
+        gl.uniformMatrix4fv(this.lLoc.u_model, false, model);
+        gl.uniform1f(this.lLoc.u_lineAlpha, (isLight ? 0.16 : 0.22) * lineFade);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.linePos);
+        gl.enableVertexAttribArray(this.lLoc.a_pos);
+        gl.vertexAttribPointer(this.lLoc.a_pos, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.lineCol);
+        gl.enableVertexAttribArray(this.lLoc.a_col);
+        gl.vertexAttribPointer(this.lLoc.a_col, 3, gl.FLOAT, false, 0, 0);
+
+        gl.drawArrays(gl.LINES, 0, this.lineVertCount);
+        gl.disableVertexAttribArray(this.lLoc.a_pos);
+        gl.disableVertexAttribArray(this.lLoc.a_col);
+      }
+
+      // 2) 1,920 颗 3D 发光散景粒子 Pass
+      gl.useProgram(this.pProg);
+      gl.uniformMatrix4fv(this.pLoc.u_proj, false, proj);
+      gl.uniformMatrix4fv(this.pLoc.u_view, false, view);
+      gl.uniformMatrix4fv(this.pLoc.u_model, false, model);
+      gl.uniform1f(this.pLoc.u_time, this.timeSec);
+      gl.uniform1f(this.pLoc.u_morph, this.morphT);
+      gl.uniform1f(this.pLoc.u_pixelRatio, this.dpr || 1);
+      gl.uniform1f(this.pLoc.u_pointScale, isLight ? 24.0 : 28.0);
+      gl.uniform1f(this.pLoc.u_warpMode, this.slideIdx === 3 ? 1.0 : 0.0);
+      gl.uniform1f(this.pLoc.u_lightTheme, isLight ? 1.0 : 0.0);
+
+      const bindAttr = (loc, buffer, size) => {
+        if (loc < 0) return;
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+      };
+      bindAttr(this.pLoc.a_fromPos, this.buf.fromPos, 3);
+      bindAttr(this.pLoc.a_toPos, this.buf.toPos, 3);
+      bindAttr(this.pLoc.a_fromCol, this.buf.fromCol, 3);
+      bindAttr(this.pLoc.a_toCol, this.buf.toCol, 3);
+      bindAttr(this.pLoc.a_size, this.buf.size, 1);
+      bindAttr(this.pLoc.a_seed, this.buf.seed, 1);
+      bindAttr(this.pLoc.a_warp, this.buf.warp, 1);
+
+      gl.drawArrays(gl.POINTS, 0, this.glCount);
+    }
+
+    _renderCanvas2D() {
+      const ctx = this.ctx2d;
+      if (!ctx || !this.canvas.width || !this.canvas.height) return;
+      const W = this.canvas.width;
+      const H = this.canvas.height;
+      this._ensureC2DSprites(this.slideIdx);
+      const pal = this.c2dPalette;
+      const form = this.formations[this.slideIdx] || this.formations[0];
+      const N = this.c2dCount;
+      const ang = this._getCameraAndModelAngles();
+      const eased = 1 - Math.pow(1 - Math.max(0, Math.min(1, this.morphT)), 3);
+      const burst = Math.sin(eased * Math.PI);
+      const f = 1.0 / Math.tan(50 * Math.PI / 360);
+      const focalPx = H * 0.5 * f;
+      const halfW = W * 0.5;
+      const halfH = H * 0.5;
+      const t = this.timeSec;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+
+      // 投影 360 颗真 3D 粒子
+      const projX = new Float32Array(N);
+      const projY = new Float32Array(N);
+      const projZ = new Float32Array(N);
+      let visCount = 0;
+
+      for (let i = 0; i < N; i++) {
+        const i3 = i * 3;
+        let x = this.c2dFrom[i3] + (this.c2dTo[i3] - this.c2dFrom[i3]) * eased;
+        let y = this.c2dFrom[i3 + 1] + (this.c2dTo[i3 + 1] - this.c2dFrom[i3 + 1]) * eased;
+        let z = this.c2dFrom[i3 + 2] + (this.c2dTo[i3 + 2] - this.c2dFrom[i3 + 2]) * eased;
+
+        if (burst > 0.001) {
+          const sa = i * 2.39996 + t;
+          x += Math.cos(sa) * burst * 0.24;
+          y += Math.sin(sa * 1.3) * burst * 0.24;
+          z += Math.sin(sa * 0.7) * burst * 0.28;
+        }
+
+        let tunnelFade = 1;
+        if (this.slideIdx === 3 && form.warpFlags[i]) {
+          z = ((((z + t * 1.45 + 3.6) % 6.0) + 6.0) % 6.0) - 3.6;
+          const fadeIn = Math.max(0, Math.min(1, (z + 3.6) / 1.2));
+          const fadeOut = Math.max(0, Math.min(1, (2.4 - z) / 0.9));
+          tunnelFade = fadeIn * fadeOut;
+        }
+
+        const r1 = rotPoint3D(x, y, z, ang.rx, ang.ry, ang.rz);
+        const r2 = rotPoint3D(r1[0], r1[1], r1[2], ang.tiltX, ang.tiltY, 0);
+        const vx = r2[0] - ang.camX;
+        const vy = r2[1] - ang.camY;
+        const vz = r2[2] - ang.camZ;
+        const depth = -vz;
+        if (depth < 0.8) {
+          projZ[i] = -999;
+          continue;
+        }
+        const scale = focalPx / depth;
+        const sx = halfW + vx * scale;
+        const sy = halfH - vy * scale;
+        projX[i] = sx;
+        projY[i] = sy;
+        projZ[i] = depth;
+
+        const item = this.c2dOrder[visCount++];
+        item.i = i;
+        item.sx = sx;
+        item.sy = sy;
+        item.z = depth;
+        item.sz = Math.max(3, Math.min(54, (form.size[i] * (pal.isLight ? 15 : 19) * (this.dpr || 1)) / depth));
+        item.slot = form.colSlot[i] % this.c2dSprites.length;
+        const twinkle = 0.78 + 0.22 * Math.sin(t * 2.6 + i * 1.7);
+        item.alpha = Math.max(0.18, Math.min(0.95, (1.36 - (depth - 2.4) * 0.14) * twinkle * tunnelFade));
+      }
+
+      // 1) 细腻 3D 星轨连线
+      if (form.edges.length > 0 && this.morphT > 0.35) {
+        const lineFade = Math.min(1, (this.morphT - 0.35) / 0.65);
+        ctx.globalCompositeOperation = pal.isLight ? "source-over" : "lighter";
+        ctx.lineWidth = Math.max(1, 1.15 * (this.dpr || 1));
+        ctx.strokeStyle = rgb01ToCss(pal.rgb[0], (pal.isLight ? 0.16 : 0.22) * lineFade);
+        ctx.beginPath();
+        for (let k = 0; k < form.edges.length; k += 2) {
+          const a = form.edges[k], b = form.edges[k + 1];
+          if (projZ[a] > 0.8 && projZ[b] > 0.8) {
+            ctx.moveTo(projX[a], projY[a]);
+            ctx.lineTo(projX[b], projY[b]);
+          }
+        }
+        ctx.stroke();
+      }
+
+      // 2) 按深度从远到近排序绘制发光散景粒子
+      const activeList = this.c2dOrder.slice(0, visCount);
+      activeList.sort((a, b) => b.z - a.z);
+      ctx.globalCompositeOperation = pal.isLight ? "source-over" : "lighter";
+      for (let k = 0; k < activeList.length; k++) {
+        const it = activeList[k];
+        const sp = this.c2dSprites[it.slot];
+        const r = it.sz;
+        ctx.globalAlpha = it.alpha * (pal.isLight ? 0.80 : 0.92);
+        ctx.drawImage(sp, it.sx - r, it.sy - r, r * 2, r * 2);
+      }
+      ctx.restore();
+    }
+  }
+
+  let story3DEngine = null;
+  function ensureStory3DEngine() {
+    if (!story3DEngine) {
+      const c = document.getElementById("story3dCanvas");
+      const sh = document.getElementById("storyShell");
+      if (c && sh) story3DEngine = new StoryParticle3DEngine(c, sh);
+    }
+    return story3DEngine;
+  }
+
   // ===== 沉浸式 6 幕年度故事动画播放器（Story Mode） =====
   const STORY_SLIDE_COUNT = 6;
   const STORY_DURATION_MS = 4000;
@@ -2007,6 +3317,45 @@ const REPORT = /*__WRAPPED_DATA__*/;
   function applyStoryPalette() {
     const P = PALETTES[currentTheme] || PALETTES.cyber;
     const shell = document.getElementById("storyShell");
+    const glassMap = {
+      cyber: {
+        glass: "rgba(11, 18, 38, 0.50)",
+        border: "rgba(148, 163, 184, 0.26)",
+        topLight: "rgba(255, 255, 255, 0.14)",
+        shadow: "rgba(2, 6, 18, 0.36)",
+        roast: "rgba(16, 36, 68, 0.62)",
+        tShadow: "0 2px 18px rgba(3, 6, 18, 0.72)",
+        mShadow: "0 4px 28px rgba(3, 6, 18, 0.78)"
+      },
+      netease: {
+        glass: "rgba(28, 10, 16, 0.52)",
+        border: "rgba(255, 190, 198, 0.25)",
+        topLight: "rgba(255, 224, 230, 0.14)",
+        shadow: "rgba(10, 2, 5, 0.38)",
+        roast: "rgba(58, 16, 28, 0.62)",
+        tShadow: "0 2px 18px rgba(10, 2, 5, 0.75)",
+        mShadow: "0 4px 28px rgba(10, 2, 5, 0.80)"
+      },
+      light: {
+        glass: "rgba(255, 255, 255, 0.72)",
+        border: "rgba(15, 23, 42, 0.13)",
+        topLight: "rgba(255, 255, 255, 0.92)",
+        shadow: "rgba(15, 23, 42, 0.08)",
+        roast: "rgba(239, 246, 255, 0.78)",
+        tShadow: "0 1px 10px rgba(238, 242, 247, 0.88)",
+        mShadow: "0 2px 16px rgba(238, 242, 247, 0.92)"
+      },
+      terminal: {
+        glass: "rgba(6, 20, 10, 0.56)",
+        border: "rgba(74, 222, 128, 0.34)",
+        topLight: "rgba(134, 239, 172, 0.18)",
+        shadow: "rgba(0, 8, 2, 0.42)",
+        roast: "rgba(12, 38, 19, 0.66)",
+        tShadow: "0 2px 16px rgba(2, 10, 4, 0.78)",
+        mShadow: "0 4px 24px rgba(2, 10, 4, 0.82)"
+      }
+    };
+    const G = glassMap[currentTheme] || glassMap.cyber;
     shell.style.setProperty("--story-bg", `linear-gradient(160deg, ${P.bg1} 0%, ${P.bg2} 100%)`);
     shell.style.setProperty("--story-glow1", P.glow1);
     shell.style.setProperty("--story-glow2", P.glow2);
@@ -2015,19 +3364,36 @@ const REPORT = /*__WRAPPED_DATA__*/;
     shell.style.setProperty("--story-muted", P.muted);
     shell.style.setProperty("--story-card", P.subCard);
     shell.style.setProperty("--story-border", P.border);
+    shell.style.setProperty("--story-glass", G.glass);
+    shell.style.setProperty("--story-glass-border", G.border);
+    shell.style.setProperty("--story-top-light", G.topLight);
+    shell.style.setProperty("--story-shadow", G.shadow);
+    shell.style.setProperty("--story-roast-glass", G.roast);
+    shell.style.setProperty("--story-text-shadow", G.tShadow);
+    shell.style.setProperty("--story-mega-shadow", G.mShadow);
     shell.style.setProperty("--story-a1", P.a1);
     shell.style.setProperty("--story-a2", P.a2);
     shell.style.setProperty("--story-grid", currentTheme === "light" ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.10)");
-    shell.style.setProperty("--story-pill", currentTheme === "light" ? "rgba(15,23,42,0.07)" : "rgba(255,255,255,0.10)");
+    shell.style.setProperty("--story-pill", currentTheme === "light" ? "rgba(255,255,255,0.72)" : "rgba(15,23,42,0.44)");
     shell.style.setProperty("--story-roast-bg", P.hero1A);
     document.getElementById("storyBrand").textContent = `${year} AI YEAR REPORT`;
     const maskBtn = document.getElementById("storyMaskBtn");
     maskBtn.classList.toggle("active", maskSensitive);
-    maskBtn.textContent = maskSensitive ? "已脱敏" : "脱敏";
+    maskBtn.textContent = maskSensitive ? L("已脱敏", "Masked") : L("脱敏", "Mask");
     const soundBtn = document.getElementById("storySoundBtn");
     soundBtn.classList.toggle("active", storySoundOn);
-    soundBtn.textContent = storySoundOn ? "音效开" : "静音";
-    document.getElementById("storyPauseBtn").textContent = storyPaused ? "继续" : "暂停";
+    soundBtn.textContent = storySoundOn ? L("音效开", "Sound") : L("静音", "Muted");
+    document.getElementById("storyPauseBtn").textContent = storyPaused ? L("继续", "Play") : L("暂停", "Pause");
+    const sLangBtn = document.getElementById("storyLangBtn");
+    if (sLangBtn) {
+      sLangBtn.classList.toggle("active", isEn());
+      sLangBtn.textContent = isEn() ? "中文" : "EN";
+    }
+    document.getElementById("storyCloseBtn").textContent = L("海报", "Poster");
+    if (story3DEngine) {
+      story3DEngine.setTheme(currentTheme);
+      story3DEngine.setPaused(storyPaused);
+    }
   }
 
   function animateCounters(rootEl) {
@@ -2241,12 +3607,13 @@ const REPORT = /*__WRAPPED_DATA__*/;
     });
   }
 
-  function goToStorySlide(idx) {
+  function goToStorySlide(idx, immediate3D) {
     storyIndex = Math.max(0, Math.min(STORY_SLIDE_COUNT - 1, idx));
     storyElapsed = 0;
     storyLastTick = performance.now();
     renderStorySlide(storyIndex);
     updateStoryProgressBars();
+    if (story3DEngine) story3DEngine.setSlide(storyIndex, Boolean(immediate3D));
   }
 
   function tickStory(now) {
@@ -2275,13 +3642,21 @@ const REPORT = /*__WRAPPED_DATA__*/;
         prog.appendChild(seg);
       }
     }
+    const targetSlide = Number.isFinite(startIdx) ? Math.max(0, Math.min(STORY_SLIDE_COUNT - 1, startIdx)) : 0;
     storyOpen = true;
     storyPaused = false;
     applyStoryPalette();
     const overlay = document.getElementById("storyOverlay");
     overlay.classList.add("open");
     overlay.setAttribute("aria-hidden", "false");
-    goToStorySlide(Number.isFinite(startIdx) ? startIdx : 0);
+
+    const engine = ensureStory3DEngine();
+    if (engine) {
+      engine.setTheme(currentTheme);
+      engine.start(targetSlide);
+    }
+
+    goToStorySlide(targetSlide, true);
     cancelAnimationFrame(storyRaf);
     storyLastTick = performance.now();
     storyRaf = requestAnimationFrame(tickStory);
@@ -2290,13 +3665,173 @@ const REPORT = /*__WRAPPED_DATA__*/;
   function closeStoryMode() {
     storyOpen = false;
     cancelAnimationFrame(storyRaf);
+    if (story3DEngine) story3DEngine.stop();
     const overlay = document.getElementById("storyOverlay");
     overlay.classList.remove("open");
     overlay.setAttribute("aria-hidden", "true");
   }
 
-  // ===== 离线 1080×1920（9:16）竖屏动态短视频一键合成导出引擎 =====
+  // ===== 离线 1080×1920（9:16）竖屏动态短视频 3D 透视粒子大片渲染引擎 =====
   let videoExportState = null;
+
+  const VIDEO_3D_COUNT = 480;
+  let video3DCache = null;
+
+  function ensureVideo3DCache() {
+    if (!video3DCache) {
+      const forms = [];
+      for (let s = 0; s < 7; s++) forms.push(generate3DFormation(s, VIDEO_3D_COUNT));
+      const order = new Array(VIDEO_3D_COUNT);
+      for (let i = 0; i < VIDEO_3D_COUNT; i++) {
+        order[i] = { i, sx: 0, sy: 0, px: 0, py: 0, z: 0, sz: 1, slot: 0, alpha: 1, streak: 0 };
+      }
+      video3DCache = {
+        forms,
+        order,
+        projX: new Float32Array(VIDEO_3D_COUNT),
+        projY: new Float32Array(VIDEO_3D_COUNT),
+        projZ: new Float32Array(VIDEO_3D_COUNT),
+        spriteMap: {}
+      };
+    }
+    return video3DCache;
+  }
+
+  function drawVideo3DParticles(ctx, W, H, elapsedMs, sceneIdx, localMs, theme) {
+    const cache = ensureVideo3DCache();
+    const pal = getTheme3DPalette(theme, sceneIdx);
+    const spKey = `${theme}:${sceneIdx}:${pal.hexes.join(",")}`;
+    if (!cache.spriteMap[spKey]) {
+      cache.spriteMap[spKey] = createBokehSprites(pal.rgb, pal.isLight);
+    }
+    const sprites = cache.spriteMap[spKey];
+    const formTo = cache.forms[sceneIdx] || cache.forms[0];
+    const formFrom = sceneIdx > 0 ? cache.forms[sceneIdx - 1] : formTo;
+
+    const morphRaw = sceneIdx === 0 ? 1 : Math.max(0, Math.min(1, localMs / 620));
+    const morphEased = easeOutCubic(morphRaw);
+    const warpBurst = sceneIdx === 0 ? 0 : Math.sin(morphRaw * Math.PI);
+
+    const t = elapsedMs * 0.001 + 1.4;
+    const camZ = 4.90 + Math.sin(t * 0.5) * 0.18 + warpBurst * 0.52;
+    const camX = Math.sin(t * 0.35) * 0.14;
+    const camY = Math.cos(t * 0.31) * 0.10;
+
+    let rx = 0, ry = 0, rz = 0;
+    if (sceneIdx === 0) { rx = 0.08 * Math.sin(t * 0.4); ry = t * 0.30; rz = 0.06 * Math.sin(t * 0.25); }
+    else if (sceneIdx === 1) { rx = 0.12 * Math.sin(t * 0.45); ry = t * 0.38; rz = 0.05 * Math.cos(t * 0.35); }
+    else if (sceneIdx === 2) { rx = 0.06 * Math.sin(t * 0.4); ry = t * 0.52; rz = 0.04 * Math.sin(t * 0.3); }
+    else if (sceneIdx === 3) { rx = 0.06 * Math.sin(t * 0.35); ry = 0.16 * Math.sin(t * 0.3); rz = t * 0.18; }
+    else if (sceneIdx === 4) { rx = 0.24 + 0.18 * Math.sin(t * 0.40); ry = t * 0.30; rz = t * 0.16; }
+    else if (sceneIdx === 5) { rx = 0.14 * Math.sin(t * 0.42); ry = t * 0.36; rz = t * 0.11; }
+    else { rx = 0.08 * Math.sin(t * 0.3); ry = t * 0.24; rz = 0.05 * Math.cos(t * 0.25); }
+
+    const f = 1.0 / Math.tan(50 * Math.PI / 360);
+    const focalPx = H * 0.5 * f;
+    const halfW = W * 0.5;
+    const halfH = H * 0.5;
+    const scaleFactor = W / 440;
+
+    let visCount = 0;
+    for (let i = 0; i < VIDEO_3D_COUNT; i++) {
+      const i3 = i * 3;
+      let x = formFrom.pos[i3] + (formTo.pos[i3] - formFrom.pos[i3]) * morphEased;
+      let y = formFrom.pos[i3 + 1] + (formTo.pos[i3 + 1] - formFrom.pos[i3 + 1]) * morphEased;
+      let z = formFrom.pos[i3 + 2] + (formTo.pos[i3 + 2] - formFrom.pos[i3 + 2]) * morphEased;
+
+      if (warpBurst > 0.002) {
+        const sa = i * 2.39996 + t * 1.6;
+        x += Math.cos(sa) * warpBurst * 0.28;
+        y += Math.sin(sa * 1.25) * warpBurst * 0.28;
+        z += Math.sin(sa * 0.75) * warpBurst * 0.42;
+      }
+
+      let tunnelFade = 1;
+      let isFastTunnel = false;
+      if (sceneIdx === 3 && formTo.warpFlags[i]) {
+        isFastTunnel = true;
+        z = ((((z + t * 1.65 + 3.6) % 6.0) + 6.0) % 6.0) - 3.6;
+        tunnelFade = Math.max(0, Math.min(1, (z + 3.6) / 1.2)) * Math.max(0, Math.min(1, (2.4 - z) / 0.9));
+      }
+
+      const r1 = rotPoint3D(x, y, z, rx, ry, rz);
+      const vx = r1[0] - camX;
+      const vy = r1[1] - camY;
+      const vz = r1[2] - camZ;
+      const depth = -vz;
+      if (depth < 0.85) {
+        cache.projZ[i] = -999;
+        continue;
+      }
+      const pScale = focalPx / depth;
+      const sx = halfW + vx * pScale;
+      const sy = halfH - vy * pScale;
+      cache.projX[i] = sx;
+      cache.projY[i] = sy;
+      cache.projZ[i] = depth;
+
+      const it = cache.order[visCount++];
+      it.i = i;
+      it.sx = sx;
+      it.sy = sy;
+      it.z = depth;
+      it.slot = formTo.colSlot[i] % sprites.length;
+      it.sz = Math.max(4, Math.min(68, (formTo.size[i] * (pal.isLight ? 15 : 19.5) * scaleFactor) / depth));
+      const twinkle = 0.78 + 0.22 * Math.sin(t * 3.0 + i * 1.9);
+      it.alpha = Math.max(0.16, Math.min(0.96, (1.38 - (depth - 2.3) * 0.14) * twinkle * tunnelFade));
+
+      // Warp 拖尾速度线（切幕瞬间 + Slide 3 隧道高速星辰）
+      const streakFactor = warpBurst * 0.16 + (isFastTunnel ? 0.10 : 0);
+      it.streak = streakFactor;
+      if (streakFactor > 0.015) {
+        const backDepth = depth + streakFactor * 2.2;
+        const bScale = focalPx / backDepth;
+        it.px = halfW + vx * bScale;
+        it.py = halfH - vy * bScale;
+      }
+    }
+
+    ctx.save();
+    // 1) 细腻 3D 星轨连线
+    if (formTo.edges.length > 0 && morphRaw > 0.35) {
+      const lineFade = Math.min(1, (morphRaw - 0.35) / 0.65);
+      ctx.globalCompositeOperation = pal.isLight ? "source-over" : "lighter";
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = rgb01ToCss(pal.rgb[0], (pal.isLight ? 0.15 : 0.22) * lineFade);
+      ctx.beginPath();
+      for (let k = 0; k < formTo.edges.length; k += 2) {
+        const a = formTo.edges[k], b = formTo.edges[k + 1];
+        if (cache.projZ[a] > 0.85 && cache.projZ[b] > 0.85) {
+          ctx.moveTo(cache.projX[a], cache.projY[a]);
+          ctx.lineTo(cache.projX[b], cache.projY[b]);
+        }
+      }
+      ctx.stroke();
+    }
+
+    // 2) 深度排序绘制 480 颗 3D 景深光晕粒子 + Warp 拖尾
+    const active = cache.order.slice(0, visCount);
+    active.sort((a, b) => b.z - a.z);
+    ctx.globalCompositeOperation = pal.isLight ? "source-over" : "lighter";
+
+    for (let k = 0; k < active.length; k++) {
+      const it = active[k];
+      if (it.streak > 0.015) {
+        ctx.strokeStyle = rgb01ToCss(pal.rgb[it.slot], it.alpha * (pal.isLight ? 0.28 : 0.45));
+        ctx.lineWidth = Math.max(1.5, it.sz * 0.24);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(it.px, it.py);
+        ctx.lineTo(it.sx, it.sy);
+        ctx.stroke();
+      }
+      const sp = sprites[it.slot];
+      const r = it.sz;
+      ctx.globalAlpha = it.alpha * (pal.isLight ? 0.78 : 0.92);
+      ctx.drawImage(sp, it.sx - r, it.sy - r, r * 2, r * 2);
+    }
+    ctx.restore();
+  }
 
   function pickSupportedVideoMime() {
     if (typeof MediaRecorder === "undefined") return null;
@@ -2342,7 +3877,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const exitFade = sceneIdx === scenes.length - 1 ? 1 : (localMs > dur - 260 ? Math.max(0, (dur - localMs) / 260) : 1);
     const alpha = Math.min(1, enter * 1.15) * exitFade;
 
-    // 1) 动态极光背景
+    // 1) 动态深空极光背景
     const bg = ctx.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, P.bg1);
     bg.addColorStop(1, P.bg2);
@@ -2362,18 +3897,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
     g2.addColorStop(0, P.glow2); g2.addColorStop(1, "transparent");
     ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
 
-    // 漂浮星尘微粒
-    ctx.save();
-    for (let k = 0; k < 18; k++) {
-      const px = ((k * 137 + 90) % (W - 80)) + 40;
-      const py = H - (((elapsedMs * (0.045 + (k % 5) * 0.015) + k * 140) % (H + 80)) - 40);
-      ctx.beginPath();
-      ctx.arc(px, py, 2.5 + (k % 3) * 1.6, 0, Math.PI * 2);
-      ctx.fillStyle = k % 2 === 0 ? P.a1 : P.a2;
-      ctx.globalAlpha = 0.22;
-      ctx.fill();
-    }
-    ctx.restore();
+    // 1.5) 电影级 3D 透视立体粒子宇宙层（480 颗真 3D 景深光晕粒子 + 星轨连线 + Warp 转场）
+    drawVideo3DParticles(ctx, W, H, elapsedMs, sceneIdx, localMs, currentTheme);
 
     // 2) 顶部 7 段式 Story 进度条
     const pad = 74;
@@ -2399,17 +3924,23 @@ const REPORT = /*__WRAPPED_DATA__*/;
     ctx.fillText(`0${sceneIdx + 1} / 0${scenes.length}`, W - pad, 120);
     ctx.textAlign = "left";
 
-    // 3) 每一幕核心内容（平滑淡入与上移）
+    // 3) 每一幕核心内容（通透磨砂玻璃卡片 + 平滑淡入与上移）
     ctx.save();
     ctx.globalAlpha = alpha;
     const slideY = (1 - enter) * 44;
     ctx.translate(0, slideY);
 
+    const videoGlassFill = currentTheme === "light"
+      ? "rgba(255,255,255,0.78)"
+      : (currentTheme === "netease"
+        ? "rgba(28,10,16,0.64)"
+        : (currentTheme === "terminal" ? "rgba(6,20,10,0.68)" : "rgba(11,18,38,0.62)"));
+
     function drawTag(text, y) {
       ctx.font = `800 28px ${font}`;
       const tw = ctx.measureText(text).width + 44;
       rr(ctx, pad, y, tw, 52, 26);
-      ctx.fillStyle = P.subCard;
+      ctx.fillStyle = videoGlassFill;
       ctx.fill();
       ctx.strokeStyle = P.border;
       ctx.lineWidth = 2;
@@ -2420,10 +3951,16 @@ const REPORT = /*__WRAPPED_DATA__*/;
 
     function drawCard(x, y, w, h, borderCol) {
       rr(ctx, x, y, w, h, 30);
-      ctx.fillStyle = P.card;
+      ctx.fillStyle = videoGlassFill;
       ctx.fill();
       ctx.lineWidth = 2;
       ctx.strokeStyle = borderCol || P.border;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + 30, y + 1.5);
+      ctx.lineTo(x + w - 30, y + 1.5);
+      ctx.strokeStyle = P.topLight;
+      ctx.lineWidth = 1.5;
       ctx.stroke();
     }
 
@@ -2675,7 +4212,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const modal = document.getElementById("videoModal");
     modal.classList.remove("open");
     modal.setAttribute("aria-hidden", "true");
-    showToast("已取消短视频导出");
+    showToast(L("已取消短视频导出", "Video export cancelled"));
   }
 
   function startVideoExport() {
@@ -2683,7 +4220,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const picked = pickSupportedVideoMime();
     const probeCanvas = document.createElement("canvas");
     if (!picked || typeof probeCanvas.captureStream !== "function") {
-      showToast("当前浏览器不支持内置录像，可点「▶ 播放年度动画」配合系统录屏");
+      showToast(L(
+        "当前浏览器不支持内置录像，可点「▶ 播放年度动画」配合系统录屏",
+        "Built-in video recording is unavailable in this browser; opening Story Mode for screen recording"
+      ));
       openStoryMode();
       return;
     }
@@ -2697,7 +4237,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
     fillEl.style.width = "0%";
-    statusEl.textContent = "正在准备高清海报与 9:16 离屏画布…";
+    statusEl.textContent = L("正在准备高清海报与 9:16 离屏画布…", "Preparing HD poster & 9:16 offscreen canvas…");
 
     // 生成 3:4 高清海报图用于短视频结尾定格
     const posterUrl = renderPosterCanvas("3:4", currentTheme);
@@ -2740,13 +4280,13 @@ const REPORT = /*__WRAPPED_DATA__*/;
         const blob = new Blob(chunks, { type: blobType });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
-        a.download = `ai-year-report-${year}-9x16.${ext}`;
+        a.download = `ai-year-report-${year}-9x16${isEn() ? "-en" : ""}.${ext}`;
         a.href = url;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
         showToast(ext === "mp4"
-          ? "已保存 9:16 高清 MP4 短视频，可直接发抖音/小红书/X！"
-          : "已保存 9:16 高清 WebM 短视频（发 X/小红书网页版可直接上传）");
+          ? L("已保存 9:16 高清 MP4 短视频，可直接发抖音/小红书/X！", "Saved 9:16 HD MP4 video — ready for X / TikTok / Reels!")
+          : L("已保存 9:16 高清 WebM 短视频（发 X/小红书网页版可直接上传）", "Saved 9:16 HD WebM video — ready to upload on X!"));
       };
 
       const startAt = performance.now();
@@ -2760,8 +4300,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
         prevCtx.drawImage(offCanvas, 0, 0, prevCanvas.width, prevCanvas.height);
 
         const pct = Math.min(100, Math.round((elapsed / totalMs) * 100));
+        const secLeft = Math.max(0, Math.ceil((totalMs - elapsed) / 1000));
         fillEl.style.width = pct + "%";
-        statusEl.textContent = `正在本地合成 9:16 竖屏短视频 ${pct}%（约 ${Math.max(0, Math.ceil((totalMs - elapsed) / 1000))} 秒）· 100% 离线`;
+        statusEl.textContent = L(
+          `正在本地合成 9:16 竖屏短视频 ${pct}%（约 ${secLeft} 秒）· 100% 离线`,
+          `Rendering 9:16 vertical video ${pct}% (~${secLeft}s left) · 100% offline`
+        );
 
         if (elapsed >= totalMs) {
           try { recorder.stop(); } catch (_) {}
@@ -2773,9 +4317,56 @@ const REPORT = /*__WRAPPED_DATA__*/;
     };
     posterImg.onerror = () => {
       cancelVideoExport();
-      showToast("海报图像初始化失败，请重试");
+      showToast(L("海报图像初始化失败，请重试", "Failed to initialize poster image, please retry"));
     };
     posterImg.src = posterUrl;
+  }
+
+  function applyUiLocale() {
+    const themeLabels = isEn()
+      ? { cyber: "Cyber Neon", netease: "Crimson Night", light: "Editorial Light", terminal: "Retro Terminal" }
+      : { cyber: "暗黑霓虹", netease: "网易红黑", light: "极简杂志白", terminal: "复古终端" };
+    document.querySelectorAll("[data-theme-btn]").forEach(btn => {
+      const k = btn.getAttribute("data-theme-btn");
+      if (themeLabels[k]) btn.textContent = themeLabels[k];
+    });
+
+    const ratioLabels = isEn()
+      ? { "3:4": "Portrait 3:4", "9:16": "Story 9:16", "16:9": "Wide 16:9" }
+      : { "3:4": "小红书/图文 3:4", "9:16": "抖音/朋友圈 9:16", "16:9": "X/横图 16:9" };
+    document.querySelectorAll("[data-ratio-btn]").forEach(btn => {
+      const k = btn.getAttribute("data-ratio-btn");
+      if (ratioLabels[k]) btn.textContent = ratioLabels[k];
+    });
+
+    document.getElementById("playStoryBtn").textContent = L("▶ 播放年度动画", "▶ Play Story");
+    document.getElementById("exportVideoBtn").textContent = L("导出短视频", "Export Video");
+    document.getElementById("downloadPngBtn").textContent = L("保存高清 PNG", "Save HD PNG");
+    document.getElementById("copyShareBtn").textContent = L("小红书/X/抖音文案", "Share Copy");
+
+    const stageHint = document.getElementById("stageHint");
+    if (stageHint) {
+      stageHint.textContent = L(
+        "点「▶ 播放年度动画」体验 6 幕沉浸式回忆，点「导出短视频」离线生成 9:16 抖音/X/小红书动态视频 · 100% 本地离线不上传对话",
+        'Click "▶ Play Story" for the 6-chapter Wrapped animation, or "Export Video" to render a 9:16 video offline · 100% local, zero log uploads'
+      );
+    }
+
+    const shareTitle = document.getElementById("shareModalTitle");
+    if (shareTitle) shareTitle.textContent = L("分平台爆款文案（已自动同步隐私开关）", "Ready-to-Post Share Copy (Privacy Synced)");
+    document.getElementById("closeShareModalBtn").textContent = L("关闭", "Close");
+    document.getElementById("confirmCopyShareBtn").textContent = L("一键复制文案", "Copy Text");
+    const tabLabels = isEn()
+      ? { xhs: "Xiaohongshu", x: "X / Twitter", douyin: "Douyin / TikTok" }
+      : { xhs: "小红书（图文/视频）", x: "X / Twitter", douyin: "抖音短视频" };
+    document.querySelectorAll("[data-share-tab]").forEach(btn => {
+      const k = btn.getAttribute("data-share-tab");
+      if (tabLabels[k]) btn.textContent = tabLabels[k];
+    });
+
+    const videoTitle = document.getElementById("videoModalTitle");
+    if (videoTitle) videoTitle.textContent = L("本地离线合成 9:16 竖屏短视频", "Render 9:16 Vertical Video Locally");
+    document.getElementById("cancelVideoBtn").textContent = L("取消", "Cancel");
   }
 
   function refreshPreview() {
@@ -2794,6 +4385,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       langBtn.classList.toggle("active", isEn());
       langBtn.textContent = isEn() ? "中文" : "EN";
     }
+    applyUiLocale();
 
     lastDataUrl = renderPosterCanvas(currentRatio, currentTheme);
     document.getElementById("posterImg").src = lastDataUrl;
@@ -2834,7 +4426,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
     langToggleBtn.addEventListener("click", () => {
       currentLang = isEn() ? "zh" : "en";
       refreshPreview();
-      showToast(isEn() ? "Switched to English (great for X / Reddit)" : "已切换为中文版");
+      showToast(isEn() ? "Switched to English UI & Poster" : "已切换为中文界面与海报");
     });
   }
   document.getElementById("playStoryBtn").addEventListener("click", () => openStoryMode());
@@ -2860,6 +4452,14 @@ const REPORT = /*__WRAPPED_DATA__*/;
     maskSensitive = !maskSensitive;
     refreshPreview();
   });
+  const storyLangBtn = document.getElementById("storyLangBtn");
+  if (storyLangBtn) {
+    storyLangBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      currentLang = isEn() ? "zh" : "en";
+      refreshPreview();
+    });
+  }
   document.getElementById("storyPrevZone").addEventListener("click", () => goToStorySlide(storyIndex - 1));
   document.getElementById("storyNextZone").addEventListener("click", () => {
     if (storyIndex < STORY_SLIDE_COUNT - 1) goToStorySlide(storyIndex + 1);
@@ -2894,8 +4494,13 @@ const REPORT = /*__WRAPPED_DATA__*/;
   });
   document.getElementById("confirmCopyShareBtn").addEventListener("click", () => {
     const val = document.getElementById("shareTextarea").value;
-    const labelMap = { xhs: "小红书", x: "X / Twitter", douyin: "抖音" };
-    copyTextToClipboard(val, `已复制${labelMap[activeSharePlatform] || ""}专属文案`);
+    const labelMap = isEn()
+      ? { xhs: "Xiaohongshu", x: "X / Twitter", douyin: "Douyin" }
+      : { xhs: "小红书", x: "X / Twitter", douyin: "抖音" };
+    copyTextToClipboard(
+      val,
+      L(`已复制${labelMap[activeSharePlatform] || ""}专属文案`, `Copied ${labelMap[activeSharePlatform] || ""} share copy`)
+    );
   });
 
   // 短视频导出取消
@@ -2928,6 +4533,29 @@ const REPORT = /*__WRAPPED_DATA__*/;
   if (!document.body.classList.contains("poster-only") && params.get("mode") === "story") {
     const startSlide = params.has("slide") ? parseInt(params.get("slide"), 10) : 0;
     openStoryMode(Number.isFinite(startSlide) ? startSlide : 0);
+    if (params.get("pause") === "1") {
+      storyPaused = true;
+      applyStoryPalette();
+    }
+  } else if (!document.body.classList.contains("poster-only") && params.get("mode") === "video-frame") {
+    const tMs = Math.max(0, Number(params.get("t") || 1200));
+    const vCanvas = document.createElement("canvas");
+    vCanvas.width = 1080;
+    vCanvas.height = 1920;
+    vCanvas.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;background:#000;z-index:200;";
+    document.body.innerHTML = "";
+    document.body.style.cssText = "margin:0;padding:0;overflow:hidden;background:#000;";
+    document.body.appendChild(vCanvas);
+    const vCtx = vCanvas.getContext("2d");
+    const P = PALETTES[currentTheme] || PALETTES.cyber;
+    const d = getData();
+    const pUrl = renderPosterCanvas("3:4", currentTheme);
+    const pImg = new Image();
+    pImg.onload = () => {
+      drawStoryVideoFrame(vCtx, 1080, 1920, tMs, 17400, P, d, pImg);
+      window.__AI_WRAPPED_READY__ = true;
+    };
+    pImg.src = pUrl;
   }
 })();
 </script>
