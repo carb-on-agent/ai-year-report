@@ -668,6 +668,7 @@ def analyze_sessions(
     assistant_messages = 0
     total_chars = 0
     total_input_tokens = 0
+    total_cached_tokens = 0
     total_output_tokens = 0
     total_cost_usd = 0.0
     total_tool_calls = 0
@@ -716,8 +717,10 @@ def analyze_sessions(
         total_user_chars += s_user_chars
 
         msg_in_tokens = sum(max(0, m.input_tokens) for m in s.messages)
+        msg_cached_tokens = sum(max(0, m.cached_input_tokens) for m in s.messages)
         msg_out_tokens = sum(max(0, m.output_tokens) for m in s.messages)
         s_in_tokens = max(max(0, s.input_tokens), msg_in_tokens)
+        s_cached_tokens = min(s_in_tokens, max(max(0, s.cached_input_tokens), msg_cached_tokens))
         s_out_tokens = max(max(0, s.output_tokens), msg_out_tokens)
 
         if s_in_tokens == 0 and s_user_chars > 0:
@@ -726,12 +729,17 @@ def analyze_sessions(
             s_out_tokens = sum(_estimate_tokens_from_text(m.text or "") for m in s_asst_msgs)
 
         total_input_tokens += s_in_tokens
+        total_cached_tokens += s_cached_tokens
         total_output_tokens += s_out_tokens
 
+        # Prompt Cache 读取按各厂商通用 10% 阶梯单价估算，避免缓存命中被按全价虚算
+        s_uncached_in = max(0, s_in_tokens - s_cached_tokens)
         in_price, out_price = _MODEL_PRICING_USD_PER_M.get(fam, _MODEL_PRICING_USD_PER_M["Other"])
-        total_cost_usd += (s_in_tokens / 1_000_000.0) * in_price + (
-            s_out_tokens / 1_000_000.0
-        ) * out_price
+        total_cost_usd += (
+            (s_uncached_in / 1_000_000.0) * in_price
+            + (s_cached_tokens / 1_000_000.0) * (in_price * 0.10)
+            + (s_out_tokens / 1_000_000.0) * out_price
+        )
 
         msg_tool_calls = sum(max(0, m.tool_calls) for m in s.messages)
         s_tool_calls = max(max(0, s.tool_calls), msg_tool_calls)
@@ -920,6 +928,7 @@ def analyze_sessions(
         "total_chars": total_chars,
         "estimated_tokens": estimated_tokens,
         "input_tokens": total_input_tokens,
+        "cached_input_tokens": total_cached_tokens,
         "output_tokens": total_output_tokens,
         "estimated_cost_usd": round(total_cost_usd, 2),
         "books_equivalent": round(total_chars / _THREE_BODY_CHARS, 2),

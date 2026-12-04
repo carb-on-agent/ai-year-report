@@ -44,6 +44,7 @@ class MessageRecord:
     timestamp: Optional[str] = None  # ISO-8601 字符串（带时区或本地时间）
     model: str = ""
     input_tokens: int = 0
+    cached_input_tokens: int = 0
     output_tokens: int = 0
     tool_calls: int = 0
 
@@ -62,6 +63,7 @@ class SessionRecord:
     project_raw: str = ""
     messages: List[MessageRecord] = field(default_factory=list)
     input_tokens: int = 0
+    cached_input_tokens: int = 0
     output_tokens: int = 0
     tool_calls: int = 0
 

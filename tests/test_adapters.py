@@ -58,6 +58,7 @@ class TestClaudeCodeAdapter(unittest.TestCase):
                             "usage": {
                                 "input_tokens": 1000,
                                 "cache_creation_input_tokens": 200,
+                                "cache_read_input_tokens": 3000,
                                 "output_tokens": 50,
                             },
                         },
@@ -76,6 +77,7 @@ class TestClaudeCodeAdapter(unittest.TestCase):
                             "usage": {
                                 "input_tokens": 1000,
                                 "cache_creation_input_tokens": 200,
+                                "cache_read_input_tokens": 3000,
                                 "output_tokens": 120,
                             },
                         },
@@ -125,7 +127,8 @@ class TestClaudeCodeAdapter(unittest.TestCase):
             self.assertEqual(s.source_label, "Claude Code")
             self.assertEqual(s.model_family, "Claude")
             self.assertEqual(s.project_raw, "awesome-app")
-            self.assertEqual(s.input_tokens, 1200)
+            self.assertEqual(s.input_tokens, 4200)
+            self.assertEqual(s.cached_input_tokens, 3000)
             self.assertEqual(s.output_tokens, 120)
             self.assertEqual(s.tool_calls, 1)
             self.assertEqual(s.started_at, "2026-06-15T10:00:00Z")
@@ -234,7 +237,7 @@ class TestCodexAdapter(unittest.TestCase):
                         },
                     }
                 ),
-                # 第二轮累计 token_count，验证取最大值而非逐轮累加，且扣除 cached_input_tokens
+                # 第二轮累计 token_count，验证取最大值而非逐轮累加，同时保留完整输入与缓存字段
                 json.dumps(
                     {
                         "timestamp": "2026-05-01T08:00:10Z",
@@ -272,7 +275,8 @@ class TestCodexAdapter(unittest.TestCase):
             self.assertEqual(s.model_raw, "gpt-5.4-codex")
             self.assertEqual(s.model_family, "Codex/GPT")
             self.assertEqual(s.project_raw, "codex-proj")
-            self.assertEqual(s.input_tokens, 3000)
+            self.assertEqual(s.input_tokens, 12000)
+            self.assertEqual(s.cached_input_tokens, 9000)
             self.assertEqual(s.output_tokens, 500)
             self.assertEqual(s.tool_calls, 1)
             self.assertEqual(len(s.messages), 2)
@@ -283,6 +287,76 @@ class TestCodexAdapter(unittest.TestCase):
                 year=2025, base_dirs=[Path(tmp) / "sessions"]
             )
             self.assertEqual(sessions_other, [])
+
+    def test_parse_codex_zst_and_missing_zstd_warning(self) -> None:
+        import shutil
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "archived_sessions"
+            root.mkdir()
+            raw_jsonl = "\n".join(
+                [
+                    json.dumps(
+                        {
+                            "timestamp": "2026-10-13T10:00:00Z",
+                            "type": "session_meta",
+                            "payload": {"id": "cx-zst-1", "cwd": "/Users/dev/zst-proj"},
+                        }
+                    ),
+                    json.dumps(
+                        {
+                            "timestamp": "2026-10-13T10:00:01Z",
+                            "type": "response_item",
+                            "payload": {
+                                "type": "message",
+                                "role": "user",
+                                "content": [{"type": "input_text", "text": "帮我检查压缩日志"}],
+                            },
+                        }
+                    ),
+                    json.dumps(
+                        {
+                            "timestamp": "2026-10-13T10:00:02Z",
+                            "type": "event_msg",
+                            "payload": {
+                                "type": "token_count",
+                                "info": {
+                                    "total_token_usage": {
+                                        "input_tokens": 50000,
+                                        "cached_input_tokens": 45000,
+                                        "output_tokens": 800,
+                                    }
+                                },
+                            },
+                        }
+                    ),
+                ]
+            )
+            zst_path = root / "rollout-2026-10-13T10-00-00-cx-zst-1.jsonl.zst"
+            zstd_bin = shutil.which("zstd")
+            if zstd_bin:
+                subprocess.run(
+                    [zstd_bin, "-q", "-o", str(zst_path)],
+                    input=raw_jsonl.encode("utf-8"),
+                    check=True,
+                )
+                sessions, scanned, warnings = codex.collect_sessions(year=2026, base_dirs=[root])
+                self.assertEqual(scanned, 1)
+                self.assertEqual(warnings, [])
+                self.assertEqual(len(sessions), 1)
+                self.assertEqual(sessions[0].input_tokens, 50000)
+                self.assertEqual(sessions[0].cached_input_tokens, 45000)
+                self.assertEqual(sessions[0].output_tokens, 800)
+            else:
+                zst_path.write_bytes(b"placeholder")
+
+            # 无解压工具时应汇总输出单条明确警告，不静默吞掉
+            with mock.patch.object(codex.shutil, "which", return_value=None):
+                with mock.patch.dict("sys.modules", {"compression": None, "compression.zstd": None, "zstandard": None}):
+                    sessions_miss, _, warns_miss = codex.collect_sessions(year=2026, base_dirs=[root])
+            self.assertEqual(sessions_miss, [])
+            self.assertTrue(any(".jsonl.zst" in w for w in warns_miss))
 
 
 class TestAntigravityAdapter(unittest.TestCase):
@@ -324,6 +398,7 @@ class TestAntigravityAdapter(unittest.TestCase):
                         "created_at": "2026-08-20T14:00:10Z",
                         "model": "gemini-3-pro",
                         "input_tokens": 8000,
+                        "cache_read_tokens": 20000,
                         "output_tokens": 600,
                         "content": "已整理三层架构方案。",
                         "tool_calls": [{"name": "read_file"}, {"name": "write_file"}],
@@ -343,7 +418,8 @@ class TestAntigravityAdapter(unittest.TestCase):
             self.assertEqual(s.session_id, "conv-uuid-123")
             self.assertEqual(s.source, "antigravity")
             self.assertEqual(s.model_family, "Gemini")
-            self.assertEqual(s.input_tokens, 8000)
+            self.assertEqual(s.input_tokens, 28000)
+            self.assertEqual(s.cached_input_tokens, 20000)
             self.assertEqual(s.output_tokens, 600)
             self.assertEqual(s.tool_calls, 2)
             self.assertEqual(len(s.messages), 2)

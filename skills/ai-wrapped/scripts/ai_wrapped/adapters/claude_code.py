@@ -107,7 +107,7 @@ def parse_file(path: Path, year: int) -> Tuple[Optional[SessionRecord], List[str
     session_id = path.stem
     cwd = ""
     # 记录已计费的 message.id，防止流式分片重复累加同一响应的 token 用量
-    seen_usage_by_msg_id: Dict[str, Tuple[int, int]] = {}
+    seen_usage_by_msg_id: Dict[str, Tuple[int, int, int]] = {}
     bad_json_count = 0
 
     try:
@@ -162,25 +162,34 @@ def parse_file(path: Path, year: int) -> Tuple[Optional[SessionRecord], List[str
                     text, tool_calls = _extract_assistant_content(msg_obj.get("content"))
 
                     in_tok = 0
+                    cached_tok = 0
                     out_tok = 0
                     usage = msg_obj.get("usage")
                     if isinstance(usage, dict):
-                        cur_in = int(usage.get("input_tokens") or 0) + int(
-                            usage.get("cache_creation_input_tokens") or 0
+                        cur_cached = max(0, int(usage.get("cache_read_input_tokens") or 0))
+                        cur_in = (
+                            max(0, int(usage.get("input_tokens") or 0))
+                            + max(0, int(usage.get("cache_creation_input_tokens") or 0))
+                            + cur_cached
                         )
-                        cur_out = int(usage.get("output_tokens") or 0)
+                        cur_out = max(0, int(usage.get("output_tokens") or 0))
                         msg_id = msg_obj.get("id")
                         if isinstance(msg_id, str) and msg_id:
-                            prev_in, prev_out = seen_usage_by_msg_id.get(msg_id, (0, 0))
+                            prev_in, prev_cached, prev_out = seen_usage_by_msg_id.get(
+                                msg_id, (0, 0, 0)
+                            )
                             in_tok = max(0, cur_in - prev_in)
+                            cached_tok = max(0, cur_cached - prev_cached)
                             out_tok = max(0, cur_out - prev_out)
                             seen_usage_by_msg_id[msg_id] = (
                                 max(prev_in, cur_in),
+                                max(prev_cached, cur_cached),
                                 max(prev_out, cur_out),
                             )
                         else:
-                            in_tok = max(0, cur_in)
-                            out_tok = max(0, cur_out)
+                            in_tok = cur_in
+                            cached_tok = cur_cached
+                            out_tok = cur_out
 
                     if text or tool_calls > 0 or in_tok > 0 or out_tok > 0:
                         messages.append(
@@ -190,6 +199,7 @@ def parse_file(path: Path, year: int) -> Tuple[Optional[SessionRecord], List[str
                                 timestamp=ts_iso,
                                 model=model,
                                 input_tokens=in_tok,
+                                cached_input_tokens=cached_tok,
                                 output_tokens=out_tok,
                                 tool_calls=tool_calls,
                             )

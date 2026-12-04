@@ -473,6 +473,29 @@ class TestAnalytics(unittest.TestCase):
         self.assertEqual(len(merged["ai_commentary"]["highlights"]), 1)
         self.assertEqual(merged["ai_commentary"]["highlights"][0]["month"], "2026-08")
 
+    def test_cached_input_tokens_tiered_cost(self) -> None:
+        s = SessionRecord(
+            session_id="cached-cost-1",
+            source="codex",
+            source_label="Codex CLI",
+            started_at="2026-10-10T10:00:00+08:00",
+            model_raw="gpt-5.4-codex",
+            model_family="Codex/GPT",
+            messages=[
+                MessageRecord(role="user", text="帮我跑测试", timestamp="2026-10-10T10:00:00+08:00"),
+                MessageRecord(role="assistant", text="已完成。", timestamp="2026-10-10T10:00:05+08:00"),
+            ],
+            input_tokens=10_000_000,
+            cached_input_tokens=9_000_000,
+            output_tokens=1_000_000,
+        )
+        report = analyze_sessions([s], year=2026)
+        self.assertEqual(report.overview["input_tokens"], 10_000_000)
+        self.assertEqual(report.overview["cached_input_tokens"], 9_000_000)
+        self.assertEqual(report.overview["estimated_tokens"], 11_000_000)
+        # Codex/GPT: 1M uncached * $2.50 + 9M cached * $0.25 + 1M output * $10.00 = $14.75
+        self.assertAlmostEqual(report.overview["estimated_cost_usd"], 14.75, places=2)
+
 
 class TestCLI(unittest.TestCase):
     def test_cli_from_json_with_commentary_and_outputs(self) -> None:

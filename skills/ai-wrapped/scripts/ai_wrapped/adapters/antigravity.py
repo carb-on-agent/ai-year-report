@@ -110,7 +110,9 @@ def parse_file(path: Path, year: int) -> Tuple[Optional[SessionRecord], List[str
                     if model:
                         extra_models.append(model)
 
-                    in_tok = max(0, int(obj.get("input_tokens") or 0))
+                    uncached_in = max(0, int(obj.get("input_tokens") or 0))
+                    cached_in = max(0, int(obj.get("cache_read_tokens") or 0))
+                    in_tok = uncached_in + cached_in
                     out_tok = max(0, int(obj.get("output_tokens") or 0))
 
                     tc = obj.get("tool_calls")
@@ -129,6 +131,7 @@ def parse_file(path: Path, year: int) -> Tuple[Optional[SessionRecord], List[str
                                 timestamp=ts_iso,
                                 model=model,
                                 input_tokens=in_tok,
+                                cached_input_tokens=cached_in,
                                 output_tokens=out_tok,
                                 tool_calls=tool_calls,
                             )

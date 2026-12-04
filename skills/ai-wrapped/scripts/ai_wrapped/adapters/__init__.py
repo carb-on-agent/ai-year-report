@@ -171,6 +171,7 @@ def build_session_record(
     extra_models: Sequence[str] = (),
     project_raw: str = "",
     input_tokens_override: Optional[int] = None,
+    cached_input_tokens_override: Optional[int] = None,
     output_tokens_override: Optional[int] = None,
     tool_calls_override: Optional[int] = None,
 ) -> Optional[SessionRecord]:
@@ -191,12 +192,15 @@ def build_session_record(
     model_family = normalize_model_family(model_raw, source)
 
     msg_in = sum(max(0, int(m.input_tokens)) for m in filtered)
+    msg_cached = sum(max(0, int(m.cached_input_tokens)) for m in filtered)
     msg_out = sum(max(0, int(m.output_tokens)) for m in filtered)
     msg_tools = sum(max(0, int(m.tool_calls)) for m in filtered)
 
-    total_in = input_tokens_override if input_tokens_override is not None else msg_in
-    total_out = output_tokens_override if output_tokens_override is not None else msg_out
-    total_tools = tool_calls_override if tool_calls_override is not None else msg_tools
+    total_in = max(0, int(input_tokens_override if input_tokens_override is not None else msg_in))
+    raw_cached = cached_input_tokens_override if cached_input_tokens_override is not None else msg_cached
+    total_cached = min(total_in, max(0, int(raw_cached)))
+    total_out = max(0, int(output_tokens_override if output_tokens_override is not None else msg_out))
+    total_tools = max(0, int(tool_calls_override if tool_calls_override is not None else msg_tools))
 
     return SessionRecord(
         session_id=session_id,
@@ -208,9 +212,10 @@ def build_session_record(
         model_family=model_family,
         project_raw=project_raw,
         messages=filtered,
-        input_tokens=max(0, int(total_in)),
-        output_tokens=max(0, int(total_out)),
-        tool_calls=max(0, int(total_tools)),
+        input_tokens=total_in,
+        cached_input_tokens=total_cached,
+        output_tokens=total_out,
+        tool_calls=total_tools,
     )
 
 
