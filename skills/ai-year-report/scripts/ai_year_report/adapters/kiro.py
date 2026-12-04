@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -295,10 +296,11 @@ def parse_cli_db(db_path: Path, year: int) -> Tuple[List[SessionRecord], List[st
                     except json.JSONDecodeError:
                         continue
                     if isinstance(payload, dict):
+                        key_digest = hashlib.sha1(str(key).encode("utf-8", errors="replace")).hexdigest()[:12]
                         rec = _parse_kiro_session_dict(
                             payload,
                             year=year,
-                            fallback_sid=f"legacy-{abs(hash(str(key)))}",
+                            fallback_sid=f"legacy-{key_digest}",
                             fallback_cwd=str(key or ""),
                         )
                         if rec is not None:

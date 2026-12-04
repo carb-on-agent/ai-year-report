@@ -185,6 +185,8 @@ class TestRenderer(unittest.TestCase):
             'data-share-tab="xhs"',
             'data-share-tab="x"',
             'data-share-tab="douyin"',
+            'data-share-tab="custom"',
+            "ui_defaults",
             "drawStoryVideoFrame",
             "AI Year in Review",
             "carb-on-agent/ai-year-report",
@@ -193,6 +195,9 @@ class TestRenderer(unittest.TestCase):
             "maskSensitive",
         ):
             self.assertIn(marker, html)
+
+        # 确认已清理不存在的 #posterCanvas 死引用
+        self.assertNotIn("posterCanvas", html)
 
         # 确认零外部 CDN 依赖
         self.assertIsNone(re.search(r'<script[^>]+src=["\']https?://', html, re.IGNORECASE))
@@ -234,6 +239,113 @@ class TestRenderer(unittest.TestCase):
     def test_render_html_rejects_non_mapping(self) -> None:
         with self.assertRaises(TypeError):
             render_html(["not", "a", "dict"])  # type: ignore[arg-type]
+
+    def test_export_png_headless_validation_and_missing_deps(self) -> None:
+        from unittest import mock
+        from ai_year_report.renderer import export_png_headless
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            html_file = tmp / "demo.html"
+            png_file = tmp / "demo.png"
+
+            # 1) 缺失无头浏览器
+            with mock.patch("ai_year_report.renderer._find_headless_browser", return_value=None):
+                ok_bin, msg_bin = export_png_headless(html_file, png_file)
+            self.assertFalse(ok_bin)
+            self.assertIn("Chrome", msg_bin)
+
+            # 2) HTML 文件不存在
+            with mock.patch("ai_year_report.renderer._find_headless_browser", return_value="/usr/bin/chrome"):
+                ok_missing, msg_missing = export_png_headless(html_file, png_file)
+            self.assertFalse(ok_missing)
+            self.assertIn("HTML", msg_missing)
+
+            # 3) 非法 ratio / theme / lang 安全回落为默认值
+            html_file.write_text("<html></html>", encoding="utf-8")
+            captured_cmds: list[list[str]] = []
+
+            def _fake_run(cmd: list[str], **kwargs: object) -> mock.Mock:
+                captured_cmds.append(cmd)
+                png_file.write_bytes(b"\x89PNG" + b"0" * 2048)
+                res = mock.Mock()
+                res.returncode = 0
+                res.stderr = b""
+                return res
+
+            with (
+                mock.patch("ai_year_report.renderer._find_headless_browser", return_value="/usr/bin/chrome"),
+                mock.patch("ai_year_report.renderer.subprocess.run", side_effect=_fake_run),
+            ):
+                ok_fb, _ = export_png_headless(
+                    html_file, png_file, ratio="4:3", theme="unknown", lang="fr"
+                )
+            self.assertTrue(ok_fb)
+            url_arg = captured_cmds[0][-1]
+            self.assertIn("ratio=3%3A4", url_arg)
+            self.assertIn("theme=cyber", url_arg)
+            self.assertIn("lang=zh", url_arg)
+
+    def test_frontend_backend_localization_contract_sync(self) -> None:
+        from ai_year_report import analytics
+        from ai_year_report.renderer import TEMPLATE_PATH
+
+        tpl = TEMPLATE_PATH.read_text(encoding="utf-8")
+
+        def _extract_js_map(var_name: str) -> dict:
+            m = re.search(rf"const {var_name} = (\{{.*?\}});", tpl, re.DOTALL)
+            self.assertIsNotNone(m, f"未在 template.html 中找到 {var_name}")
+            return json.loads(m.group(1))
+
+        source_colors = _extract_js_map("SOURCE_COLORS")
+        en_persona = _extract_js_map("EN_PERSONA_MAP")
+        en_style = _extract_js_map("EN_STYLE_MAP")
+        en_tier = _extract_js_map("EN_TIER_MAP")
+        en_holiday = _extract_js_map("EN_HOLIDAY_MAP")
+        en_ms_tag = _extract_js_map("EN_MS_TAG_MAP")
+        en_ach = _extract_js_map("EN_ACH_MAP")
+
+        # 所有后端 _SOURCE_LABELS 均须在前端 SOURCE_COLORS 中有配色定义
+        for src_key in analytics._SOURCE_LABELS:
+            self.assertIn(src_key, source_colors, f"前端缺少来源配色: {src_key}")
+
+        # 所有 6 种默认人格、3 种语气标签、6 个算力段位、6 个节日、11 个里程碑标签、11 枚成就勋章均须有英文映射
+        for title in ("深夜架构师", "赛博包工头", "极限调试狂魔", "全栈调度官", "温柔共创者", "Prompt 诗人"):
+            self.assertIn(title, en_persona)
+        for style in ("赛博圣人", "冷静指挥官", "赛博包工头"):
+            self.assertIn(style, en_style)
+        for tok in (0, 500_000, 5_000_000, 30_000_000, 100_000_000, 300_000_000):
+            tier = analytics._compute_tier(tok)
+            self.assertIn(tier["title"], en_tier)
+            self.assertEqual(en_tier[tier["title"]], tier["title_en"])
+        for _, h_name, h_name_en, _, _ in analytics._SPECIAL_HOLIDAYS:
+            self.assertEqual(en_holiday.get(h_name), h_name_en)
+            self.assertEqual(en_ms_tag.get(f"{h_name}彩蛋"), h_name_en)
+        for tag in ("首次记录", "最多工具调用", "单日最高峰", "最晚使用记录", "单次最长会话"):
+            self.assertIn(tag, en_ms_tag)
+        for ach in (
+            "修仙大成", "赛博圣人", "铁血甲方", "算力吞金兽", "千万级玩家",
+            "万次指挥官", "工具指挥官", "百轮死磕王", "多模型端水大师", "连击不掉线", "周末也在卷",
+        ):
+            self.assertIn(ach, en_ach)
+
+    def test_template_javascript_syntax_valid(self) -> None:
+        import shutil
+        import subprocess
+
+        node_bin = shutil.which("node")
+        if not node_bin:
+            self.skipTest("node 未安装，跳过前端 JS 语法检查")
+
+        html = render_html(_build_mock_report())
+        scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, re.DOTALL | re.IGNORECASE)
+        self.assertTrue(scripts, "渲染结果中未找到 <script> 代码块")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            js_file = Path(tmpdir) / "bundle.js"
+            js_file.write_text("\n;\n".join(scripts), encoding="utf-8")
+            proc = subprocess.run([node_bin, "--check", str(js_file)], capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, f"template.html JS 语法检查失败:\n{proc.stderr}")
 
 
 if __name__ == "__main__":

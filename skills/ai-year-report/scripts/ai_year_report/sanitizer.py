@@ -12,15 +12,36 @@ from ai_year_report.schema import SessionRecord, WrappedReport
 
 # 常见敏感凭据、个人隐私与本机绝对路径的正则规则（按优先级从高到低执行）
 _SECRET_PATTERNS: Tuple[Tuple[re.Pattern[str], str], ...] = (
+    # PEM 私钥区块（多行或单行头）
+    (
+        re.compile(
+            r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----",
+            re.IGNORECASE,
+        ),
+        "[REDACTED_PRIVATE_KEY]",
+    ),
+    (
+        re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----", re.IGNORECASE),
+        "[REDACTED_PRIVATE_KEY]",
+    ),
     # JWT Token
     (
         re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"),
         "[REDACTED_JWT]",
     ),
-    # Bearer Token
+    # Bearer / Basic 认证凭据
     (
         re.compile(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/-]{12,}=*"),
         r"\1[REDACTED_TOKEN]",
+    ),
+    (
+        re.compile(r"(?i)\b(Basic\s+)[A-Za-z0-9+/]{12,}={0,2}"),
+        r"\1[REDACTED_TOKEN]",
+    ),
+    # URL 内嵌用户名密码（如 postgres://user:pass@host、https://user:token@github.com）
+    (
+        re.compile(r"([a-zA-Z][a-zA-Z0-9+.-]*://)([^/\s:@\"'<>]*):([^/\s@\"'<>]+)@"),
+        r"\1\2:[REDACTED]@",
     ),
     # OpenAI / Anthropic / DeepSeek 等 sk- 开头密钥
     (
@@ -97,6 +118,7 @@ _SECRET_PATTERNS: Tuple[Tuple[re.Pattern[str], str], ...] = (
     ),
 )
 
+_ISO_FRAC_RE = re.compile(r"\.(\d+)")
 
 # 明显属于系统 / 多智能体框架自动注入的伪用户消息前缀与标记
 _SYNTHETIC_PREFIXES: Tuple[str, ...] = (
@@ -134,13 +156,25 @@ def is_synthetic_user_message(text: str) -> bool:
 
 
 def sanitize_text(text: str) -> str:
-    """剥离文本中的常见 API Key、Token、邮箱、手机号、IP、绝对路径与 URL 凭据参数。"""
+    """剥离文本中的常见 API Key、私钥、Token、邮箱、手机号、IP、绝对路径与 URL 凭据。"""
     if not text:
         return ""
     result = str(text)
     for pattern, replacement in _SECRET_PATTERNS:
         result = pattern.sub(replacement, result)
     return result
+
+
+def normalize_project_key(raw: str) -> str:
+    """将原始项目名或路径归一化为末级目录名，与统计引擎口径保持一致。"""
+    text = (raw or "").strip()
+    if not text:
+        return ""
+    if "/" in text or "\\" in text:
+        parts = [p for p in re.split(r"[/\\]+", text) if p]
+        if parts:
+            text = parts[-1]
+    return text
 
 
 def build_safe_project_map(projects: Iterable[str]) -> Dict[str, str]:
@@ -165,25 +199,41 @@ def _compact_snippet(text: str, max_len: int = 96) -> str:
     return cleaned[: max_len - 1].rstrip() + "…"
 
 
-def _extract_month_and_date(session: SessionRecord) -> Tuple[str, str]:
-    """尽力从会话或其消息中提取 YYYY-MM 与 YYYY-MM-DD。"""
-    candidates: List[Optional[str]] = [session.started_at, session.ended_at]
+def _parse_local_dt(raw: Optional[str]) -> Optional[datetime]:
+    """兼容 Python 3.9+ 解析 ISO-8601 字符串并转为本地时区。"""
+    if not raw or not isinstance(raw, str):
+        return None
+    s = raw.strip()
+    if not s:
+        return None
+    if s.endswith("Z"):
+        s = s[:-1] + "+00:00"
+    s = _ISO_FRAC_RE.sub(lambda m: "." + m.group(1).ljust(6, "0")[:6], s)
+    try:
+        dt = datetime.fromisoformat(s)
+    except ValueError:
+        return None
+    return dt.astimezone() if dt.tzinfo is not None else dt
+
+
+def _extract_month_and_date(session: SessionRecord) -> Tuple[str, str, Optional[int]]:
+    """尽力从会话或其消息中按本地时区提取 (YYYY-MM, YYYY-MM-DD, year)。"""
+    candidates: List[Optional[str]] = [session.started_at]
     for msg in session.messages:
         if msg.timestamp:
             candidates.append(msg.timestamp)
             break
+    candidates.append(session.ended_at)
     for raw in candidates:
         if not raw:
             continue
+        dt = _parse_local_dt(raw)
+        if dt is not None:
+            return dt.strftime("%Y-%m"), dt.strftime("%Y-%m-%d"), dt.year
         s = raw.strip()
-        if len(s) >= 10 and s[4] == "-" and s[7] == "-":
-            return s[:7], s[:10]
-        try:
-            dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
-            return dt.strftime("%Y-%m"), dt.strftime("%Y-%m-%d")
-        except ValueError:
-            continue
-    return "", ""
+        if len(s) >= 10 and s[4] == "-" and s[7] == "-" and s[:4].isdigit():
+            return s[:7], s[:10], int(s[:4])
+    return "", "", None
 
 
 def _session_user_snippets(session: SessionRecord, limit: int = 2, max_len: int = 88) -> List[str]:
@@ -210,15 +260,18 @@ def build_llm_digest(
     report: Union[WrappedReport, Dict[str, Any]],
     max_bytes: int = 7500,
 ) -> Dict[str, Any]:
-    """构建面向 Agent Skill 的轻量脱敏摘要（默认控制在 ~4KB~7.5KB 内，绝不含未脱敏隐私）。"""
+    """构建面向 Agent Skill 的轻量脱敏摘要（默认严格控制在 ≤7.5KB 内，绝不含未脱敏隐私）。"""
     rep = report.to_dict() if isinstance(report, WrappedReport) else dict(report)
+    meta = rep.get("meta") or {}
+    target_year = meta.get("year")
 
     projects_raw = rep.get("projects_raw") or []
-    raw_names = [p.get("name", "") for p in projects_raw if p.get("name")]
-    # 补充会话中可能未进 Top 列表的项目名
+    raw_names = [normalize_project_key(p.get("name", "")) for p in projects_raw if p.get("name")]
+    # 补充会话中可能未进 Top 列表的项目名（统一使用末级目录名，与 projects_safe 编号一致）
     for s in sessions:
-        if s.project_raw and s.project_raw.strip() not in raw_names:
-            raw_names.append(s.project_raw.strip())
+        key = normalize_project_key(s.project_raw)
+        if key and key not in raw_names:
+            raw_names.append(key)
     safe_map = build_safe_project_map(raw_names)
 
     # 1. 安全的 late_night 视图（剔除 snippet_raw / project_raw）
@@ -244,14 +297,19 @@ def build_llm_digest(
         },
     }
 
-    # 2. 按月抽样脱敏用户提问片段
+    # 2. 按月抽样脱敏用户提问片段（仅纳入目标年份，且轮数统计排除伪用户消息）
     month_prompts: Dict[str, List[str]] = defaultdict(list)
     session_rankings: List[Tuple[int, int, SessionRecord, str, str]] = []
     for s in sessions:
-        month, date_str = _extract_month_and_date(s)
+        month, date_str, s_year = _extract_month_and_date(s)
+        if isinstance(target_year, int) and s_year is not None and s_year != target_year:
+            continue
         user_msgs = [m for m in s.messages if m.role == "user"]
-        turns = len(user_msgs) if user_msgs else len(s.messages)
-        session_rankings.append((turns, s.tool_calls, s, month, date_str))
+        real_user_msgs = [m for m in user_msgs if not is_synthetic_user_message((m.text or "").strip())]
+        counted = real_user_msgs if real_user_msgs else user_msgs
+        turns = len(counted) if counted else len(s.messages)
+        s_tools = max(max(0, int(s.tool_calls or 0)), sum(max(0, int(m.tool_calls or 0)) for m in s.messages))
+        session_rankings.append((turns, s_tools, s, month, date_str))
         if month and len(month_prompts[month]) < 2:
             for snip in _session_user_snippets(s, limit=1, max_len=72):
                 if snip not in month_prompts[month] and len(month_prompts[month]) < 2:
@@ -273,11 +331,11 @@ def build_llm_digest(
             }
         )
 
-    # 3. 最具代表性的 4 次长攻关会话（供 Agent 生成 3 条 highlights）
+    # 3. 最具代表性的 4 次长攻关会话（为宿主 Agent 提供脱敏深度协作语境）
     session_rankings.sort(key=lambda item: (item[0], item[1]), reverse=True)
     notable_sessions: List[Dict[str, Any]] = []
     for turns, tool_calls, s, month, date_str in session_rankings[:4]:
-        proj_safe = safe_map.get((s.project_raw or "").strip(), "Unassigned")
+        proj_safe = safe_map.get(normalize_project_key(s.project_raw), "Unassigned")
         notable_sessions.append(
             {
                 "month": month,
@@ -291,10 +349,9 @@ def build_llm_digest(
             }
         )
 
-    meta = rep.get("meta") or {}
     fun = rep.get("fun_stats") or {}
     digest: Dict[str, Any] = {
-        "year": meta.get("year"),
+        "year": target_year,
         "sources_found": meta.get("sources_found", []),
         "overview": rep.get("overview", {}),
         "models": (rep.get("models") or [])[:6],
@@ -310,7 +367,7 @@ def build_llm_digest(
             ],
             "achievements": [
                 {"title": a.get("title", ""), "proof": a.get("proof", "")}
-                for a in (fun.get("achievements") or [])[:4]
+                for a in (fun.get("achievements") or [])[:6]
             ],
             "holiday_egg": fun.get("holiday_egg") or {},
             "tier": fun.get("tier", {}),
@@ -325,7 +382,7 @@ def build_llm_digest(
         "notable_sessions": notable_sessions,
     }
 
-    # 严格控制序列化后字节体积在 max_bytes 内
+    # 严格控制序列化后字节体积在 max_bytes 内（逐级无损/轻损裁切，确保硬上限不突破）
     def _byte_size(obj: Dict[str, Any]) -> int:
         return len(json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
@@ -343,6 +400,14 @@ def build_llm_digest(
         for item in digest["monthly_samples"]:
             item["sample_prompts"] = []
     if _byte_size(digest) > max_bytes:
-        digest["notable_sessions"] = digest["notable_sessions"][:3]
+        digest["notable_sessions"] = digest["notable_sessions"][:2]
+        for item in digest["notable_sessions"]:
+            item["sample_user_snippets"] = []
+    if _byte_size(digest) > max_bytes:
+        digest["notable_sessions"] = []
+        digest["top_keywords"] = digest["top_keywords"][:5]
+        digest["projects_safe"] = digest["projects_safe"][:3]
+    while _byte_size(digest) > max_bytes and digest["monthly_samples"]:
+        digest["monthly_samples"].pop()
 
     return digest

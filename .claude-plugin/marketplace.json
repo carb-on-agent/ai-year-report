@@ -1,11 +1,12 @@
 {
   "name": "ai-year-report",
   "owner": { "name": "carb-on-agent" },
-  "metadata": { "description": "Local AI usage reports for coding agents." },
+  "metadata": { "description": "100% local, zero-dependency AI Year Report (AI Wrapped) generator for 11 coding agents." },
   "plugins": [
     {
       "name": "ai-year-report",
-      "description": "Generate a local AI usage year-in-review poster.",
+      "version": "0.1.0",
+      "description": "Generate an offline AI Year Report with HD PNG poster, 6-chapter 3D particle story animation, and 9:16 video from 11 local coding tools.",
       "source": "./",
       "strict": false,
       "skills": ["./skills/ai-year-report"]

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -9,6 +10,12 @@ import zipfile
 
 from ai_year_report.adapters import build_session_record, parse_timestamp
 from ai_year_report.schema import MessageRecord, SessionRecord
+
+
+def _stable_fallback_id(prefix: str, seed: str) -> str:
+    """生成跨进程稳定的兜底会话 ID，避免内置 hash() 随机化。"""
+    digest = hashlib.sha1(seed.encode("utf-8", errors="replace")).hexdigest()[:12]
+    return f"{prefix}-{digest}"
 
 
 def _extract_text_generic(content: Any) -> str:
@@ -44,7 +51,8 @@ def _parse_chatgpt_conversation(conv: Dict[str, Any], year: int) -> Optional[Ses
 
     conv_id = str(conv.get("id") or conv.get("conversation_id") or "").strip()
     if not conv_id:
-        conv_id = f"chatgpt-{abs(hash(str(conv.get('title', ''))))}"
+        seed = f"{conv.get('title', '')}|{conv.get('create_time', '')}|{len(mapping)}"
+        conv_id = _stable_fallback_id("chatgpt", seed)
 
     fallback_ts: List[Optional[str]] = []
     for k in ("create_time", "update_time"):
@@ -229,7 +237,8 @@ def _parse_deepseek_conversation(conv: Dict[str, Any], year: int) -> Optional[Se
 
     conv_id = str(conv.get("id") or conv.get("conversation_id") or "").strip()
     if not conv_id:
-        conv_id = f"deepseek-{abs(hash(str(conv.get('title', ''))))}"
+        seed = f"{conv.get('title', '')}|{conv.get('inserted_at', '')}|{len(mapping)}"
+        conv_id = _stable_fallback_id("deepseek", seed)
 
     fallback_ts: List[Optional[str]] = []
     for k in ("inserted_at", "updated_at", "create_time", "update_time"):
@@ -308,7 +317,8 @@ def _parse_claude_conversation(conv: Dict[str, Any], year: int) -> Optional[Sess
 
     conv_id = str(conv.get("uuid") or conv.get("id") or "").strip()
     if not conv_id:
-        conv_id = f"claude-{abs(hash(str(conv.get('name', ''))))}"
+        seed = f"{conv.get('name', '')}|{conv.get('created_at', '')}|{len(raw_msgs)}"
+        conv_id = _stable_fallback_id("claude", seed)
 
     fallback_ts: List[Optional[str]] = []
     for k in ("created_at", "updated_at"):
@@ -460,7 +470,7 @@ def _parse_export_payload(data: Any, *, year: int, display_name: str) -> Tuple[L
                 rec = _parse_topic_or_session(
                     sess,
                     year=year,
-                    source="cherry_studio",
+                    source="chatbox",
                     source_label="Chatbox",
                     idx=idx,
                 )

@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import json
-import sys
 import tempfile
-import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -74,7 +72,7 @@ class TestSanitizer(unittest.TestCase):
                     session_id=f"s-{idx}",
                     source="claude_code",
                     source_label="Claude Code",
-                    started_at=f"2026-{idx:02d}-10T02:15:00+08:00",
+                    started_at=f"2026-{idx:02d}-10T02:15:00",
                     model_raw="claude-3-7-sonnet",
                     model_family="Claude",
                     project_raw=f"secret-proj-{idx}",
@@ -86,12 +84,12 @@ class TestSanitizer(unittest.TestCase):
                                 "并使用 sk-proj-9999999999999999999999 调试 "
                                 + "详细上下文内容 " * 20
                             ),
-                            timestamp=f"2026-{idx:02d}-10T02:15:00+08:00",
+                            timestamp=f"2026-{idx:02d}-10T02:15:00",
                         ),
                         MessageRecord(
                             role="assistant",
                             text="好的，我已经帮你完成了重构与测试。",
-                            timestamp=f"2026-{idx:02d}-10T02:16:00+08:00",
+                            timestamp=f"2026-{idx:02d}-10T02:16:00",
                         ),
                     ],
                     tool_calls=5,
@@ -111,6 +109,69 @@ class TestSanitizer(unittest.TestCase):
         self.assertIn("fun_summary", digest)
         self.assertNotIn("snippet_raw", digest["late_night"]["latest_moment"])
 
+    def test_sanitize_pem_basic_and_url_credentials(self) -> None:
+        raw = (
+            "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAtoken\n-----END RSA PRIVATE KEY-----\n"
+            "Authorization: Basic dXNlcjpzdXBlcnNlY3JldA== "
+            "db=postgres://admin:s3cr3tPass@db.internal:5432/prod"
+        )
+        safe = sanitize_text(raw)
+        self.assertNotIn("MIIEowIBAAKCAQEAtoken", safe)
+        self.assertNotIn("dXNlcjpzdXBlcnNlY3JldA", safe)
+        self.assertNotIn("s3cr3tPass", safe)
+        self.assertIn("[REDACTED_PRIVATE_KEY]", safe)
+        self.assertIn("Basic [REDACTED_TOKEN]", safe)
+        self.assertIn("postgres://admin:[REDACTED]@db.internal:5432/prod", safe)
+
+    def test_digest_project_alignment_year_filter_and_strict_max_bytes(self) -> None:
+        sessions = [
+            SessionRecord(
+                session_id="y2025",
+                source="claude_code",
+                source_label="Claude Code",
+                started_at="2025-11-11T10:00:00",
+                model_family="Claude",
+                project_raw="/Users/alice/dev/old-secret",
+                messages=[MessageRecord(role="user", text="去年的敏感会话", timestamp="2025-11-11T10:00:00")],
+            ),
+        ]
+        for month in range(1, 13):
+            sessions.append(
+                SessionRecord(
+                    session_id=f"m-{month}",
+                    source="claude_code",
+                    source_label="Claude Code",
+                    started_at=f"2026-{month:02d}-10T10:00:00",
+                    model_family="Claude",
+                    project_raw="/Users/alice/dev/core-app" if month == 1 else f"/Users/alice/dev/p-{month}",
+                    messages=[
+                        MessageRecord(
+                            role="user",
+                            text=f"第 {month} 月核心功能开发与性能压测详细上下文 " * 4,
+                            timestamp=f"2026-{month:02d}-10T10:00:00",
+                            tool_calls=5 if month == 1 else 1,
+                        ),
+                        MessageRecord(
+                            role="user",
+                            text=f"继续验证第 {month} 月边界条件",
+                            timestamp=f"2026-{month:02d}-10T10:05:00",
+                        ),
+                    ],
+                )
+            )
+        report = analyze_sessions(sessions, year=2026)
+        digest = build_llm_digest(sessions, report, max_bytes=7500)
+        # 2025 年会话不应混入 notable_sessions，且完整路径 project_raw 与 projects_safe 编号一致
+        self.assertTrue(all(ns["date"].startswith("2026-") for ns in digest["notable_sessions"]))
+        first_ns = next(ns for ns in digest["notable_sessions"] if ns["month"] == "2026-01")
+        self.assertEqual(first_ns["project_safe"], "Project #1")
+        self.assertEqual(first_ns["tool_calls"], 5)
+
+        # 紧凑预算下自动触发逐级裁切（包括裁剪 monthly_samples），严格满足 <= max_bytes
+        tight = build_llm_digest(sessions, report, max_bytes=2800)
+        tight_bytes = len(json.dumps(tight, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+        self.assertLessEqual(tight_bytes, 2800)
+        self.assertLess(len(tight["monthly_samples"]), len(digest["monthly_samples"]))
 
     def test_synthetic_user_message_filtering_and_keyword_stopwords(self) -> None:
         self.assertTrue(is_synthetic_user_message("<SYSTEM_MESSAGE>ping</SYSTEM_MESSAGE>"))
@@ -126,39 +187,39 @@ class TestSanitizer(unittest.TestCase):
                 session_id="syn-1",
                 source="antigravity",
                 source_label="Antigravity",
-                started_at="2026-06-10T02:10:00+08:00",
+                started_at="2026-06-10T02:10:00",
                 model_family="Gemini",
                 project_raw="my-app",
                 messages=[
                     MessageRecord(
                         role="user",
                         text="<SYSTEM_MESSAGE>new board message</SYSTEM_MESSAGE>",
-                        timestamp="2026-06-10T02:30:00+08:00",
+                        timestamp="2026-06-10T02:30:00",
                     ),
                     MessageRecord(
                         role="user",
                         text="[Orca] task update",
-                        timestamp="2026-06-10T02:31:00+08:00",
+                        timestamp="2026-06-10T02:31:00",
                     ),
                     MessageRecord(
                         role="user",
                         text="[Orca] task update",
-                        timestamp="2026-06-10T02:32:00+08:00",
+                        timestamp="2026-06-10T02:32:00",
                     ),
                     MessageRecord(
                         role="user",
                         text="Look around: inspect const tool output await exec local json http data result string path action",
-                        timestamp="2026-06-10T02:33:00+08:00",
+                        timestamp="2026-06-10T02:33:00",
                     ),
                     MessageRecord(
                         role="user",
                         text="帮我用 FastAPI 和 PostgreSQL 写一个接口，const tool output await json http data",
-                        timestamp="2026-06-10T02:15:00+08:00",
+                        timestamp="2026-06-10T02:15:00",
                     ),
                     MessageRecord(
                         role="assistant",
                         text="const result = await exec(tool, output, path, action, json, string, local);",
-                        timestamp="2026-06-10T02:16:00+08:00",
+                        timestamp="2026-06-10T02:16:00",
                     ),
                 ],
             )
@@ -206,7 +267,7 @@ class TestAnalytics(unittest.TestCase):
                 session_id="s1",
                 source="claude_code",
                 source_label="Claude Code",
-                started_at="2026-03-01T10:00:00+08:00",
+                started_at="2026-03-01T10:00:00",
                 model_raw="claude-3-7-sonnet",
                 model_family="Claude",
                 project_raw="/Users/alice/dev/ai-wrapped",
@@ -217,22 +278,22 @@ class TestAnalytics(unittest.TestCase):
                     MessageRecord(
                         role="user",
                         text="谢谢，请帮我用 Python 写一个数据统计脚本",
-                        timestamp="2026-03-01T10:00:00+08:00",
+                        timestamp="2026-03-01T10:00:00",
                     ),
                     MessageRecord(
                         role="assistant",
                         text="没问题，以下是完整的 Python 统计实现。",
-                        timestamp="2026-03-01T10:01:00+08:00",
+                        timestamp="2026-03-01T10:01:00",
                     ),
                     MessageRecord(
                         role="user",
                         text="继续优化一下单元测试",
-                        timestamp="2026-03-01T10:05:00+08:00",
+                        timestamp="2026-03-01T10:05:00",
                     ),
                     MessageRecord(
                         role="assistant",
                         text="已补充 unittest 测试用例。",
-                        timestamp="2026-03-01T10:06:00+08:00",
+                        timestamp="2026-03-01T10:06:00",
                     ),
                 ],
             ),
@@ -240,7 +301,7 @@ class TestAnalytics(unittest.TestCase):
                 session_id="s2",
                 source="codex",
                 source_label="Codex CLI",
-                started_at="2026-03-02T03:42:00+08:00",
+                started_at="2026-03-02T03:42:00",
                 model_raw="gpt-5-codex",
                 model_family="Codex/GPT",
                 project_raw="ai-wrapped",
@@ -252,27 +313,27 @@ class TestAnalytics(unittest.TestCase):
                     MessageRecord(
                         role="user",
                         text="不对，重写这个 Docker 部署脚本，token=secret123 别写死在 /Users/alice/app.py",
-                        timestamp="2026-03-02T03:42:00+08:00",
+                        timestamp="2026-03-02T03:42:00",
                     ),
                     MessageRecord(
                         role="assistant",
                         text="抱歉，我来重新编写并改为环境变量读取。",
-                        timestamp="2026-03-02T03:43:00+08:00",
+                        timestamp="2026-03-02T03:43:00",
                     ),
                     MessageRecord(
                         role="user",
                         text="继续优化一下",
-                        timestamp="2026-03-02T03:45:00+08:00",
+                        timestamp="2026-03-02T03:45:00",
                     ),
                     MessageRecord(
                         role="assistant",
                         text="已优化完成。",
-                        timestamp="2026-03-02T03:46:00+08:00",
+                        timestamp="2026-03-02T03:46:00",
                     ),
                     MessageRecord(
                         role="user",
                         text="继续优化一下",
-                        timestamp="2026-03-02T03:48:00+08:00",
+                        timestamp="2026-03-02T03:48:00",
                     ),
                 ],
             ),
@@ -281,7 +342,7 @@ class TestAnalytics(unittest.TestCase):
                 session_id="s-old",
                 source="cursor",
                 source_label="Cursor",
-                started_at="2025-12-31T23:50:00+08:00",
+                started_at="2025-12-31T23:50:00",
                 model_raw="gemini-2.5-pro",
                 model_family="Gemini",
                 project_raw="legacy",
@@ -289,7 +350,7 @@ class TestAnalytics(unittest.TestCase):
                     MessageRecord(
                         role="user",
                         text="这是去年年底的对话",
-                        timestamp="2025-12-31T23:50:00+08:00",
+                        timestamp="2025-12-31T23:50:00",
                     )
                 ],
             ),
@@ -344,7 +405,7 @@ class TestAnalytics(unittest.TestCase):
         self.assertEqual(ln["longest_session"]["project_raw"], "ai-wrapped")
         self.assertEqual(ln["longest_session"]["project_safe"], "Project #1")
 
-        # 口头禅、礼貌/纠偏词、关键词与默认点评
+        # 口头禅、礼貌/纠偏词、关键词与双语默认点评
         self.assertGreaterEqual(data["tone"]["polite_count"], 2)
         self.assertGreaterEqual(data["tone"]["impatient_count"], 2)
         catchphrases = {c["phrase"] for c in data["tone"]["catchphrases"]}
@@ -356,8 +417,11 @@ class TestAnalytics(unittest.TestCase):
 
         self.assertEqual(data["projects_raw"][0]["name"], "ai-wrapped")
         self.assertEqual(data["projects_safe"][0]["name"], "Project #1")
+        self.assertTrue(data["persona"]["title_en"])
+        self.assertTrue(data["ai_commentary"]["persona_title_en"])
         self.assertTrue(data["ai_commentary"]["roast_line"])
-        self.assertTrue(data["ai_commentary"]["share_copy"])
+        self.assertTrue(data["ai_commentary"]["roast_line_en"])
+        self.assertIn("AI 协同分", data["ai_commentary"]["share_copy"])
         self.assertGreaterEqual(len(data["ai_commentary"]["highlights"]), 1)
 
     def test_leap_year_heatmap_and_empty_sessions(self) -> None:
@@ -367,6 +431,8 @@ class TestAnalytics(unittest.TestCase):
         self.assertEqual(report.hourly, [0] * 24)
         self.assertEqual(len(report.monthly), 12)
         self.assertEqual(report.persona["code"], "PROMPT-POET")
+        self.assertEqual(report.persona["title_en"], "Prompt Poet")
+        self.assertTrue(report.ai_commentary["roast_line_en"])
 
     def test_persona_variants(self) -> None:
         # 1. 深夜架构师
@@ -375,9 +441,9 @@ class TestAnalytics(unittest.TestCase):
                 session_id="n1",
                 source="claude_code",
                 source_label="Claude Code",
-                started_at="2026-05-01T02:30:00+08:00",
+                started_at="2026-05-01T02:30:00",
                 model_family="Claude",
-                messages=[MessageRecord(role="user", text="写个路由", timestamp="2026-05-01T02:30:00+08:00")],
+                messages=[MessageRecord(role="user", text="写个路由", timestamp="2026-05-01T02:30:00")],
             )
         ]
         self.assertEqual(analyze_sessions(night_sessions, 2026).persona["code"], "NIGHT-ARCHITECT")
@@ -388,13 +454,13 @@ class TestAnalytics(unittest.TestCase):
                 session_id="f1",
                 source="codex",
                 source_label="Codex CLI",
-                started_at="2026-05-02T14:00:00+08:00",
+                started_at="2026-05-02T14:00:00",
                 model_family="Codex/GPT",
                 messages=[
                     MessageRecord(
                         role="user",
                         text="不对，错了，重来，别瞎编，还是不行，wrong again",
-                        timestamp="2026-05-02T14:00:00+08:00",
+                        timestamp="2026-05-02T14:00:00",
                     )
                 ],
             )
@@ -403,7 +469,7 @@ class TestAnalytics(unittest.TestCase):
 
         # 3. 极限调试狂魔
         debug_msgs = [
-            MessageRecord(role="user", text=f"排查第 {i} 个问题", timestamp="2026-05-03T15:00:00+08:00")
+            MessageRecord(role="user", text=f"排查第 {i} 个问题", timestamp="2026-05-03T15:00:00")
             for i in range(15)
         ]
         debug_sessions = [
@@ -411,7 +477,7 @@ class TestAnalytics(unittest.TestCase):
                 session_id="d1",
                 source="claude_code",
                 source_label="Claude Code",
-                started_at="2026-05-03T15:00:00+08:00",
+                started_at="2026-05-03T15:00:00",
                 model_family="Claude",
                 messages=debug_msgs,
             )
@@ -424,10 +490,10 @@ class TestAnalytics(unittest.TestCase):
                 session_id="p1",
                 source="claude_code",
                 source_label="Claude Code",
-                started_at="2026-05-04T11:00:00+08:00",
+                started_at="2026-05-04T11:00:00",
                 model_family="Claude",
                 tool_calls=6,
-                messages=[MessageRecord(role="user", text="执行流水线", timestamp="2026-05-04T11:00:00+08:00")],
+                messages=[MessageRecord(role="user", text="执行流水线", timestamp="2026-05-04T11:00:00")],
             )
         ]
         self.assertEqual(
@@ -440,13 +506,13 @@ class TestAnalytics(unittest.TestCase):
                 session_id="g1",
                 source="claude_code",
                 source_label="Claude Code",
-                started_at="2026-05-05T10:00:00+08:00",
+                started_at="2026-05-05T10:00:00",
                 model_family="Claude",
                 messages=[
                     MessageRecord(
                         role="user",
                         text="谢谢，请麻烦帮忙看一下，辛苦了，拜托 thanks please",
-                        timestamp="2026-05-05T10:00:00+08:00",
+                        timestamp="2026-05-05T10:00:00",
                     )
                 ],
             )
@@ -459,6 +525,7 @@ class TestAnalytics(unittest.TestCase):
         base = analyze_sessions([], year=2026).to_dict()
         custom = {
             "persona_title": "赛博炼丹宗师",
+            "persona_title_en": "Cyber Alchemist",
             "persona_subtitle": "全年与三大模型深度共舞",
             "roast_line": "凌晨两点还在给 AI 发「辛苦了」，你真的很温柔。",
             "roast_line_en": "Still saying thanks to AI at 2 AM — peak velvet-glove engineering.",
@@ -474,7 +541,9 @@ class TestAnalytics(unittest.TestCase):
         }
         merged = merge_commentary(base, custom)
         self.assertEqual(merged["ai_commentary"]["persona_title"], "赛博炼丹宗师")
+        self.assertEqual(merged["ai_commentary"]["persona_title_en"], "Cyber Alchemist")
         self.assertEqual(merged["persona"]["title"], "赛博炼丹宗师")
+        self.assertEqual(merged["persona"]["title_en"], "Cyber Alchemist")
         self.assertEqual(merged["ai_commentary"]["roast_line"], custom["roast_line"])
         self.assertEqual(merged["ai_commentary"]["roast_line_en"], custom["roast_line_en"])
         self.assertEqual(len(merged["ai_commentary"]["highlights"]), 1)
@@ -485,12 +554,12 @@ class TestAnalytics(unittest.TestCase):
             session_id="cached-cost-1",
             source="codex",
             source_label="Codex CLI",
-            started_at="2026-10-10T10:00:00+08:00",
+            started_at="2026-10-10T10:00:00",
             model_raw="gpt-5.4-codex",
             model_family="Codex/GPT",
             messages=[
-                MessageRecord(role="user", text="帮我跑测试", timestamp="2026-10-10T10:00:00+08:00"),
-                MessageRecord(role="assistant", text="已完成。", timestamp="2026-10-10T10:00:05+08:00"),
+                MessageRecord(role="user", text="帮我跑测试", timestamp="2026-10-10T10:00:00"),
+                MessageRecord(role="assistant", text="已完成。", timestamp="2026-10-10T10:00:05"),
             ],
             input_tokens=10_000_000,
             cached_input_tokens=9_000_000,
@@ -509,15 +578,15 @@ class TestAnalytics(unittest.TestCase):
                 session_id="cp-1",
                 source="codex",
                 source_label="Codex CLI",
-                started_at="2026-10-10T10:00:00+08:00",
+                started_at="2026-10-10T10:00:00",
                 model_family="Codex/GPT",
                 messages=[
-                    MessageRecord(role="user", text="可以", timestamp="2026-10-10T10:00:00+08:00"),
-                    MessageRecord(role="user", text="可以", timestamp="2026-10-10T10:01:00+08:00"),
-                    MessageRecord(role="user", text="好的", timestamp="2026-10-10T10:02:00+08:00"),
-                    MessageRecord(role="user", text="好的", timestamp="2026-10-10T10:03:00+08:00"),
-                    MessageRecord(role="user", text="先跑单测", timestamp="2026-10-10T10:04:00+08:00"),
-                    MessageRecord(role="user", text="先跑单测", timestamp="2026-10-10T10:05:00+08:00"),
+                    MessageRecord(role="user", text="可以", timestamp="2026-10-10T10:00:00"),
+                    MessageRecord(role="user", text="可以", timestamp="2026-10-10T10:01:00"),
+                    MessageRecord(role="user", text="好的", timestamp="2026-10-10T10:02:00"),
+                    MessageRecord(role="user", text="好的", timestamp="2026-10-10T10:03:00"),
+                    MessageRecord(role="user", text="先跑单测", timestamp="2026-10-10T10:04:00"),
+                    MessageRecord(role="user", text="先跑单测", timestamp="2026-10-10T10:05:00"),
                 ],
             )
         ]
@@ -532,16 +601,126 @@ class TestAnalytics(unittest.TestCase):
                 session_id="cp-2",
                 source="codex",
                 source_label="Codex CLI",
-                started_at="2026-10-11T10:00:00+08:00",
+                started_at="2026-10-11T10:00:00",
                 model_family="Codex/GPT",
                 messages=[
-                    MessageRecord(role="user", text="可以", timestamp="2026-10-11T10:00:00+08:00"),
-                    MessageRecord(role="user", text="可以", timestamp="2026-10-11T10:01:00+08:00"),
+                    MessageRecord(role="user", text="可以", timestamp="2026-10-11T10:00:00"),
+                    MessageRecord(role="user", text="可以", timestamp="2026-10-11T10:01:00"),
                 ],
             )
         ]
         fallback_report = analyze_sessions(only_generic, year=2026)
         self.assertEqual(fallback_report.tone["catchphrases"][0]["phrase"], "可以")
+
+    def test_daytime_only_milestones_and_default_roast_accuracy(self) -> None:
+        sessions = [
+            SessionRecord(
+                session_id="day-1",
+                source="claude_code",
+                source_label="Claude Code",
+                started_at="2026-04-15T14:30:00",
+                model_family="Claude",
+                tool_calls=2,
+                messages=[
+                    MessageRecord(role="user", text="帮我整理一下周报", timestamp="2026-04-15T14:30:00"),
+                    MessageRecord(role="assistant", text="已整理完成。", timestamp="2026-04-15T14:31:00"),
+                ],
+            )
+        ]
+        report = analyze_sessions(sessions, year=2026)
+        self.assertEqual(report.late_night["late_sessions"], 0)
+        latest_ms = next(m for m in report.milestones if m["tag"] == "最晚使用记录")
+        # 14:30 白天不应错误拼接“凌晨”前缀，且具备中英双语字段
+        self.assertEqual(latest_ms["headline"], "14:30")
+        self.assertEqual(latest_ms["headline_en"], "14:30")
+        self.assertEqual(latest_ms["tag_en"], "Latest Active")
+        self.assertNotIn("凌晨", report.ai_commentary["roast_line"])
+        self.assertNotIn("midnight", report.ai_commentary["roast_line_en"].lower())
+
+    def test_missing_started_at_and_message_tool_calls_consistency(self) -> None:
+        sessions = [
+            SessionRecord(
+                session_id="no-start-1",
+                source="codex",
+                source_label="Codex CLI",
+                started_at=None,
+                ended_at=None,
+                model_family="Codex/GPT",
+                tool_calls=0,
+                messages=[
+                    MessageRecord(
+                        role="user",
+                        text="批量运行回归脚本",
+                        timestamp="2026-07-20T16:10:00",
+                        tool_calls=0,
+                    ),
+                    MessageRecord(
+                        role="assistant",
+                        text="执行完毕。",
+                        timestamp="2026-07-20T16:11:00",
+                        tool_calls=25,
+                    ),
+                ],
+            )
+        ]
+        report = analyze_sessions(sessions, year=2026)
+        self.assertEqual(report.overview["tool_calls"], 25)
+        self.assertEqual(report.fun_stats["busiest_day"]["date"], "2026-07-20")
+        self.assertEqual(report.fun_stats["busiest_day"]["tool_calls"], 25)
+        self.assertEqual(report.fun_stats["peak_tool_session"]["tool_calls"], 25)
+        self.assertTrue(any(m["tag"] == "最多工具调用" for m in report.milestones))
+
+    def test_multi_holiday_picks_highest_turns(self) -> None:
+        sessions = [
+            SessionRecord(
+                session_id="h-jan",
+                source="claude_code",
+                source_label="Claude Code",
+                started_at="2026-01-01T10:00:00",
+                model_family="Claude",
+                messages=[
+                    MessageRecord(role="user", text="新年第一问", timestamp="2026-01-01T10:00:00"),
+                ],
+            ),
+            SessionRecord(
+                session_id="h-nov",
+                source="claude_code",
+                source_label="Claude Code",
+                started_at="2026-11-11T10:00:00",
+                model_family="Claude",
+                messages=[
+                    MessageRecord(role="user", text=f"双十一排查 #{i}", timestamp=f"2026-11-11T10:0{i}:00")
+                    for i in range(4)
+                ],
+            ),
+        ]
+        report = analyze_sessions(sessions, year=2026)
+        self.assertEqual(report.fun_stats["holiday_egg"]["name"], "双十一")
+        self.assertEqual(report.fun_stats["holiday_egg"]["name_en"], "Singles' Day")
+        self.assertEqual(report.fun_stats["holiday_egg"]["turns"], 4)
+        holiday_ms = [m for m in report.milestones if m["tag"].endswith("彩蛋")]
+        self.assertEqual(len(holiday_ms), 1)
+        self.assertEqual(holiday_ms[0]["tag"], "双十一彩蛋")
+        self.assertEqual(holiday_ms[0]["tag_en"], "Singles' Day")
+
+    def test_aware_timestamp_local_timezone_conversion(self) -> None:
+        from datetime import datetime
+
+        raw_ts = "2026-06-15T12:34:56.123456789+00:00"
+        expected_local = datetime.fromisoformat("2026-06-15T12:34:56.123456+00:00").astimezone()
+        sessions = [
+            SessionRecord(
+                session_id="tz-1",
+                source="codex",
+                source_label="Codex CLI",
+                started_at=raw_ts,
+                model_family="Codex/GPT",
+                messages=[MessageRecord(role="user", text="检查时区解析", timestamp=raw_ts)],
+            )
+        ]
+        report = analyze_sessions(sessions, year=2026)
+        self.assertEqual(report.overview["total_sessions"], 1)
+        self.assertEqual(report.late_night["latest_moment"]["time"], expected_local.strftime("%H:%M"))
 
 
 class TestCLI(unittest.TestCase):
@@ -549,6 +728,7 @@ class TestCLI(unittest.TestCase):
         report = analyze_sessions([], year=2026).to_dict()
         commentary = {
             "persona_title": "测试注入人格",
+            "persona_title_en": "Test Persona",
             "roast_line": "这是一句来自 Agent Skill 的定制毒舌点评。",
         }
 
@@ -563,18 +743,19 @@ class TestCLI(unittest.TestCase):
             in_json.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
             comm_json.write_text(json.dumps(commentary, ensure_ascii=False), encoding="utf-8")
 
-            # 注入轻量化 mock renderer，验证 CLI 延迟导入与端到端落盘
-            fake_renderer = types.ModuleType("ai_year_report.renderer")
+            captured_payloads: list[dict] = []
 
             def _fake_render_html(report_dict: dict, output_path: str | None = None) -> str:
+                captured_payloads.append(report_dict)
                 html = f"<html><body>{report_dict['ai_commentary']['roast_line']}</body></html>"
                 if output_path:
                     Path(output_path).write_text(html, encoding="utf-8")
                 return html
 
-            fake_renderer.render_html = _fake_render_html  # type: ignore[attr-defined]
-
-            with mock.patch.dict(sys.modules, {"ai_year_report.renderer": fake_renderer}):
+            with (
+                mock.patch("ai_year_report.renderer.render_html", side_effect=_fake_render_html),
+                mock.patch("ai_year_report.renderer.export_png_headless", return_value=(False, "mocked")),
+            ):
                 rc = cli_main(
                     [
                         "--from-json",
@@ -587,6 +768,14 @@ class TestCLI(unittest.TestCase):
                         str(out_digest),
                         "--output",
                         str(out_html),
+                        "--theme",
+                        "light",
+                        "--ratio",
+                        "9:16",
+                        "--mode",
+                        "story",
+                        "--lang",
+                        "en",
                         "--no-open",
                     ]
                 )
@@ -596,7 +785,93 @@ class TestCLI(unittest.TestCase):
             self.assertIn("定制毒舌点评", out_html.read_text(encoding="utf-8"))
             merged_data = json.loads(out_json.read_text(encoding="utf-8"))
             self.assertEqual(merged_data["ai_commentary"]["persona_title"], "测试注入人格")
+            self.assertEqual(merged_data["persona"]["title_en"], "Test Persona")
+            # ui_defaults 仅注入渲染载荷，不污染 --json-out 原始报告
+            self.assertNotIn("ui_defaults", merged_data["meta"])
+            self.assertEqual(
+                captured_payloads[0]["meta"]["ui_defaults"],
+                {"theme": "light", "ratio": "9:16", "mode": "story", "lang": "en"},
+            )
             self.assertTrue(out_digest.is_file())
+
+    def test_cli_no_html_and_strip_raw_vs_include_raw(self) -> None:
+        sessions = [
+            SessionRecord(
+                session_id="raw-1",
+                source="claude_code",
+                source_label="Claude Code",
+                started_at="2026-08-10T02:30:00",
+                model_family="Claude",
+                project_raw="/Users/alice/top-secret-repo",
+                messages=[
+                    MessageRecord(role="user", text="排查权限边界问题", timestamp="2026-08-10T02:30:00")
+                ],
+            )
+        ]
+        report = analyze_sessions(sessions, year=2026).to_dict()
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            in_json = tmp / "report.json"
+            in_json.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
+
+            # 1) --no-html 仅导出 JSON/摘要，不生成 HTML 与 PNG
+            out_digest = tmp / "digest.json"
+            out_html_skipped = tmp / "should-not-exist.html"
+            rc_no_html = cli_main(
+                [
+                    "--from-json",
+                    str(in_json),
+                    "--digest-out",
+                    str(out_digest),
+                    "--output",
+                    str(out_html_skipped),
+                    "--no-html",
+                ]
+            )
+            self.assertEqual(rc_no_html, 0)
+            self.assertTrue(out_digest.is_file())
+            self.assertFalse(out_html_skipped.exists())
+
+            # 2) 默认渲染严格剥离 *_raw 字段（projects_raw / project_raw / snippet_raw）
+            safe_html = tmp / "safe.html"
+            rc_safe = cli_main(
+                ["--from-json", str(in_json), "--output", str(safe_html), "--no-png", "--no-open"]
+            )
+            self.assertEqual(rc_safe, 0)
+            safe_text = safe_html.read_text(encoding="utf-8")
+            self.assertNotIn("top-secret-repo", safe_text)
+            self.assertNotIn("排查权限边界问题", safe_text)
+
+            # 3) --include-raw 显式保留 *_raw 字段
+            raw_html = tmp / "raw.html"
+            rc_raw = cli_main(
+                [
+                    "--from-json",
+                    str(in_json),
+                    "--output",
+                    str(raw_html),
+                    "--include-raw",
+                    "--no-png",
+                    "--no-open",
+                ]
+            )
+            self.assertEqual(rc_raw, 0)
+            raw_text = raw_html.read_text(encoding="utf-8")
+            self.assertIn("top-secret-repo", raw_text)
+            self.assertIn("排查权限边界问题", raw_text)
+
+    def test_cli_error_exit_codes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            bad_json = tmp / "bad.json"
+            bad_json.write_text("{broken", encoding="utf-8")
+            list_json = tmp / "list.json"
+            list_json.write_text("[]", encoding="utf-8")
+
+            self.assertEqual(cli_main(["--from-json", str(tmp / "missing.json"), "--no-html"]), 1)
+            self.assertEqual(cli_main(["--from-json", str(bad_json), "--no-html"]), 1)
+            self.assertEqual(cli_main(["--from-json", str(list_json), "--no-html"]), 1)
 
     def test_fun_stats_radar_achievements_and_milestones(self) -> None:
         sessions = [
@@ -604,8 +879,8 @@ class TestCLI(unittest.TestCase):
                 session_id="s-fun-1",
                 source="codex",
                 source_label="Codex CLI",
-                started_at="2026-11-11T03:20:00+08:00",
-                ended_at="2026-11-11T03:45:00+08:00",
+                started_at="2026-11-11T03:20:00",
+                ended_at="2026-11-11T03:45:00",
                 model_raw="gpt-5-codex",
                 model_family="Codex/GPT",
                 input_tokens=12_000_000,
@@ -615,12 +890,12 @@ class TestCLI(unittest.TestCase):
                     MessageRecord(
                         role="user",
                         text="请帮我排查这个性能瓶颈？谢谢！",
-                        timestamp="2026-11-11T03:20:00+08:00",
+                        timestamp="2026-11-11T03:20:00",
                     ),
                     MessageRecord(
                         role="assistant",
                         text="已定位问题并给出优化方案" * 30,
-                        timestamp="2026-11-11T03:22:00+08:00",
+                        timestamp="2026-11-11T03:22:00",
                     ),
                 ],
             )
@@ -633,9 +908,39 @@ class TestCLI(unittest.TestCase):
         self.assertGreaterEqual(fs["exclamation_count"], 1)
         self.assertGreater(fs["coffee_cups"], 0)
         self.assertIn("level", fs["tier"])
+        self.assertIn("title_en", fs["tier"])
         ach_titles = [a["title"] for a in fs["achievements"]]
         self.assertIn("修仙大成", ach_titles)
-        self.assertIn("万次指挥官", ach_titles)
+        # 6000 次工具调用对应「工具指挥官」，未达 10000 不应虚颁「万次指挥官」
+        self.assertIn("工具指挥官", ach_titles)
+        self.assertNotIn("万次指挥官", ach_titles)
+        # 礼貌词样本不足 5 次不应虚颁「赛博圣人」
+        self.assertNotIn("赛博圣人", ach_titles)
+
+        # 验证 >= 10000 工具调用与 >= 5 礼貌样本正确解锁对应高阶勋章
+        sessions_high = [
+            SessionRecord(
+                session_id="s-fun-2",
+                source="codex",
+                source_label="Codex CLI",
+                started_at="2026-11-11T03:20:00",
+                model_family="Codex/GPT",
+                input_tokens=12_000_000,
+                output_tokens=2_000_000,
+                tool_calls=12000,
+                messages=[
+                    MessageRecord(
+                        role="user",
+                        text="谢谢，请麻烦帮忙看下，辛苦了，拜托 thanks",
+                        timestamp="2026-11-11T03:20:00",
+                    ),
+                ],
+            )
+        ]
+        high_titles = [a["title"] for a in analyze_sessions(sessions_high, year=2026).fun_stats["achievements"]]
+        self.assertIn("万次指挥官", high_titles)
+        self.assertIn("赛博圣人", high_titles)
+
         ms_tags = [m["tag"] for m in report.milestones]
         self.assertIn("双十一彩蛋", ms_tags)
         breakdown = fs["synergy_breakdown"]

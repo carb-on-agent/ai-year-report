@@ -26,6 +26,10 @@ classifiers = [
 ]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/carb-on-agent/ai-year-report"
+Repository = "https://github.com/carb-on-agent/ai-year-report"
+
 [project.scripts]
 ai-year-report = "ai_year_report.cli:main"
 

@@ -184,7 +184,7 @@ _CANONICAL_EN_CASE: Dict[str, str] = {
 }
 
 _CJK_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf]")
-_ISO_FRAC_RE = re.compile(r"(\.\d{6})\d+")
+_ISO_FRAC_RE = re.compile(r"\.(\d+)")
 _SOURCE_LABELS: Dict[str, str] = {
     "claude_code": "Claude Code",
     "codex": "Codex CLI",
@@ -198,6 +198,7 @@ _SOURCE_LABELS: Dict[str, str] = {
     "kiro": "Kiro",
     "deepseek_harness": "DeepSeek Harness",
     "cherry_studio": "Cherry Studio",
+    "chatbox": "Chatbox",
     "chatgpt_export": "ChatGPT",
     "claude_export": "Claude Web",
     "deepseek_export": "DeepSeek",
@@ -213,8 +214,8 @@ def _parse_iso_datetime(raw: Optional[str]) -> Optional[datetime]:
         return None
     if text.endswith("Z"):
         text = text[:-1] + "+00:00"
-    # Python 3.9 fromisoformat 不支持超过 6 位的小数秒（如纳秒）
-    text = _ISO_FRAC_RE.sub(r"\1", text)
+    # Python 3.9/3.10 fromisoformat 仅支持 3/6 位小数秒，统一归一化为 6 位微秒
+    text = _ISO_FRAC_RE.sub(lambda m: "." + m.group(1).ljust(6, "0")[:6], text)
     try:
         dt = datetime.fromisoformat(text)
     except ValueError:
@@ -464,6 +465,7 @@ def _determine_persona(
         return {
             "code": "NIGHT-ARCHITECT",
             "title": "深夜架构师",
+            "title_en": "Night Architect",
             "badge": "🌙 凌晨三点的光",
             "traits": ["夜深灵感暴走", f"最爱 {top_model}", "把凌晨当黄金工位"],
             "summary": "别人已经进入梦乡，你的终端才刚刚热身——越夜越清醒，越肝越优雅。",
@@ -474,6 +476,7 @@ def _determine_persona(
         return {
             "code": "CYBER-FOREMAN",
             "title": "赛博包工头",
+            "title_en": "Cyber Foreman",
             "badge": "⚡ 高压监工",
             "traits": ["直击要害不废话", "高频返工纠偏", "结果导向拉满"],
             "summary": "从不给模型留情面，一句「不对，重写」就能让 GPU 瞬间提速 200%。",
@@ -484,6 +487,7 @@ def _determine_persona(
         return {
             "code": "DEBUG-BERSERKER",
             "title": "极限调试狂魔",
+            "title_en": "Debug Berserker",
             "badge": "🔥 单挑百轮",
             "traits": ["死磕到底不放弃", "长程多轮拉扯", "Bug 终结者"],
             "summary": "一个问题能和 AI 拉扯几十轮，不把最后一个边界条件摁死绝不收工。",
@@ -494,6 +498,7 @@ def _determine_persona(
         return {
             "code": "FULLSTACK-DISPATCHER",
             "title": "全栈调度官",
+            "title_en": "Full-Stack Dispatcher",
             "badge": "🎛️ 多端总控",
             "traits": ["多工具协同作战", "工具调用拉满", "一人即是一支团队"],
             "summary": "同时驾驭多款 AI 与工具链，早已把单兵作战升级成自动化舰队调度。",
@@ -504,6 +509,7 @@ def _determine_persona(
         return {
             "code": "GENTLE-COCREATOR",
             "title": "温柔共创者",
+            "title_en": "Gentle Co-Creator",
             "badge": "🌿 赛博圣人",
             "traits": ["永远先说谢谢", "情绪稳定满分", "硅基生命好朋友"],
             "summary": "即使 AI 写崩了代码依然温和引导，如果哪天 AI 觉醒，你一定在白名单第一位。",
@@ -514,6 +520,7 @@ def _determine_persona(
     return {
         "code": "PROMPT-POET",
         "title": "Prompt 诗人",
+        "title_en": "Prompt Poet",
         "badge": "✨ 灵感炼金术士",
         "traits": [prompt_trait, f"主力搭档 {top_model}", "把自然语言当编程语言"],
         "summary": "擅长用清晰的结构与恰到好处的上下文，把抽象想法一步步炼成可运行的现实。",
@@ -528,8 +535,9 @@ def _build_default_commentary(
     late_night: Dict[str, Any],
     monthly: List[Dict[str, Any]],
     persona: Dict[str, Any],
+    synergy_score: int = 0,
 ) -> Dict[str, Any]:
-    """生成离线直出也极具梗与可读性的默认年度点评与 3 条里程碑复盘。"""
+    """生成离线直出也具可读性的中英双语默认年度点评（严格基于真实统计，零幻觉）。"""
     top_model = models[0]["family"] if models else "AI"
     top_model_pct = models[0]["pct"] if models else 0.0
     total_turns = overview["total_turns"]
@@ -547,43 +555,67 @@ def _build_default_commentary(
         else f"{year} 年还没有检测到足够的对话记录，随时开启你的 AI 协作之旅"
     )
 
-    # 按最突出的行为反差生成离线默认评语（仅引用真实统计数据）
+    # 按最突出的行为反差生成离线中英默认评语（仅引用真实统计数据，绝不编造）
     polite_pct = round(float(tone.get("polite_ratio") or 0.0) * 100.0, 1)
     latest_time = latest.get("time") or ""
     if total_turns == 0:
         roast_line = "这一年的聊天记录干净得像刚重装完系统，明年记得多让 AI 帮你加点班。"
+        roast_line_en = "A spotless log folder this year — time to put your AI copilots to work next year."
     elif late_sessions >= 5 and polite_pct >= 70.0 and latest_time:
         roast_line = (
             f"最晚 {latest_time} 还在敲回车，却保持了 {polite_pct:.1f}% 礼貌率——熬夜加班也不忘温柔对待硅基搭子。"
+        )
+        roast_line_en = (
+            f"Still shipping at {latest_time} yet keeping {polite_pct:.1f}% politeness — midnight grind with velvet gloves."
         )
     elif late_sessions >= 5 and tone["impatient_count"] >= 10:
         roast_line = (
             f"全年 {late_sessions} 次凌晨 0–5 点开工，还顺手纠偏了 {tone['impatient_count']} 次——机房的灯全靠你和 AI 熬亮。"
         )
+        roast_line_en = (
+            f"{late_sessions} post-midnight sessions and {tone['impatient_count']} course corrections — keeping GPUs awake all year."
+        )
     elif late_sessions >= 5:
         roast_line = (
             f"全年 {late_sessions} 次凌晨 0–5 点发指令，最晚干到 {latest_time or '凌晨'}，你的生物钟大概长在机房里。"
+        )
+        roast_line_en = (
+            f"{late_sessions} sessions between 00:00 and 05:00, latest at {latest_time or 'late night'} — your clock runs on server time."
         )
     elif tone["impatient_count"] > tone["polite_count"] and tone["impatient_count"] >= 3:
         roast_line = (
             f"今年对 AI 说了 {tone['impatient_count']} 次「不对/重来」，只说了 {tone['polite_count']} 次「谢谢」——硅基打工人申请加薪。"
         )
+        roast_line_en = (
+            f"{tone['impatient_count']} 'fix/redo' calls vs {tone['polite_count']} 'thanks' — your silicon crew is filing for overtime."
+        )
     elif books >= 1.0:
         roast_line = (
-            f"今年和 AI 联手产出约 {books:.1f} 套《三体》全集的字数，API 等价算力 ${cost:,.0f}，妥妥的重度协作者。"
+            f"今年和 AI 联手产出约 {books:.1f} 套《三体》全集的字数，{active_days} 天持续并肩作战。"
+        )
+        roast_line_en = (
+            f"Co-authored ~{books:.1f}x The Three-Body Problem with {top_model} across {active_days} active days."
         )
     else:
         roast_line = (
             f"全年 {total_turns:,} 轮对话、{overview['tool_calls']:,} 次工具调用，早已把动嘴指挥、AI 干活练成肌肉记忆。"
         )
+        roast_line_en = (
+            f"{total_turns:,} turns and {overview['tool_calls']:,} tool calls across {active_days} days — pure AI muscle memory."
+        )
 
     tok_total = int(overview.get("estimated_tokens") or 0)
-    tok_desc = f"消耗 {tok_total / 1e8:.2f} 亿 Token（API 等价约 ${cost:,.0f}）" if tok_total >= 1e8 else f"累计 {total_turns:,} 轮对话（≈ {books:.1f} 套《三体》）"
-    late_desc = f"，最晚干到 {latest_time}" if latest_time else ""
+    tok_desc = (
+        f"消耗 {tok_total / 1e8:.2f} 亿 Token（API 等价约 ${cost:,.0f}）"
+        if tok_total >= 1e8
+        else f"累计 {total_turns:,} 轮对话（≈ {books:.1f} 套《三体》）"
+    )
+    score_desc = f"，AI 协同分 {synergy_score}/100" if synergy_score > 0 else ""
+    late_desc = f"，最晚用到 {latest_time}" if latest_time else ""
     share_copy = (
-        f"我的 {year} AI 年度报告：年度人格【{persona['title']}】（{style_label}）\n"
+        f"我的 {year} AI 年度报告：年度人格【{persona['title']}】{score_desc}\n"
         f"{tok_desc}{late_desc}，礼貌率 {polite_pct:.1f}%，主力模型 {top_model}。\n"
-        f"评论区晒出你的 Token 量和礼貌率，看看谁先把 AI 订阅费薅回本 👇 #AIYearReport{year}"
+        f"评论区晒出你的 AI 协同分和最晚时间 👇 #AIYearReport{year}"
     )
 
     highlights: List[Dict[str, str]] = []
@@ -612,23 +644,25 @@ def _build_default_commentary(
             }
         )
 
-    # 里程碑 3：最晚一次深夜互动
+    # 里程碑 3：最晚一次互动
     if latest.get("time"):
         l_date = latest.get("date") or f"{year}-01-01"
         snippet = latest.get("snippet_safe") or "还在和模型推演最后一个细节"
         highlights.append(
             {
                 "month": l_date[:7],
-                "title": f"最晚熬夜时刻 {latest['time']}",
-                "summary": f"在 {l_date} {latest['time']} 通过 {latest.get('source') or 'AI'} 发出深夜指令：「{snippet[:42]}」",
+                "title": f"最晚使用时刻 {latest['time']}",
+                "summary": f"在 {l_date} {latest['time']} 通过 {latest.get('source') or 'AI'} 发出指令：「{snippet[:42]}」",
                 "tag": "深夜灯塔",
             }
         )
 
     commentary = AICommentary(
         persona_title=persona["title"],
+        persona_title_en=persona.get("title_en") or "AI Collaborator",
         persona_subtitle=subtitle,
         roast_line=roast_line,
+        roast_line_en=roast_line_en,
         share_copy=share_copy,
         highlights=highlights[:3],
     )
@@ -640,7 +674,14 @@ def merge_commentary(report_dict: Dict[str, Any], commentary: Dict[str, Any]) ->
     merged = copy.deepcopy(report_dict)
     existing = dict(merged.get("ai_commentary") or {})
 
-    for key in ("persona_title", "persona_subtitle", "roast_line", "roast_line_en", "share_copy"):
+    for key in (
+        "persona_title",
+        "persona_title_en",
+        "persona_subtitle",
+        "roast_line",
+        "roast_line_en",
+        "share_copy",
+    ):
         val = commentary.get(key)
         if isinstance(val, str) and val.strip():
             existing[key] = val.strip()
@@ -668,9 +709,12 @@ def merge_commentary(report_dict: Dict[str, Any], commentary: Dict[str, Any]) ->
 
     merged["ai_commentary"] = existing
 
-    # 若 Agent 定制了 persona_title，同步更新展示标题但保留底层 code/traits
-    if existing.get("persona_title") and isinstance(merged.get("persona"), dict):
-        merged["persona"]["title"] = existing["persona_title"]
+    # 若 Agent 定制了 persona_title / persona_title_en，同步更新展示标题但保留底层 code/traits
+    if isinstance(merged.get("persona"), dict):
+        if existing.get("persona_title"):
+            merged["persona"]["title"] = existing["persona_title"]
+        if existing.get("persona_title_en"):
+            merged["persona"]["title_en"] = existing["persona_title_en"]
 
     return merged
 
@@ -1026,28 +1070,9 @@ def analyze_sessions(
         avg_user_prompt_chars=avg_user_prompt_chars,
     )
     top_keywords = _extract_keywords(user_texts)
-    ai_commentary = _build_default_commentary(
-        year=year,
-        overview=overview,
-        models=models_list,
-        tone=tone,
-        late_night=late_night,
-        monthly=monthly_list,
-        persona=persona,
-    )
-
-    sources_found = list(meta_extra.get("sources_found") or [item["source"] for item in sources_list])
-    meta: Dict[str, Any] = {
-        "year": year,
-        "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
-        "version": __version__,
-        "sources_found": sources_found,
-        "total_files_scanned": int(meta_extra.get("total_files_scanned", 0)),
-        "warnings": list(meta_extra.get("warnings") or []),
-    }
 
     fun_stats, milestones = _build_fun_stats_and_milestones(
-        sessions=sessions,
+        filtered_sessions=filtered_sessions,
         year=year,
         daily_counts=daily_counts,
         hourly=hourly,
@@ -1059,6 +1084,27 @@ def analyze_sessions(
         total_chars=total_chars,
         total_user_chars=total_user_chars,
     )
+
+    ai_commentary = _build_default_commentary(
+        year=year,
+        overview=overview,
+        models=models_list,
+        tone=tone,
+        late_night=late_night,
+        monthly=monthly_list,
+        persona=persona,
+        synergy_score=int(fun_stats.get("synergy_score") or 0),
+    )
+
+    sources_found = list(meta_extra.get("sources_found") or [item["source"] for item in sources_list])
+    meta: Dict[str, Any] = {
+        "year": year,
+        "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "version": __version__,
+        "sources_found": sources_found,
+        "total_files_scanned": int(meta_extra.get("total_files_scanned", 0)),
+        "warnings": list(meta_extra.get("warnings") or []),
+    }
 
     return WrappedReport(
         meta=meta,
@@ -1080,13 +1126,14 @@ def analyze_sessions(
     )
 
 
+# (MM-DD, 中文名, 英文名, 中文文案, 英文文案)
 _SPECIAL_HOLIDAYS = (
-    ("01-01", "元旦", "新年的第一天，你已经和 AI 开工了"),
-    ("02-14", "情人节", "别人都在过节，你选择和 AI 促膝长谈"),
-    ("05-01", "劳动节", "劳动节真劳动，赛博工位不停歇"),
-    ("10-01", "国庆节", "假期第一天，依然没忘打开终端"),
-    ("11-11", "双十一", "别人在清空购物车，你在和 AI 清空 Bug"),
-    ("12-25", "圣诞节", "圣诞夜的礼物，是 AI 帮你跑通的那行代码"),
+    ("01-01", "元旦", "New Year's Day", "新年的第一天，你已经和 AI 开工了", "Kicked off Day 1 of the year shipping with AI"),
+    ("02-14", "情人节", "Valentine's Day", "别人都在过节，你选择和 AI 促膝长谈", "Spent Valentine's Day deep in conversation with AI"),
+    ("05-01", "劳动节", "Labor Day", "劳动节真劳动，赛博工位不停歇", "True to Labor Day — shipping non-stop with AI"),
+    ("10-01", "国庆节", "National Day", "假期第一天，依然没忘打开终端", "Holiday Day 1 and the terminal was still open"),
+    ("11-11", "双十一", "Singles' Day", "别人在清空购物车，你在和 AI 清空 Bug", "While others cleared carts, you cleared bugs with AI"),
+    ("12-25", "圣诞节", "Christmas", "圣诞夜的礼物，是 AI 帮你跑通的那行代码", "Your Christmas gift: tests turning green with AI"),
 )
 
 
@@ -1096,20 +1143,20 @@ _WEEKDAY_ZH = ("星期一", "星期二", "星期三", "星期四", "星期五", 
 def _compute_tier(tokens: int) -> Dict[str, str]:
     """根据全年净 Token 消耗划定算力段位（仅按客观阈值，不虚构全网排名）。"""
     if tokens >= 300_000_000:
-        return {"level": "Lv.6", "title": "算力吞金兽", "icon": "🌌"}
+        return {"level": "Lv.6", "title": "算力吞金兽", "title_en": "Compute Titan", "icon": "🌌"}
     if tokens >= 100_000_000:
-        return {"level": "Lv.5", "title": "重度炼丹师", "icon": "🔥"}
+        return {"level": "Lv.5", "title": "重度炼丹师", "title_en": "Heavy Alchemist", "icon": "🔥"}
     if tokens >= 30_000_000:
-        return {"level": "Lv.4", "title": "高频 AI 驭手", "icon": "⚡"}
+        return {"level": "Lv.4", "title": "高频 AI 驭手", "title_en": "Power Pilot", "icon": "⚡"}
     if tokens >= 5_000_000:
-        return {"level": "Lv.3", "title": "效率觉醒者", "icon": "🚀"}
+        return {"level": "Lv.3", "title": "效率觉醒者", "title_en": "Velocity Builder", "icon": "🚀"}
     if tokens >= 500_000:
-        return {"level": "Lv.2", "title": "AI 深度同行者", "icon": "✨"}
-    return {"level": "Lv.1", "title": "赛博探索者", "icon": "🌱"}
+        return {"level": "Lv.2", "title": "AI 深度同行者", "title_en": "Deep Collaborator", "icon": "✨"}
+    return {"level": "Lv.1", "title": "赛博探索者", "title_en": "Cyber Explorer", "icon": "🌱"}
 
 
 def _build_fun_stats_and_milestones(
-    sessions: Sequence[SessionRecord],
+    filtered_sessions: Sequence[Tuple[SessionRecord, Optional[datetime]]],
     year: int,
     daily_counts: Dict[str, int],
     hourly: Sequence[int],
@@ -1130,23 +1177,26 @@ def _build_fun_stats_and_milestones(
     first_session: Optional[Tuple[str, str]] = None  # (date_iso, source_label)
     peak_tool_session: Optional[Dict[str, Any]] = None
 
-    for s in sessions:
-        dt = _parse_iso_datetime(s.started_at)
-        if dt is None or dt.year != year:
+    for s, start_dt in filtered_sessions:
+        if start_dt is None or start_dt.year != year:
             continue
-        d_iso = dt.date().isoformat()
-        s_tools = max(0, int(s.tool_calls or 0))
+        d_iso = start_dt.date().isoformat()
+        src_label = s.source_label or _SOURCE_LABELS.get(s.source or "", s.source or "AI")
+        msg_tools = sum(max(0, int(m.tool_calls or 0)) for m in s.messages)
+        s_tools = max(max(0, int(s.tool_calls or 0)), msg_tools)
         day_sessions[d_iso] += 1
         day_tools[d_iso] += s_tools
         if first_session is None or d_iso < first_session[0]:
-            first_session = (d_iso, s.source_label or s.source)
+            first_session = (d_iso, src_label)
         if s_tools > 0 and (peak_tool_session is None or s_tools > peak_tool_session["tool_calls"]):
-            u_turns = sum(1 for m in s.messages if m.role == "user")
+            s_user = [m for m in s.messages if m.role == "user"]
+            s_real_user = [m for m in s_user if not is_synthetic_user_message((m.text or "").strip())]
+            counted_u = s_real_user if s_real_user else s_user
             peak_tool_session = {
                 "date": d_iso,
                 "tool_calls": s_tools,
-                "turns": u_turns or len(s.messages),
-                "source": s.source_label or s.source,
+                "turns": len(counted_u) if counted_u else len(s.messages),
+                "source": src_label,
             }
 
     for d_iso, cnt in daily_counts.items():
@@ -1178,12 +1228,11 @@ def _build_fun_stats_and_milestones(
         busiest_weekday = "星期一"
         chillest_weekday = "星期日"
 
-    # 昼夜三段分布：白天 06-17 / 晚上 18-23 / 修仙凌晨 00-05
+    # 昼夜三段分布：白天 06–17 / 晚上 18–23 / 凌晨 00–05（6 小时窗口）
     h_total = sum(hourly)
     if h_total > 0:
         day_sum = sum(hourly[6:18])
         eve_sum = sum(hourly[18:24])
-        late_sum = sum(hourly[0:6])
         day_pct = round(day_sum / h_total * 100.0, 1)
         eve_pct = round(eve_sum / h_total * 100.0, 1)
         late_dp_pct = round(max(0.0, 100.0 - day_pct - eve_pct), 1)
@@ -1234,6 +1283,7 @@ def _build_fun_stats_and_milestones(
     # 五维赛博能力雷达（使用平滑饱和曲线拉开区分度，避免多人同时触顶 100 分）
     late_pct_val = float(late_night.get("late_pct") or 0.0)
     polite_ratio_val = float(tone.get("polite_ratio") or 0.5)
+    polite_samples = int(tone.get("polite_count") or 0) + int(tone.get("impatient_count") or 0)
     total_turns_val = max(1, int(overview.get("total_turns") or 0))
     total_tools_val = int(overview.get("tool_calls") or 0)
     longest_turns_val = int((late_night.get("longest_session") or {}).get("turns") or 0)
@@ -1267,12 +1317,12 @@ def _build_fun_stats_and_milestones(
     else:
         active_span_days = len(active_dates_sorted)
 
-    # 动态解锁年度成就勋章（最多展示 6 枚最具辨识度）
+    # 动态解锁年度成就勋章（名实一致阈值，最多展示 6 枚最具辨识度）
     achievements: List[Dict[str, str]] = []
     latest_time = (late_night.get("latest_moment") or {}).get("time") or ""
     if latest_time and latest_time < "05:00":
         achievements.append({"icon": "🌙", "title": "修仙大成", "proof": f"最晚 {latest_time} 还在敲回车"})
-    if polite_ratio_val >= 0.72:
+    if polite_ratio_val >= 0.72 and polite_samples >= 5:
         achievements.append({"icon": "😇", "title": "赛博圣人", "proof": f"{round(polite_ratio_val * 100, 1)}% 极高礼貌率"})
     elif int(tone.get("impatient_count") or 0) >= 30:
         achievements.append({"icon": "💢", "title": "铁血甲方", "proof": f"纠偏 AI {int(tone.get('impatient_count') or 0)} 次"})
@@ -1280,9 +1330,11 @@ def _build_fun_stats_and_milestones(
         achievements.append({"icon": "🌌", "title": "算力吞金兽", "proof": f"消耗 {est_tokens / 1e8:.2f} 亿 Token"})
     elif est_tokens >= 10_000_000:
         achievements.append({"icon": "⚡", "title": "千万级玩家", "proof": f"消耗 {est_tokens / 1e6:.1f}M Token"})
-    if total_tools_val >= 5_000:
+    if total_tools_val >= 10_000:
         achievements.append({"icon": "🔧", "title": "万次指挥官", "proof": f"调度工具 {total_tools_val:,} 次"})
-    if longest_turns_val >= 80:
+    elif total_tools_val >= 2_000:
+        achievements.append({"icon": "🛠️", "title": "工具指挥官", "proof": f"调度工具 {total_tools_val:,} 次"})
+    if longest_turns_val >= 100:
         achievements.append({"icon": "🐉", "title": "百轮死磕王", "proof": f"单次连战 {longest_turns_val} 轮"})
     if len(models) >= 2 and float(models[1].get("pct") or 0.0) >= 15.0:
         achievements.append({
@@ -1369,17 +1421,22 @@ def _build_fun_stats_and_milestones(
         )
     )
 
+    # 命中多个节日时，优先选取当日对话轮数最多的节日（同轮数按时间先后）
     holiday_egg: Dict[str, Any] = {}
-    for mmdd, h_name, h_line in _SPECIAL_HOLIDAYS:
+    best_holiday_turns = 0
+    for mmdd, h_name, h_name_en, h_line, h_line_en in _SPECIAL_HOLIDAYS:
         h_date = f"{year}-{mmdd}"
-        if daily_counts.get(h_date, 0) > 0:
+        h_turns = int(daily_counts.get(h_date, 0))
+        if h_turns > best_holiday_turns:
+            best_holiday_turns = h_turns
             holiday_egg = {
                 "date": h_date,
                 "name": h_name,
-                "turns": int(daily_counts[h_date]),
+                "name_en": h_name_en,
+                "turns": h_turns,
                 "line": h_line,
+                "line_en": h_line_en,
             }
-            break
 
     fun_stats: Dict[str, Any] = {
         "weekend_pct": weekend_pct,
@@ -1409,7 +1466,7 @@ def _build_fun_stats_and_milestones(
         "holiday_egg": holiday_egg,
     }
 
-    # 组装年度客观数据节点（零抽象煽情词、优先选取不同日期的真实极值）
+    # 组装年度客观数据节点（零抽象煽情词、自带中英双语、优先选取不同日期的真实极值）
     candidates: List[Dict[str, Any]] = []
 
     if first_session is not None:
@@ -1417,8 +1474,11 @@ def _build_fun_stats_and_milestones(
             {
                 "date": first_session[0],
                 "tag": "首次记录",
+                "tag_en": "First Session",
                 "headline": f"启用 {first_session[1]}",
+                "headline_en": f"Started {first_session[1]}",
                 "detail": f"{year} 年首条本地会话",
+                "detail_en": f"First local session in {year}",
             }
         )
 
@@ -1427,8 +1487,11 @@ def _build_fun_stats_and_milestones(
             {
                 "date": peak_tool_session["date"],
                 "tag": "最多工具调用",
+                "tag_en": "Peak Tooling",
                 "headline": f"{peak_tool_session['tool_calls']:,} 次工具",
+                "headline_en": f"{peak_tool_session['tool_calls']:,} tool calls",
                 "detail": f"{peak_tool_session['source']} 单次会话",
+                "detail_en": f"Single {peak_tool_session['source']} session",
             }
         )
 
@@ -1437,46 +1500,71 @@ def _build_fun_stats_and_milestones(
             {
                 "date": busiest_date,
                 "tag": "单日最高峰",
+                "tag_en": "Peak Day",
                 "headline": f"{busiest_day['turns']:,} 轮对话",
+                "headline_en": f"{busiest_day['turns']:,} turns",
                 "detail": f"共触发 {busiest_day['tool_calls']:,} 次工具调用",
+                "detail_en": f"{busiest_day['tool_calls']:,} tool calls triggered",
             }
         )
 
     latest = late_night.get("latest_moment") or {}
     if latest.get("date") and latest.get("time"):
+        l_time = str(latest["time"])
+        l_src = latest.get("source") or "AI"
+        if l_time < "05:00":
+            l_head = f"凌晨 {l_time}"
+            l_head_en = f"Late {l_time}"
+        elif l_time >= "22:00":
+            l_head = f"深夜 {l_time}"
+            l_head_en = f"Night {l_time}"
+        else:
+            l_head = l_time
+            l_head_en = l_time
         candidates.append(
             {
                 "date": latest["date"],
                 "tag": "最晚使用记录",
-                "headline": f"凌晨 {latest['time']}",
-                "detail": f"来自 {latest.get('source') or 'AI'}",
+                "tag_en": "Latest Active",
+                "headline": l_head,
+                "headline_en": l_head_en,
+                "detail": f"来自 {l_src}",
+                "detail_en": f"Via {l_src}",
             }
         )
 
     longest = late_night.get("longest_session") or {}
     if longest.get("date") and int(longest.get("turns") or 0) > 0:
+        l_turns = int(longest["turns"])
+        l_src = longest.get("source") or "AI"
         candidates.append(
             {
                 "date": longest["date"],
                 "tag": "单次最长会话",
-                "headline": f"连续 {int(longest['turns']):,} 轮",
-                "detail": f"来自 {longest.get('source') or 'AI'}",
+                "tag_en": "Longest Run",
+                "headline": f"连续 {l_turns:,} 轮",
+                "headline_en": f"{l_turns:,} turns",
+                "detail": f"来自 {l_src}",
+                "detail_en": f"Via {l_src}",
             }
         )
 
-    # 检测特殊节日记录（若当天有使用，作为客观日期节点补充）
-    for mmdd, h_name, _ in _SPECIAL_HOLIDAYS:
-        h_date = f"{year}-{mmdd}"
-        if daily_counts.get(h_date, 0) > 0:
-            candidates.append(
-                {
-                    "date": h_date,
-                    "tag": f"{h_name}彩蛋",
-                    "headline": f"{h_name}对话 {daily_counts[h_date]:,} 轮",
-                    "detail": f"{h_date} 节日当天本地 AI 使用记录",
-                }
-            )
-            break
+    # 特殊节日记录（与 holiday_egg 保持同一节日选择）
+    if holiday_egg:
+        h_name = holiday_egg["name"]
+        h_name_en = holiday_egg["name_en"]
+        h_turns = holiday_egg["turns"]
+        candidates.append(
+            {
+                "date": holiday_egg["date"],
+                "tag": f"{h_name}彩蛋",
+                "tag_en": f"{h_name_en}",
+                "headline": f"{h_name}对话 {h_turns:,} 轮",
+                "headline_en": f"{h_turns:,} turns on holiday",
+                "detail": f"{holiday_egg['date']} 节日当天本地 AI 使用记录",
+                "detail_en": f"Local AI logs on {h_name_en}",
+            }
+        )
 
     # 优先保留不同日期的节点，避免 3 张卡片里重复出现同一天
     milestones: List[Dict[str, Any]] = []

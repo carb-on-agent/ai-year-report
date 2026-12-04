@@ -29,8 +29,29 @@ _HOME_DIR_PATTERNS = (
 )
 
 
+_ISO_FRAC_RE = re.compile(r"\.(\d+)")
+
+
+def _parse_iso_to_local_dt(raw: str) -> Optional[datetime]:
+    """兼容 Python 3.9+ 解析 ISO-8601 字符串，并将带时区时间戳转换为本地时区。"""
+    normalized = raw.strip()
+    if not normalized:
+        return None
+    if normalized.endswith("Z"):
+        normalized = normalized[:-1] + "+00:00"
+    # Python 3.9/3.10 fromisoformat 仅接受 3 位或 6 位小数秒，统一归一化为 6 位微秒
+    normalized = _ISO_FRAC_RE.sub(lambda m: "." + m.group(1).ljust(6, "0")[:6], normalized)
+    try:
+        dt = datetime.fromisoformat(normalized)
+    except ValueError:
+        return None
+    if dt.tzinfo is not None:
+        return dt.astimezone()
+    return dt
+
+
 def parse_timestamp(value: Any) -> Tuple[Optional[str], Optional[int]]:
-    """将 ISO-8601 字符串或 Unix 时间戳归一化为 (ISO-8601 字符串, 年份)。
+    """将 ISO-8601 字符串或 Unix 时间戳归一化为 (ISO-8601 字符串, 本地时区年份)。
 
     解析失败时返回 (None, None)，不抛异常。
     """
@@ -45,8 +66,9 @@ def parse_timestamp(value: Any) -> Tuple[Optional[str], Optional[int]]:
         if ts > 1e11:
             ts /= 1000.0
         try:
-            dt = datetime.fromtimestamp(ts, tz=timezone.utc)
-            return dt.isoformat().replace("+00:00", "Z"), dt.year
+            dt_utc = datetime.fromtimestamp(ts, tz=timezone.utc)
+            local_year = dt_utc.astimezone().year
+            return dt_utc.isoformat().replace("+00:00", "Z"), local_year
         except (OverflowError, OSError, ValueError):
             return None, None
 
@@ -57,21 +79,27 @@ def parse_timestamp(value: Any) -> Tuple[Optional[str], Optional[int]]:
         # 纯数字字符串按 Unix 时间戳处理
         if re.fullmatch(r"\d+(\.\d+)?", raw):
             return parse_timestamp(float(raw))
-        normalized = raw
-        if normalized.endswith("Z"):
-            normalized = normalized[:-1] + "+00:00"
-        try:
-            dt = datetime.fromisoformat(normalized)
+        dt = _parse_iso_to_local_dt(raw)
+        if dt is not None:
             return raw, dt.year
-        except ValueError:
-            # 尝试提取前缀 YYYY-MM-DD[T ]HH:MM:SS
-            m = re.match(r"^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2}:\d{2}))?", raw)
-            if m:
-                year = int(m.group(1))
-                return raw, year
-            return None, None
+        # 兜底提取前缀 YYYY-MM-DD[T ]HH:MM:SS
+        m = re.match(r"^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2}:\d{2}))?", raw)
+        if m:
+            return raw, int(m.group(1))
+        return None, None
 
     return None, None
+
+
+def _timestamp_sort_key(ts: str) -> Tuple[float, str]:
+    """按真实时间先后生成排序键，兼容不同时区写法。"""
+    dt = _parse_iso_to_local_dt(ts)
+    if dt is not None:
+        try:
+            return (dt.timestamp(), ts)
+        except (OverflowError, OSError, ValueError):
+            pass
+    return (0.0, ts)
 
 
 def extract_project_name(path_str: str) -> str:
@@ -116,7 +144,7 @@ def filter_messages_by_year(
     year: int,
     fallback_timestamps: Sequence[Optional[str]] = (),
 ) -> Tuple[List[MessageRecord], Optional[str], Optional[str]]:
-    """按目标年份过滤消息列表，返回 (过滤后的消息, started_at, ended_at)。
+    """按目标年份（本地时区）过滤消息列表，返回 (过滤后的消息, started_at, ended_at)。
 
     规则：
     - 带有效时间戳的消息仅保留属于目标 year 的记录；
@@ -125,13 +153,11 @@ def filter_messages_by_year(
     matched_messages: List[MessageRecord] = []
     untimed_messages: List[MessageRecord] = []
     matched_timestamps: List[str] = []
-    has_any_timestamp = False
     has_target_year_timestamp = False
 
     for msg in messages:
         iso, msg_year = parse_timestamp(msg.timestamp)
         if msg_year is not None:
-            has_any_timestamp = True
             if msg_year == year:
                 has_target_year_timestamp = True
                 matched_messages.append(msg)
@@ -143,12 +169,10 @@ def filter_messages_by_year(
     fallback_matched_ts: List[str] = []
     for ts in fallback_timestamps:
         iso, ts_year = parse_timestamp(ts)
-        if ts_year is not None:
-            has_any_timestamp = True
-            if ts_year == year:
-                has_target_year_timestamp = True
-                if iso:
-                    fallback_matched_ts.append(iso)
+        if ts_year is not None and ts_year == year:
+            has_target_year_timestamp = True
+            if iso:
+                fallback_matched_ts.append(iso)
 
     if not has_target_year_timestamp:
         return [], None, None
@@ -165,8 +189,8 @@ def filter_messages_by_year(
         final_messages = matched_messages
 
     all_ts = matched_timestamps or fallback_matched_ts
-    started_at = min(all_ts) if all_ts else None
-    ended_at = max(all_ts) if all_ts else None
+    started_at = min(all_ts, key=_timestamp_sort_key) if all_ts else None
+    ended_at = max(all_ts, key=_timestamp_sort_key) if all_ts else None
     return final_messages, started_at, ended_at
 
 
@@ -229,11 +253,25 @@ def build_session_record(
     )
 
 
+def _dedupe_selected_sources(raw_sources: Sequence[str]) -> List[str]:
+    """对 --sources 列表去重，并在已选 cline_family 时跳过冗余的子工具别名。"""
+    cleaned: List[str] = []
+    seen = set()
+    for item in raw_sources:
+        key = item.strip().lower()
+        if key and key not in seen:
+            seen.add(key)
+            cleaned.append(key)
+    if "cline_family" in seen:
+        cleaned = [s for s in cleaned if s not in ("cline", "roo_code", "kilo_code")]
+    return cleaned
+
+
 def collect_sessions(
     year: int,
-    sources: list[str] | None = None,
-    extra_files: list[str] | None = None,
-) -> tuple[list[SessionRecord], dict[str, Any]]:
+    sources: Optional[List[str]] = None,
+    extra_files: Optional[List[str]] = None,
+) -> Tuple[List[SessionRecord], Dict[str, Any]]:
     """从各本地客户端及可选导出文件收集指定年份的会话记录。
 
     返回 (sessions, meta)，其中 meta 包含：
@@ -269,11 +307,21 @@ def collect_sessions(
         "deepseek_harness": deepseek_harness.collect_sessions,
     }
 
-    selected = list(BUILTIN_SOURCES) if sources is None else [s.strip().lower() for s in sources if s and s.strip()]
+    selected = list(BUILTIN_SOURCES) if sources is None else _dedupe_selected_sources(sources)
 
-    all_sessions: List[SessionRecord] = []
+    by_key: Dict[Tuple[str, str], SessionRecord] = {}
     warnings: List[str] = []
     total_files_scanned = 0
+
+    def _merge(records: Iterable[SessionRecord]) -> None:
+        for rec in records:
+            key = (rec.source, rec.session_id)
+            prev = by_key.get(key)
+            if prev is None or (
+                rec.input_tokens + rec.output_tokens,
+                len(rec.messages),
+            ) > (prev.input_tokens + prev.output_tokens, len(prev.messages)):
+                by_key[key] = rec
 
     for src in selected:
         collector = registry.get(src)
@@ -282,7 +330,7 @@ def collect_sessions(
             continue
         try:
             src_sessions, scanned, src_warnings = collector(year=year)
-            all_sessions.extend(src_sessions)
+            _merge(src_sessions)
             total_files_scanned += scanned
             warnings.extend(src_warnings)
         except Exception as exc:  # 防御性兜底，避免单个适配器异常阻断整体采集
@@ -293,13 +341,13 @@ def collect_sessions(
             exp_sessions, scanned, exp_warnings = exports.collect_sessions(
                 year=year, extra_files=extra_files
             )
-            all_sessions.extend(exp_sessions)
+            _merge(exp_sessions)
             total_files_scanned += scanned
             warnings.extend(exp_warnings)
         except Exception as exc:
             warnings.append(f"解析额外导出文件失败: {exc}")
 
-    all_sessions.sort(key=lambda s: (s.started_at or "", s.session_id))
+    all_sessions = sorted(by_key.values(), key=lambda s: (s.started_at or "", s.session_id))
     sources_found = sorted({s.source for s in all_sessions})
 
     meta: Dict[str, Any] = {

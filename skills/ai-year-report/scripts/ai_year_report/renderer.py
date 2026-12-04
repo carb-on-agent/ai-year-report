@@ -19,6 +19,7 @@ POSTER_DIMENSIONS = {
     "9:16": (1440, 2560),
     "16:9": (2400, 1350),
 }
+VALID_THEMES = ("cyber", "netease", "light", "terminal")
 
 
 def _serialize_json_for_script(data: Mapping[str, Any]) -> str:
@@ -118,9 +119,10 @@ def export_png_headless(
     png_dest.parent.mkdir(parents=True, exist_ok=True)
 
     ratio_key = ratio if ratio in POSTER_DIMENSIONS else "3:4"
+    theme_key = theme if theme in VALID_THEMES else "cyber"
     lang_key = lang if lang in ("zh", "en") else "zh"
     width, height = POSTER_DIMENSIONS[ratio_key]
-    query = urlencode({"poster-only": "1", "ratio": ratio_key, "theme": theme, "lang": lang_key})
+    query = urlencode({"poster-only": "1", "ratio": ratio_key, "theme": theme_key, "lang": lang_key})
     target_url = f"{html_resolved.as_uri()}?{query}"
 
     cmd = [

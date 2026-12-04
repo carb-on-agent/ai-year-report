@@ -63,18 +63,26 @@ def build_parser() -> argparse.ArgumentParser:
         "--extra-file",
         action="append",
         default=None,
-        help="可选：额外导入的 ChatGPT / Cherry Studio 等导出 JSON 文件（可多次指定）",
+        help="可选：额外导入 ChatGPT / Claude.ai / DeepSeek / Cherry Studio / Chatbox 的 .zip 或 .json 导出文件（可多次指定）",
     )
     parser.add_argument(
         "--sources",
         type=str,
         default=None,
-        help="可选：限定扫描的数据源，逗号分隔（如 claude_code,codex,antigravity,cursor）",
+        help=(
+            "可选：限定扫描的数据源，逗号分隔（可选 claude_code,codex,antigravity,cursor,"
+            "opencode,gemini_cli,cline_family,cline,roo_code,kilo_code,kiro,deepseek_harness）"
+        ),
     )
     parser.add_argument(
         "--no-open",
         action="store_true",
         help="生成 HTML 后不自动在浏览器中打开",
+    )
+    parser.add_argument(
+        "--no-html",
+        action="store_true",
+        help="仅统计并导出 JSON/摘要，不生成 HTML 与 PNG（适合分步 Pipeline 第 1 阶段）",
     )
     parser.add_argument(
         "--include-raw",
@@ -92,14 +100,14 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         choices=("3:4", "9:16", "16:9"),
         default="3:4",
-        help="PNG 海报比例：3:4（小红书/评论区，默认）、9:16（朋友圈）、16:9（横图）",
+        help="海报比例：3:4（小红书/图文，默认）、9:16（抖音/朋友圈）、16:9（X/横图）",
     )
     parser.add_argument(
         "--theme",
         type=str,
         choices=("cyber", "netease", "light", "terminal"),
         default="cyber",
-        help="PNG 海报皮肤：cyber（暗黑霓虹）、netease（网易红黑）、light（极简杂志白）、terminal（复古终端）",
+        help="海报皮肤：cyber（暗黑霓虹）、netease（网易红黑）、light（极简杂志白）、terminal（复古终端）",
     )
     parser.add_argument(
         "--mode",
@@ -170,6 +178,34 @@ def _strip_raw_fields(report_dict: Dict[str, Any]) -> Dict[str, Any]:
     return cleaned
 
 
+def _prepare_render_payload(
+    report_dict: Dict[str, Any],
+    *,
+    include_raw: bool,
+    theme: str,
+    ratio: str,
+    mode: str,
+    lang: str,
+) -> Dict[str, Any]:
+    """构造注入 HTML 的安全载荷，并持久化 CLI 指定的默认展示参数（URL 参数仍具更高优先级）。"""
+    payload = (
+        json.loads(json.dumps(report_dict, ensure_ascii=False))
+        if include_raw
+        else _strip_raw_fields(report_dict)
+    )
+    meta = payload.get("meta")
+    if not isinstance(meta, dict):
+        meta = {}
+        payload["meta"] = meta
+    meta["ui_defaults"] = {
+        "theme": theme,
+        "ratio": ratio,
+        "mode": mode,
+        "lang": lang,
+    }
+    return payload
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """CLI 主入口，返回进程退出码。"""
     parser = build_parser()
@@ -207,35 +243,44 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             digest_path = _write_json(args.digest_out, digest)
             print(f"[ai-year-report] 已导出脱敏摘要 JSON: {digest_path}")
 
-        output_str = args.output
-        if output_str is None:
-            year_val = (report_dict.get("meta") or {}).get("year", args.year)
-            output_str = f"ai-year-report-{year_val}.html"
+        output_path: Optional[Path] = None
+        if not args.no_html:
+            output_str = args.output
+            if output_str is None:
+                year_val = (report_dict.get("meta") or {}).get("year", args.year)
+                output_str = f"ai-year-report-{year_val}.html"
 
-        # 延迟导入前端渲染器
-        import ai_year_report.renderer as renderer_mod
+            # 延迟导入前端渲染器
+            import ai_year_report.renderer as renderer_mod
 
-        output_path = Path(output_str).expanduser()
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        render_payload = report_dict if args.include_raw else _strip_raw_fields(report_dict)
-        renderer_mod.render_html(render_payload, output_path=str(output_path))
-        print(f"[ai-year-report] 已生成海报工作台 HTML: {output_path.resolve()}")
+            output_path = Path(output_str).expanduser()
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            render_payload = _prepare_render_payload(
+                report_dict,
+                include_raw=args.include_raw,
+                theme=args.theme,
+                ratio=args.ratio,
+                mode=args.mode,
+                lang=args.lang,
+            )
+            renderer_mod.render_html(render_payload, output_path=str(output_path))
+            print(f"[ai-year-report] 已生成海报工作台 HTML: {output_path.resolve()}")
 
-        if not args.no_png:
-            export_fn = getattr(renderer_mod, "export_png_headless", None)
-            if callable(export_fn):
-                png_target = Path(args.png_out).expanduser() if args.png_out else output_path.with_suffix(".png")
-                ok, info = export_fn(
-                    html_path=output_path,
-                    png_path=png_target,
-                    ratio=args.ratio,
-                    theme=args.theme,
-                    lang=args.lang,
-                )
-                if ok:
-                    print(f"[ai-year-report] 已直接导出高清 PNG 海报 ({args.ratio}/{args.theme}/{args.lang}): {info}")
-                else:
-                    print(f"[ai-year-report] 跳过直出 PNG（{info}）")
+            if not args.no_png:
+                export_fn = getattr(renderer_mod, "export_png_headless", None)
+                if callable(export_fn):
+                    png_target = Path(args.png_out).expanduser() if args.png_out else output_path.with_suffix(".png")
+                    ok, info = export_fn(
+                        html_path=output_path,
+                        png_path=png_target,
+                        ratio=args.ratio,
+                        theme=args.theme,
+                        lang=args.lang,
+                    )
+                    if ok:
+                        print(f"[ai-year-report] 已直接导出高清 PNG 海报 ({args.ratio}/{args.theme}/{args.lang}): {info}")
+                    else:
+                        print(f"[ai-year-report] 跳过直出 PNG（{info}）")
 
         overview = report_dict.get("overview") or {}
         print(
@@ -247,7 +292,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         for warn in warnings:
             print(f"[ai-year-report] warning: {warn}", file=sys.stderr)
 
-        if not args.no_open:
+        if not args.no_open and output_path is not None:
             try:
                 open_uri = output_path.resolve().as_uri()
                 query_params: Dict[str, str] = {}

@@ -49,10 +49,34 @@ for relative in .agents/skills .claude/skills .codex/skills .gemini/config/skill
   fi
 done
 
-if [[ "$uninstall" == false && ! -f "$skill_dir/scripts/run.py" ]]; then
-  echo "找不到 Skill 入口 $skill_dir/scripts/run.py" >&2
-  exit 1
+if [[ "$uninstall" == false ]]; then
+  if [[ ! -f "$skill_dir/SKILL.md" ]]; then
+    echo "找不到 Skill 定义文件 $skill_dir/SKILL.md" >&2
+    exit 1
+  fi
+  if [[ ! -f "$skill_dir/scripts/run.py" ]]; then
+    echo "找不到 Skill 入口 $skill_dir/scripts/run.py" >&2
+    exit 1
+  fi
 fi
+
+# 保持顺序去重，避免同时传 --target 与自动发现默认目录时重复安装同一路径
+dedup_parents=()
+for p in "${parents[@]}"; do
+  norm="${p%/}"
+  [[ -n "$norm" ]] || norm="/"
+  seen=false
+  for existing in "${dedup_parents[@]}"; do
+    if [[ "$existing" == "$norm" ]]; then
+      seen=true
+      break
+    fi
+  done
+  if [[ "$seen" == false ]]; then
+    dedup_parents+=("$norm")
+  fi
+done
+parents=("${dedup_parents[@]}")
 
 installed=0
 for i in "${!parents[@]}"; do

@@ -104,14 +104,14 @@ class TestClaudeCodeAdapter(unittest.TestCase):
                 "\n".join(lines_2026) + "\n", encoding="utf-8"
             )
 
-            # 2025 年会话应被过滤
+            # 2025 年会话应被过滤（选月中日期避免跨时区落在 2026）
             (proj_dir / "session_2025.jsonl").write_text(
                 json.dumps(
                     {
                         "type": "user",
                         "sessionId": "cc-2025-1",
                         "cwd": "/Users/dev/old-app",
-                        "timestamp": "2025-12-31T23:00:00Z",
+                        "timestamp": "2025-12-15T12:00:00Z",
                         "message": {"role": "user", "content": "去年的对话"},
                     }
                 )
@@ -698,10 +698,13 @@ class TestExportsAndUnifiedCollector(unittest.TestCase):
 
             by_id = {s.session_id: s for s in sessions}
             self.assertEqual(by_id["chatgpt-gpt-conv-1"].model_family, "Codex/GPT")
+            self.assertEqual(by_id["cherry_studio-topic-1"].source, "cherry_studio")
             self.assertEqual(by_id["cherry_studio-topic-1"].model_family, "DeepSeek")
             self.assertEqual(by_id["cherry_studio-topic-1"].input_tokens, 300)
-            self.assertEqual(by_id["cherry_studio-cb-1"].model_family, "Qwen")
-            self.assertEqual(by_id["cherry_studio-cb-1"].output_tokens, 88)
+            self.assertEqual(by_id["chatbox-cb-1"].source, "chatbox")
+            self.assertEqual(by_id["chatbox-cb-1"].source_label, "Chatbox")
+            self.assertEqual(by_id["chatbox-cb-1"].model_family, "Qwen")
+            self.assertEqual(by_id["chatbox-cb-1"].output_tokens, 88)
 
             # 测试统一入口 collect_sessions（mock 掉本机目录，仅测 sources=[] + extra_files + 未知 source）
             with mock.patch.object(claude_code, "collect_sessions", return_value=([], 0, [])):
@@ -1037,6 +1040,315 @@ class TestDeepSeekHarnessAdapter(unittest.TestCase):
                         miss, _, warns = deepseek_harness.collect_sessions(year=2026, base_dirs=[dsh_home])
                 self.assertEqual(miss, [])
                 self.assertTrue(any(".jsonl.zstd" in w for w in warns))
+
+
+class TestAdapterBoundariesAndHelpers(unittest.TestCase):
+    def test_normalize_model_family_boundaries(self) -> None:
+        from ai_year_report.schema import normalize_model_family
+
+        self.assertEqual(normalize_model_family("gemini-v3"), "Gemini")
+        self.assertEqual(normalize_model_family("qwen-v3-max"), "Qwen")
+        self.assertEqual(normalize_model_family("glm-4-pro1"), "Other")
+        self.assertEqual(normalize_model_family("deepseek-r1"), "DeepSeek")
+        self.assertEqual(normalize_model_family("distill-r1-70b"), "DeepSeek")
+        self.assertEqual(normalize_model_family("o3-mini"), "Codex/GPT")
+        self.assertEqual(normalize_model_family("o4-mini-high"), "Codex/GPT")
+        self.assertEqual(normalize_model_family("", source="chatgpt_export"), "Codex/GPT")
+        self.assertEqual(normalize_model_family("", source="antigravity"), "Gemini")
+
+    def test_parse_timestamp_edges_and_local_tz_year(self) -> None:
+        from datetime import datetime
+        from ai_year_report.adapters import parse_timestamp
+
+        # 异常值/布尔/非正数应安全返回 (None, None)
+        self.assertEqual(parse_timestamp(None), (None, None))
+        self.assertEqual(parse_timestamp(True), (None, None))
+        self.assertEqual(parse_timestamp(False), (None, None))
+        self.assertEqual(parse_timestamp(0), (None, None))
+        self.assertEqual(parse_timestamp(-100), (None, None))
+        self.assertEqual(parse_timestamp("not-a-date"), (None, None))
+
+        # 毫秒与秒时间戳均支持
+        iso_s, yr_s = parse_timestamp(1775000000)
+        iso_ms, yr_ms = parse_timestamp(1775000000000)
+        self.assertEqual(iso_s, iso_ms)
+        self.assertEqual(yr_s, yr_ms)
+
+        # Python 3.9 兼容：1 位和 9 位小数秒 ISO 字符串
+        _, yr_1 = parse_timestamp("2026-06-01T10:00:00.5Z")
+        _, yr_9 = parse_timestamp("2026-06-01T10:00:00.123456789Z")
+        self.assertEqual(yr_1, 2026)
+        self.assertEqual(yr_9, 2026)
+
+        # UTC 跨年时刻应与本机时区转换后的年份完全一致
+        utc_boundary = "2025-12-31T20:00:00Z"
+        expected_local_year = datetime.fromisoformat("2025-12-31T20:00:00+00:00").astimezone().year
+        _, parsed_year = parse_timestamp(utc_boundary)
+        self.assertEqual(parsed_year, expected_local_year)
+
+    def test_sources_dedup_and_cross_adapter_dedup(self) -> None:
+        from ai_year_report.schema import MessageRecord, SessionRecord
+
+        s_small = SessionRecord(
+            session_id="same-id",
+            source="claude_code",
+            source_label="Claude Code",
+            started_at="2026-06-01T10:00:00Z",
+            messages=[MessageRecord(role="user", text="hi", timestamp="2026-06-01T10:00:00Z")],
+            input_tokens=100,
+            output_tokens=50,
+        )
+        s_big = SessionRecord(
+            session_id="same-id",
+            source="claude_code",
+            source_label="Claude Code",
+            started_at="2026-06-01T10:00:00Z",
+            messages=[
+                MessageRecord(role="user", text="hi", timestamp="2026-06-01T10:00:00Z"),
+                MessageRecord(role="assistant", text="hello", timestamp="2026-06-01T10:00:05Z"),
+            ],
+            input_tokens=900,
+            output_tokens=300,
+        )
+
+        with mock.patch.object(claude_code, "collect_sessions", return_value=([s_small, s_big], 2, [])) as cc_mock:
+            with mock.patch.object(cline_family, "collect_sessions", return_value=([], 0, [])) as cf_mock:
+                sessions, meta = collect_sessions(
+                    year=2026,
+                    sources=["claude_code", "claude_code", "cline_family", "cline", "roo_code"],
+                )
+        # 重复来源名与被 cline_family 覆盖的子别名只调用一次
+        self.assertEqual(cc_mock.call_count, 1)
+        self.assertEqual(cf_mock.call_count, 1)
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(sessions[0].input_tokens, 900)
+        self.assertEqual(meta["sources_found"], ["claude_code"])
+
+    def test_deterministic_export_fallback_ids_and_chatbox_isolation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # 无 id/uuid 字段的导出会话应产出跨次一致的 SHA-1 兜底 ID
+            chatgpt_file = Path(tmp) / "no_id_chatgpt.json"
+            chatgpt_file.write_text(
+                json.dumps(
+                    [
+                        {
+                            "title": "Untitled Chat",
+                            "create_time": 1775000000.0,
+                            "mapping": {
+                                "n1": {
+                                    "message": {
+                                        "author": {"role": "user"},
+                                        "create_time": 1775000000.0,
+                                        "content": {"parts": ["测试稳定 ID"]},
+                                    }
+                                }
+                            },
+                        }
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            s1, _, _ = exports.collect_sessions(year=2026, extra_files=[str(chatgpt_file)])
+            s2, _, _ = exports.collect_sessions(year=2026, extra_files=[str(chatgpt_file)])
+            self.assertEqual(len(s1), 1)
+            self.assertEqual(s1[0].session_id, s2[0].session_id)
+            self.assertTrue(s1[0].session_id.startswith("chatgpt-"))
+
+            # 同 ID 的 Cherry Studio 与 Chatbox 导出不会互相覆盖
+            cherry_file = Path(tmp) / "cherry.json"
+            cherry_file.write_text(
+                json.dumps(
+                    {
+                        "indexedDB": {
+                            "topics": [
+                                {
+                                    "id": "shared-1",
+                                    "messages": [{"role": "user", "content": "来自 Cherry", "createdAt": "2026-06-01T10:00:00Z"}],
+                                }
+                            ]
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            chatbox_file = Path(tmp) / "chatbox.json"
+            chatbox_file.write_text(
+                json.dumps(
+                    {
+                        "chat-sessions": [
+                            {
+                                "id": "shared-1",
+                                "messages": [{"role": "user", "content": "来自 Chatbox", "timestamp": "2026-06-01T11:00:00Z"}],
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            merged, _, _ = exports.collect_sessions(
+                year=2026, extra_files=[str(cherry_file), str(chatbox_file)]
+            )
+            self.assertEqual({s.source for s in merged}, {"cherry_studio", "chatbox"})
+            self.assertEqual(len(merged), 2)
+
+    def test_cursor_aichat_and_prompts_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # 1) aichat.chatdata tabs
+            db_chat = Path(tmp) / "aichat.vscdb"
+            conn = sqlite3.connect(str(db_chat))
+            conn.execute("CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT)")
+            conn.execute(
+                "INSERT INTO ItemTable VALUES (?, ?)",
+                (
+                    "workbench.panel.aichat.view.aichat.chatdata",
+                    json.dumps(
+                        {
+                            "tabs": [
+                                {
+                                    "tabId": "t1",
+                                    "timestamp": "2026-05-10T10:00:00Z",
+                                    "bubbles": [{"type": "user", "text": "优化 SQL 索引"}],
+                                }
+                            ]
+                        }
+                    ),
+                ),
+            )
+            conn.commit()
+            conn.close()
+
+            # 2) 无 composer / aichat 时回退到 aiService.prompts + aiService.generations
+            db_prompts = Path(tmp) / "prompts.vscdb"
+            conn2 = sqlite3.connect(str(db_prompts))
+            conn2.execute("CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT)")
+            conn2.execute(
+                "INSERT INTO ItemTable VALUES (?, ?)",
+                ("aiService.prompts", json.dumps([{"text": "帮我补单测"}])),
+            )
+            conn2.execute(
+                "INSERT INTO ItemTable VALUES (?, ?)",
+                ("aiService.generations", json.dumps([{"unixMs": 1775000000000}])),
+            )
+            conn2.commit()
+            conn2.close()
+
+            sessions, scanned, warnings = cursor.collect_sessions(
+                year=2026, db_paths=[db_chat, db_prompts]
+            )
+            self.assertEqual(scanned, 2)
+            self.assertEqual(warnings, [])
+            self.assertEqual(len(sessions), 2)
+            ids = {s.session_id for s in sessions}
+            self.assertIn("cursor-chat-t1", ids)
+            self.assertTrue(any(sid.startswith("cursor-prompts-") for sid in ids))
+
+    def test_opencode_legacy_json_and_gemini_legacy_json(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # OpenCode 旧版 JSON 目录结构
+            oc_root = Path(tmp) / "opencode"
+            msg_dir = oc_root / "storage" / "message" / "ses_legacy"
+            part_dir = oc_root / "storage" / "part" / "m1"
+            info_dir = oc_root / "storage" / "session" / "info"
+            msg_dir.mkdir(parents=True)
+            part_dir.mkdir(parents=True)
+            info_dir.mkdir(parents=True)
+            (info_dir / "ses_legacy.json").write_text(
+                json.dumps({"directory": "/Users/dev/legacy-oc", "time": {"created": 1775000000000}}),
+                encoding="utf-8",
+            )
+            (msg_dir / "m1.json").write_text(
+                json.dumps({"id": "m1", "role": "user", "modelID": "claude-sonnet-4", "time": {"created": 1775000000000}}),
+                encoding="utf-8",
+            )
+            (part_dir / "p1.json").write_text(
+                json.dumps({"type": "text", "text": "重构遗留代码"}),
+                encoding="utf-8",
+            )
+            oc_sessions, _, oc_warns = opencode.collect_sessions(year=2026, base_dirs=[oc_root])
+            self.assertEqual(oc_warns, [])
+            self.assertEqual(len(oc_sessions), 1)
+            self.assertEqual(oc_sessions[0].project_raw, "legacy-oc")
+            self.assertEqual(oc_sessions[0].model_family, "Claude")
+
+            # Gemini CLI 旧版单文件 .json 会话
+            g_chats = Path(tmp) / "gemini" / "hash1" / "chats"
+            g_chats.mkdir(parents=True)
+            (g_chats / "session-20260802-legacy.json").write_text(
+                json.dumps(
+                    {
+                        "sessionId": "g-legacy-1",
+                        "startTime": "2026-08-02T10:00:00Z",
+                        "messages": [
+                            {"type": "user", "content": "解释协程调度", "timestamp": "2026-08-02T10:00:00Z"},
+                            {"type": "gemini", "model": "gemini-2.5-flash", "content": "协程基于事件循环。", "timestamp": "2026-08-02T10:00:04Z"},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            g_sessions, _, g_warns = gemini_cli.collect_sessions(year=2026, base_dirs=[Path(tmp) / "gemini"])
+            self.assertEqual(g_warns, [])
+            self.assertEqual(len(g_sessions), 1)
+            self.assertEqual(g_sessions[0].session_id, "gemini-cli-g-legacy-1")
+            self.assertEqual(g_sessions[0].model_family, "Gemini")
+
+    def test_cline_history_fallback_kilo_and_kiro_legacy_table(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # Kilo Code 缺失 ui_messages 时回退 api_conversation_history.json + task_metadata.json
+            kilo_root = Path(tmp) / "kilo_tasks"
+            task_dir = kilo_root / "1775200000000"
+            task_dir.mkdir(parents=True)
+            (task_dir / "api_conversation_history.json").write_text(
+                json.dumps(
+                    [
+                        {"role": "user", "content": [{"type": "text", "text": "优化构建脚本"}]},
+                        {
+                            "role": "assistant",
+                            "content": [
+                                {"type": "text", "text": "正在修改。"},
+                                {"type": "tool_use", "name": "write_to_file"},
+                            ],
+                        },
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            (task_dir / "task_metadata.json").write_text(
+                json.dumps({"model_usage": [{"model_id": "qwen-2.5-coder"}]}),
+                encoding="utf-8",
+            )
+            cline_root = Path(tmp) / "cline_tasks"
+            cline_root.mkdir()
+            sessions, _, warns = cline_family.collect_sessions(
+                year=2026,
+                task_roots=[(cline_root, "cline", "Cline"), (kilo_root, "kilo_code", "Kilo Code")],
+                only_sources=["kilo_code"],
+            )
+            self.assertEqual(warns, [])
+            self.assertEqual(len(sessions), 1)
+            self.assertEqual(sessions[0].source, "kilo_code")
+            self.assertEqual(sessions[0].model_family, "Qwen")
+            self.assertEqual(sessions[0].tool_calls, 1)
+
+            # Kiro 旧版 conversations 表（无 conversation_id）使用稳定 SHA-1 兜底 ID
+            db_path = Path(tmp) / "kiro_legacy.sqlite3"
+            conn = sqlite3.connect(str(db_path))
+            conn.execute("CREATE TABLE conversations (key TEXT, value TEXT)")
+            payload = {
+                "history": [
+                    {"role": "user", "content": "检查部署配置", "timestamp": "2026-07-01T10:00:00Z"},
+                ]
+            }
+            conn.execute("INSERT INTO conversations VALUES (?, ?)", ("/Users/dev/k-app", json.dumps(payload)))
+            conn.commit()
+            conn.close()
+
+            k1, _, kw1 = kiro.collect_sessions(year=2026, cli_db_paths=[db_path], ide_dirs=[])
+            k2, _, _ = kiro.collect_sessions(year=2026, cli_db_paths=[db_path], ide_dirs=[])
+            self.assertEqual(kw1, [])
+            self.assertEqual(len(k1), 1)
+            self.assertEqual(k1[0].session_id, k2[0].session_id)
+            self.assertTrue(k1[0].session_id.startswith("kiro-legacy-"))
 
 
 if __name__ == "__main__":

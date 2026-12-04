@@ -774,6 +774,7 @@
       <button type="button" data-share-tab="xhs" class="active">小红书（图文/视频）</button>
       <button type="button" data-share-tab="x">X / Twitter</button>
       <button type="button" data-share-tab="douyin">抖音短视频</button>
+      <button type="button" data-share-tab="custom">AI 专属文案</button>
     </div>
     <textarea class="share-textarea" id="shareTextarea" spellcheck="false"></textarea>
     <div class="modal-foot">
@@ -828,7 +829,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
     "chatgpt_export": "#22c55e",
     "claude_export": "#fb923c",
     "deepseek_export": "#06b6d4",
-    "cherry_studio": "#ec4899"
+    "cherry_studio": "#ec4899",
+    "chatbox": "#f59e0b"
   };
 
   const PALETTES = {
@@ -878,10 +880,16 @@ const REPORT = /*__WRAPPED_DATA__*/;
     }
   };
 
+  const meta = REPORT.meta || {};
+  const uiDefaults = (meta && typeof meta.ui_defaults === "object" && meta.ui_defaults) ? meta.ui_defaults : {};
   const params = new URLSearchParams(window.location.search || "");
-  let currentTheme = PALETTES[params.get("theme")] ? params.get("theme") : "cyber";
-  let currentRatio = ["3:4", "9:16", "16:9"].includes(params.get("ratio")) ? params.get("ratio") : "3:4";
-  let currentLang = params.get("lang") === "en" ? "en" : "zh";
+  const themePref = params.get("theme") || uiDefaults.theme;
+  const ratioPref = params.get("ratio") || uiDefaults.ratio;
+  const langPref = params.get("lang") || uiDefaults.lang;
+  const modePref = params.get("mode") || uiDefaults.mode || "poster";
+  let currentTheme = PALETTES[themePref] ? themePref : "cyber";
+  let currentRatio = ["3:4", "9:16", "16:9"].includes(ratioPref) ? ratioPref : "3:4";
+  let currentLang = langPref === "en" ? "en" : "zh";
   let maskSensitive = params.get("mask") === "1";
   let lastDataUrl = "";
   const isEn = () => currentLang === "en";
@@ -889,11 +897,11 @@ const REPORT = /*__WRAPPED_DATA__*/;
   const EN_MONTHS = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const EN_PERSONA_MAP = {
     "深夜架构师": "Night Architect",
-    "赛博架构师": "Cyber Architect",
-    "算力狂魔": "Compute Overlord",
-    "提示词诗人": "Prompt Poet",
-    "多模指挥官": "Multi-Model Commander",
-    "极速构建者": "Rapid Builder",
+    "赛博包工头": "Cyber Foreman",
+    "极限调试狂魔": "Debug Berserker",
+    "全栈调度官": "Full-Stack Dispatcher",
+    "温柔共创者": "Gentle Co-Creator",
+    "Prompt 诗人": "Prompt Poet",
     "AI 协作者": "AI Collaborator"
   };
   const EN_STYLE_MAP = {
@@ -901,12 +909,47 @@ const REPORT = /*__WRAPPED_DATA__*/;
     "冷静指挥官": "Calm Commander",
     "赛博包工头": "Cyber Foreman"
   };
+  const EN_TIER_MAP = {
+    "算力吞金兽": "Compute Titan",
+    "重度炼丹师": "Heavy Alchemist",
+    "高频 AI 驭手": "Power Pilot",
+    "效率觉醒者": "Velocity Builder",
+    "AI 深度同行者": "Deep Collaborator",
+    "赛博探索者": "Cyber Explorer"
+  };
+  const EN_HOLIDAY_MAP = {
+    "元旦": "New Year's Day",
+    "情人节": "Valentine's Day",
+    "劳动节": "Labor Day",
+    "国庆节": "National Day",
+    "双十一": "Singles' Day",
+    "圣诞节": "Christmas"
+  };
   const EN_MS_TAG_MAP = {
-    "初次相遇": "First Spark",
-    "深夜记录": "Late Night",
-    "最长硬仗": "Longest Run",
-    "单日峰值": "Peak Day",
-    "年度收官": "Year Finale"
+    "首次记录": "First Session",
+    "最多工具调用": "Peak Tooling",
+    "单日最高峰": "Peak Day",
+    "最晚使用记录": "Latest Active",
+    "单次最长会话": "Longest Run",
+    "元旦彩蛋": "New Year's Day",
+    "情人节彩蛋": "Valentine's Day",
+    "劳动节彩蛋": "Labor Day",
+    "国庆节彩蛋": "National Day",
+    "双十一彩蛋": "Singles' Day",
+    "圣诞节彩蛋": "Christmas"
+  };
+  const EN_ACH_MAP = {
+    "修仙大成": "Night Owl",
+    "赛博圣人": "Cyber Saint",
+    "铁血甲方": "Tough Boss",
+    "算力吞金兽": "Token Titan",
+    "千万级玩家": "10M+ Club",
+    "万次指挥官": "Tool Master",
+    "工具指挥官": "Tool Commander",
+    "百轮死磕王": "Marathoner",
+    "多模型端水大师": "Multi-Model",
+    "连击不掉线": "Streak Master",
+    "周末也在卷": "Weekend Grinder"
   };
   function localizeText(val, mapObj) {
     const s = String(val || "").trim();
@@ -918,7 +961,6 @@ const REPORT = /*__WRAPPED_DATA__*/;
     document.body.classList.add("poster-only");
   }
 
-  const meta = REPORT.meta || {};
   const year = meta.year || 2026;
   const ov = REPORT.overview || {};
   const models = Array.isArray(REPORT.models) ? REPORT.models : [];
@@ -983,7 +1025,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
 
   function getModelView() {
     if (!models.length) {
-      return { byToken: false, list: [], top: { family: "AI", displayPct: 100, tokens: 0, turns: 0 } };
+      return { byToken: false, list: [], top: { family: "AI", displayPct: 0, tokens: 0, turns: 0 } };
     }
     const totalTokens = models.reduce((acc, m) => acc + Math.max(0, Number(m.tokens || 0)), 0);
     const byToken = totalTokens > 0;
@@ -1031,12 +1073,29 @@ const REPORT = /*__WRAPPED_DATA__*/;
     };
   }
 
+  function buildEnRoastFallback(topModelFamily, politePct, latestTime) {
+    const turnsN = Number(ov.total_turns || 0);
+    const daysN = Number(ov.active_days || 0);
+    const lateSess = Number(late.late_sessions || 0);
+    const toolsN = Number(ov.tool_calls || 0);
+    if (turnsN <= 0) {
+      return "A spotless log folder this year — time to put your AI copilots to work next year.";
+    }
+    if (lateSess >= 5 && latestTime && politePct >= 70) {
+      return `Still shipping at ${latestTime} yet keeping ${politePct}% politeness — midnight grind with velvet gloves.`;
+    }
+    if (lateSess >= 5 && latestTime) {
+      return `${lateSess} post-midnight sessions (latest ${latestTime}) with ${topModelFamily} — your clock runs on server time.`;
+    }
+    return `${turnsN.toLocaleString("en-US")} turns and ${toolsN.toLocaleString("en-US")} tool calls across ${daysN} active days with ${topModelFamily}.`;
+  }
+
   function getData() {
     const latest = late.latest_moment || {};
     const longest = late.longest_session || {};
     const modelView = getModelView();
     const topModel = modelView.top;
-    const topSource = sources[0] || { source: "other", label: L("本地 AI", "Local AI"), pct: 100, sessions: 0 };
+    const topSource = sources[0] || { source: "other", label: L("本地 AI", "Local AI"), pct: 0, sessions: 0 };
     const topPolite = (tone.top_polite_words || [])[0] || { word: L("请", "please"), count: tone.polite_count || 0 };
     const topImp = (tone.top_impatient_words || [])[0] || { word: L("不对", "wrong"), count: tone.impatient_count || 0 };
     const topPhrase = (tone.catchphrases || [])[0] || { phrase: L("继续", "continue"), count: 0 };
@@ -1044,16 +1103,27 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const aiOutChars = Number(fun.ai_output_chars || Math.max(0, Number(ov.total_chars || 0) * 0.7));
     const persona = REPORT.persona || {};
     const personaTitleRaw = String(comm.persona_title || persona.title || "AI 协作者").trim();
-    const personaTitle = localizeText(personaTitleRaw, EN_PERSONA_MAP);
+    const personaTitleEnCand = String(
+      comm.persona_title_en
+      || EN_PERSONA_MAP[personaTitleRaw]
+      || persona.title_en
+      || (!/[\u4e00-\u9fff]/.test(personaTitleRaw) ? personaTitleRaw : "AI Collaborator")
+    ).trim();
+    const personaTitle = isEn() ? personaTitleEnCand : personaTitleRaw;
     const styleLabel = localizeText(tone.style_label || "冷静指挥官", EN_STYLE_MAP);
     const tierObj = fun.tier || {};
+    const tierEnTitle = tierObj.title_en || EN_TIER_MAP[tierObj.title] || "Tier";
     const tierLabel = tierObj.level && tierObj.title
-      ? (isEn() ? `${tierObj.level} Tier` : `${tierObj.level} ${tierObj.title}`)
+      ? (isEn() ? `${tierObj.level} ${tierEnTitle}` : `${tierObj.level} ${tierObj.title}`)
       : "";
-    const roastRaw = String((isEn() && comm.roast_line_en) ? comm.roast_line_en : (comm.roast_line || persona.summary || "")).trim();
-    const roastLine = (isEn() && /[\u4e00-\u9fff]/.test(roastRaw))
-      ? `Still shipping with AI at ${latest.time || "late night"} while keeping ${politePct}% politeness — a gentle boss to silicon workers.`
-      : roastRaw;
+    const roastZhRaw = String(comm.roast_line || persona.summary || "").trim();
+    const roastEnRaw = String(comm.roast_line_en || "").trim();
+    const roastLineEn = roastEnRaw
+      ? roastEnRaw
+      : (roastZhRaw && !/[\u4e00-\u9fff]/.test(roastZhRaw)
+        ? roastZhRaw
+        : buildEnRoastFallback(topModel.family, politePct, latest.time || ""));
+    const roastLine = isEn() ? roastLineEn : roastZhRaw;
     const inTok = Number(ov.input_tokens || 0);
     const cachedTok = Number(ov.cached_input_tokens || 0);
     const cacheHitPct = (inTok > 0 && cachedTok > 0) ? Math.min(99.9, Math.round((cachedTok / inTok) * 1000) / 10) : 0;
@@ -1086,22 +1156,9 @@ const REPORT = /*__WRAPPED_DATA__*/;
         synergyScore = Math.min(99, Math.max(1, Math.round(sAct * 0.25 + sTok * 0.25 + sDep * 0.20 + sTool * 0.15 + sStr * 0.15)));
       }
     }
-    const synergyBreakdown = Array.isArray(fun.synergy_breakdown) ? fun.synergy_breakdown : [];
     const holidayEgg = fun.holiday_egg && fun.holiday_egg.name ? fun.holiday_egg : null;
     const busiestDay = fun.busiest_day && fun.busiest_day.date ? fun.busiest_day : null;
     const rawAch = Array.isArray(fun.achievements) ? fun.achievements : [];
-    const EN_ACH_MAP = {
-      "修仙大成": "Night Owl",
-      "赛博圣人": "Cyber Saint",
-      "铁血甲方": "Tough Boss",
-      "算力吞金兽": "Token Titan",
-      "千万级玩家": "10M+ Club",
-      "万次指挥官": "Tool Master",
-      "百轮死磕王": "Marathoner",
-      "多模型端水大师": "Multi-Model",
-      "连击不掉线": "Streak Master",
-      "周末也在卷": "Weekend Grinder"
-    };
     const topBadges = rawAch.slice(0, 3).map(a => ({
       icon: a.icon || "✦",
       title: isEn() ? (EN_ACH_MAP[a.title] || a.title) : a.title
@@ -1110,12 +1167,15 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const rawShareCopy = comm.share_copy ||
       `我的 ${year} AI 年度报告：年度人格【${personaTitleRaw}】，AI 协同分 ${synergyScore}/100，总消耗 ${fmtTokensZh(ov.estimated_tokens)} Token，最晚用到 ${latest.time || "--:--"}，礼貌用语占比 ${politePct}%。\n评论区晒出你的 AI 协同分和最晚时间 👇 #AIYearReport${year}`;
     const shareCopy = maskSensitive
-      ? rawShareCopy.replace(/（API\s*等价约?\s*\$[\d,.]+）/g, "").replace(/\$[\d,.]+/g, "***")
+      ? rawShareCopy
+          .replace(/（API\s*等价约?\s*[$¥￥][\d,.]+）/g, "")
+          .replace(/[$¥￥][\d,.]+/g, "***")
       : rawShareCopy;
     return {
       latest, longest, modelView, topModel, topSource, topPolite, topImp, topPhrase,
-      politePct, aiOutChars, personaTitle, styleLabel, tierLabel, roastLine, heroTokenBadge,
-      costDisplay, coffeeCups, synergyScore, synergyBreakdown, holidayEgg, busiestDay, topBadges, shareCopy
+      politePct, aiOutChars, personaTitle, personaTitleEn: personaTitleEnCand, styleLabel, tierLabel,
+      roastLine, roastLineEn, heroTokenBadge, costDisplay, coffeeCups, synergyScore,
+      holidayEgg, busiestDay, topBadges, shareCopy
     };
   }
 
@@ -1972,17 +2032,21 @@ const REPORT = /*__WRAPPED_DATA__*/;
           ctx.fillStyle = P.subCard; ctx.fill();
           ctx.lineWidth = 1.4; ctx.strokeStyle = P.border; ctx.stroke();
 
+          const msTag = isEn() ? (ms.tag_en || localizeText(ms.tag, EN_MS_TAG_MAP)) : ms.tag;
+          const msHead = isEn() ? (ms.headline_en || ms.headline) : ms.headline;
+          const msDetail = isEn() ? (ms.detail_en || ms.detail) : ms.detail;
+
           ctx.fillStyle = P.a1; ctx.font = `800 21px ${font}`;
-          ctx.fillText(localizeText(ms.tag, EN_MS_TAG_MAP), mx + 22, my + 34);
+          ctx.fillText(msTag, mx + 22, my + 34);
           ctx.textAlign = "right";
           ctx.fillStyle = P.muted; ctx.font = `800 21px ${font}`;
           ctx.fillText(fmtDateDot(ms.date), mx + mw - 22, my + 34);
           ctx.textAlign = "left";
 
           ctx.fillStyle = P.text; ctx.font = `900 ${isTall ? 31 : 29}px ${font}`;
-          wrapLines(ctx, ms.headline, mw - 44, 1).forEach(ln => ctx.fillText(ln, mx + 22, my + (isTall ? 88 : 78)));
+          wrapLines(ctx, msHead, mw - 44, 1).forEach(ln => ctx.fillText(ln, mx + 22, my + (isTall ? 88 : 78)));
           ctx.fillStyle = P.muted; ctx.font = `700 21px ${font}`;
-          wrapLines(ctx, ms.detail, mw - 44, 1).forEach(ln => ctx.fillText(ln, mx + 22, my + mh - 18));
+          wrapLines(ctx, msDetail, mw - 44, 1).forEach(ln => ctx.fillText(ln, mx + 22, my + mh - 18));
         });
         nextY += hMs + gap;
       }
@@ -2031,12 +2095,13 @@ const REPORT = /*__WRAPPED_DATA__*/;
     showToast(okMsg || "已复制到剪贴板");
   }
 
-  // ===== 小红书 / X / 抖音 三平台专属爆款文案 =====
+  // ===== 小红书 / X / 抖音 / AI 专属文案 =====
   let activeSharePlatform = "xhs";
   const PLATFORM_TIPS = {
     xhs: "建议配 3:4 极简白/暗黑霓虹海报，或直接发 9:16 竖屏短视频，评论区置顶一句复刻指令引导晒单",
     x: "建议配 17 秒竖屏动画视频或 16:9 横图，评论区附仓库链接与一行 npx skills 安装命令",
-    douyin: "建议直接上传「导出短视频」生成的 9:16 竖屏视频，节奏紧凑，评论区拉起 PK 晒单"
+    douyin: "建议直接上传「导出短视频」生成的 9:16 竖屏视频，节奏紧凑，评论区拉起 PK 晒单",
+    custom: "由宿主 Agent（或本地默认规则）根据脱敏统计生成，已自动联动隐私开关"
   };
 
   function buildPlatformCopies() {
@@ -2054,11 +2119,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const costEn = maskSensitive ? "" : `, ${costUsd} API cost${coffeeStrEn}`;
     const latestTime = d.latest.time || "--:--";
     const personaRaw = String(comm.persona_title || (REPORT.persona || {}).title || "AI 协作者").trim();
-    const personaEn = EN_PERSONA_MAP[personaRaw] || personaRaw;
+    const personaEn = d.personaTitleEn;
     const styleZh = tone.style_label || "冷静指挥官";
     const styleEn = EN_STYLE_MAP[styleZh] || styleZh;
     const pScore = Number(d.synergyScore || 0);
-    const roastQuote = d.roastLine ? `「${d.roastLine}」` : "";
+    const roastZh = String(comm.roast_line || (REPORT.persona || {}).summary || "").trim();
+    const roastQuote = roastZh ? `「${roastZh}」` : "";
     const activeDays = Number(ov.active_days || 0).toLocaleString("zh-CN");
     const turns = Number(ov.total_turns || 0).toLocaleString("zh-CN");
     const topModelStr = `${d.topModel.family}（${Number(d.topModel.displayPct || 0).toFixed(1)}%）`;
@@ -2069,12 +2135,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
       roastQuote ? `AI 锐评：${roastQuote}` : "",
       `⚡ 和 AI 一起 ${activeDays} 天 / ${turns} 轮对话，用掉 ${tokZh} Token${booksZh}${costZh}`,
       `🤖 最常用：${topModelStr} · ${d.topSource.label}`,
-      `🌙 熬得最晚 ${latestTime}，${d.politePct}% 很客气，口头禅「${d.topPhrase.phrase}」`,
+      `🌙 最晚用到 ${latestTime}，${d.politePct}% 很客气，口头禅「${d.topPhrase.phrase}」`,
       "",
       `✨ 100% 本地离线统计，不上传原始对话！把这句发给 Claude Code / Cursor / Codex 即可生成同款：`,
       `npx skills add carb-on-agent/ai-year-report --skill ai-year-report`,
       "",
-      `👇 评论区晒出你的 AI 协同分和熬夜最晚时间！`,
+      `👇 评论区晒出你的 AI 协同分和最晚时间！`,
       `#AI年度报告 #ClaudeCode #Cursor #程序员日常 #AI工具`
     ].filter((line, idx, arr) => !(line === "" && arr[idx - 1] === "")).join("\n");
 
@@ -2083,8 +2149,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
       "",
       `• Usage: ${tokEn} Tokens${booksEn}${costEn}`,
       `• Top Stack: ${d.topModel.family} (${Number(d.topModel.displayPct || 0).toFixed(1)}%) + ${d.topSource.label}`,
-      `• Latest Night: ${latestTime} · Polite: ${d.politePct}% (${styleEn})`,
-      d.roastLine ? `• AI Roast: "${d.roastLine}"` : "",
+      `• Latest Active: ${latestTime} · Polite: ${d.politePct}% (${styleEn})`,
+      d.roastLineEn ? `• AI Roast: "${d.roastLineEn}"` : "",
       "",
       `100% local-first, zero pip deps, open scoring formula:`,
       `npx skills add carb-on-agent/ai-year-report --skill ai-year-report`,
@@ -2096,12 +2162,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const douyin = [
       `测出我的 ${year} AI 年度人格【${personaRaw}】，AI 协同分 ${pScore}/100！今年聊了 ${turns} 轮、用掉 ${tokZh} Token${costZh}！`,
       roastQuote ? `AI 当场锐评：${roastQuote}` : "",
-      `熬得最晚 ${latestTime}，${d.politePct}% 很客气——评论区晒晒你的 AI 协同分和最晚时间 👇`,
+      `最晚用到 ${latestTime}，${d.politePct}% 很客气——评论区晒晒你的 AI 协同分和最晚时间 👇`,
       `GitHub 搜 ai-year-report 本地离线 1 分钟生成同款`,
       `#AI年度报告 #程序员 #人工智能 #打工人日常`
     ].filter(Boolean).join("\n");
 
-    return { xhs, x: xCopy, douyin };
+    return { xhs, x: xCopy, douyin, custom: d.shareCopy };
   }
 
   function openShareModal(platform) {
@@ -2117,7 +2183,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const tipsEn = {
       xhs: "Best paired with the 3:4 poster or 9:16 video; pin the one-line prompt in comments",
       x: "Best paired with the 17s 9:16 video or 16:9 wide card; drop the GitHub link in thread",
-      douyin: "Upload the 9:16 vertical video exported locally and invite viewers to compare personas"
+      douyin: "Upload the 9:16 vertical video exported locally and invite viewers to compare personas",
+      custom: "Personalized share copy generated from anonymized stats (privacy mask synced)"
     };
     tip.textContent = (isEn() ? tipsEn[activeSharePlatform] : PLATFORM_TIPS[activeSharePlatform]) || "";
     modal.classList.add("open");
@@ -3998,7 +4065,6 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const d = getData();
     const dp = fun.daypart_pct || { day: 34, evening: 33, late: 33 };
     const body = document.getElementById("storyBody");
-    const firstMs = milestones[0] || null;
     const books = Number(ov.books_equivalent || 0);
     const savedDays = Number(fun.saved_workdays || 0);
     const peakH = late.peak_hour != null ? late.peak_hour : hourly.indexOf(Math.max(...hourly));
@@ -4079,8 +4145,9 @@ const REPORT = /*__WRAPPED_DATA__*/;
         return `<div class="s-spec-bar" style="height:${pxH}px;background:${col};opacity:${op};--d:${1140 + hi * 14}ms"></div>`;
       }).join("");
       const latestDateText = fmtDateShort(d.latest.date) ? `${fmtDateShort(d.latest.date)} · ` : "";
+      const hNameEn = d.holidayEgg ? (d.holidayEgg.name_en || EN_HOLIDAY_MAP[d.holidayEgg.name] || "the holiday") : "";
       const memHook = d.holidayEgg
-        ? L(`${d.holidayEgg.name}也在写代码 · 当天聊了 ${fmtNum(d.holidayEgg.turns)} 轮`, `Still coding on ${fmtDateShort(d.holidayEgg.date)} · ${fmtNum(d.holidayEgg.turns)} turns`)
+        ? L(`${d.holidayEgg.name}也在写代码 · 当天聊了 ${fmtNum(d.holidayEgg.turns)} 轮`, `Still coding on ${hNameEn} · ${fmtNum(d.holidayEgg.turns)} turns`)
         : (d.busiestDay && Number(d.busiestDay.turns || 0) >= 20
           ? L(`最狠的一天 ${fmtDateShort(d.busiestDay.date)} · 单日 ${fmtNum(d.busiestDay.turns)} 轮`, `Peak day ${fmtDateShort(d.busiestDay.date)} · ${fmtNum(d.busiestDay.turns)} turns`)
           : "");
@@ -4231,7 +4298,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const overlay = document.getElementById("storyOverlay");
     const finish = () => {
       closeStoryMode();
-      const stage = document.getElementById("posterCanvas");
+      const stage = document.getElementById("posterImg");
       if (stage && typeof stage.scrollIntoView === "function") {
         stage.scrollIntoView({ behavior: "smooth", block: "center" });
       }
@@ -4491,7 +4558,6 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ? '"SF Mono", Menlo, monospace'
       : '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
     const dp = fun.daypart_pct || { day: 34, evening: 33, late: 33 };
-    const styleLabel = tone.style_label || "冷静指挥官";
     const peakH = late.peak_hour != null ? late.peak_hour : hourly.indexOf(Math.max(...hourly));
     const scenes = [2400, 2400, 2400, 2400, 2400, 2400, 3000];
     let sceneIdx = scenes.length - 1;
@@ -4851,8 +4917,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.textAlign = "center";
       ctx.fillStyle = P.text; ctx.font = `900 ${isEn() ? 38 : 40}px ${font}`;
       ctx.fillText(L("GitHub 搜 ai-year-report", "GitHub: ai-year-report"), W / 2, 1618);
-      ctx.fillStyle = P.a1; ctx.font = `800 32px ${font}`;
-      ctx.fillText("npx skills add carb-on-agent/ai-year-report", W / 2, 1682);
+      const installCmd = "npx skills add carb-on-agent/ai-year-report --skill ai-year-report";
+      const cmdSz = fitFontSize(ctx, installCmd, W - pad * 2, 32, 22, font, 800);
+      ctx.fillStyle = P.a1; ctx.font = `800 ${cmdSz}px ${font}`;
+      ctx.fillText(installCmd, W / 2, 1682);
       ctx.textAlign = "left";
     }
     ctx.restore();
@@ -5021,8 +5089,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
     document.getElementById("closeShareModalBtn").textContent = L("关闭", "Close");
     document.getElementById("confirmCopyShareBtn").textContent = L("一键复制文案", "Copy Text");
     const tabLabels = isEn()
-      ? { xhs: "Xiaohongshu", x: "X / Twitter", douyin: "Douyin / TikTok" }
-      : { xhs: "小红书（图文/视频）", x: "X / Twitter", douyin: "抖音短视频" };
+      ? { xhs: "Xiaohongshu", x: "X / Twitter", douyin: "Douyin / TikTok", custom: "AI Custom" }
+      : { xhs: "小红书（图文/视频）", x: "X / Twitter", douyin: "抖音短视频", custom: "AI 专属文案" };
     document.querySelectorAll("[data-share-tab]").forEach(btn => {
       const k = btn.getAttribute("data-share-tab");
       if (tabLabels[k]) btn.textContent = tabLabels[k];
@@ -5151,7 +5219,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
     if (e.target.id === "storyOverlay") revealFinalPoster();
   });
 
-  // 三平台文案弹层事件
+  // 分享文案弹层事件
   document.querySelectorAll("[data-share-tab]").forEach(btn => {
     btn.addEventListener("click", () => openShareModal(btn.getAttribute("data-share-tab")));
   });
@@ -5162,8 +5230,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
   document.getElementById("confirmCopyShareBtn").addEventListener("click", () => {
     const val = document.getElementById("shareTextarea").value;
     const labelMap = isEn()
-      ? { xhs: "Xiaohongshu", x: "X / Twitter", douyin: "Douyin" }
-      : { xhs: "小红书", x: "X / Twitter", douyin: "抖音" };
+      ? { xhs: "Xiaohongshu", x: "X / Twitter", douyin: "Douyin", custom: "AI Custom" }
+      : { xhs: "小红书", x: "X / Twitter", douyin: "抖音", custom: "AI 专属" };
     copyTextToClipboard(
       val,
       L(`已复制${labelMap[activeSharePlatform] || ""}专属文案`, `Copied ${labelMap[activeSharePlatform] || ""} share copy`)
@@ -5201,14 +5269,14 @@ const REPORT = /*__WRAPPED_DATA__*/;
   });
 
   refreshPreview();
-  if (!document.body.classList.contains("poster-only") && params.get("mode") === "story") {
+  if (!document.body.classList.contains("poster-only") && modePref === "story") {
     const startSlide = params.has("slide") ? parseInt(params.get("slide"), 10) : 0;
     openStoryMode(Number.isFinite(startSlide) ? startSlide : 0);
     if (params.get("pause") === "1") {
       storyPaused = true;
       applyStoryPalette();
     }
-  } else if (!document.body.classList.contains("poster-only") && params.get("mode") === "video-frame") {
+  } else if (!document.body.classList.contains("poster-only") && modePref === "video-frame") {
     const tMs = Math.max(0, Number(params.get("t") || 1200));
     const vCanvas = document.createElement("canvas");
     vCanvas.width = 1080;

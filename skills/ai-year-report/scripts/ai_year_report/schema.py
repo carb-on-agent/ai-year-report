@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional
 
 
 MODEL_FAMILIES = ("Claude", "Codex/GPT", "Gemini", "DeepSeek", "Qwen", "Other")
+
+# 短标记词使用词/分隔符边界，避免如 gemini-v3、glm-4-pro1 等误命中
+_DEEPSEEK_SHORT_RE = re.compile(r"(?:^|[-_/.:\s])(?:r1|v3)(?:$|[-_/.:\s])")
+_OPENAI_O_SERIES_RE = re.compile(r"(?:^|[-_/.:\s])o[134](?:$|[-_/.:\s])")
 
 
 def normalize_model_family(model_name: str, source: str = "") -> str:
@@ -16,19 +21,19 @@ def normalize_model_family(model_name: str, source: str = "") -> str:
 
     if any(k in text for k in ("claude", "sonnet", "opus", "haiku")):
         return "Claude"
-    if any(k in text for k in ("deepseek", "r1", "v3")):
-        return "DeepSeek"
     if any(k in text for k in ("gemini", "gemma", "antigravity")):
         return "Gemini"
-    if any(k in text for k in ("gpt", "codex", "o1", "o3", "o4", "openai")):
-        return "Codex/GPT"
     if any(k in text for k in ("qwen", "qwq", "tongyi")):
         return "Qwen"
+    if "deepseek" in text or _DEEPSEEK_SHORT_RE.search(text):
+        return "DeepSeek"
+    if any(k in text for k in ("gpt", "codex", "openai")) or _OPENAI_O_SERIES_RE.search(text):
+        return "Codex/GPT"
 
     # 若日志缺失模型字段，按来源客户端推断默认主力家族
     if "claude" in src:
         return "Claude"
-    if "codex" in src:
+    if "codex" in src or "chatgpt" in src:
         return "Codex/GPT"
     if "antigravity" in src or "gemini" in src:
         return "Gemini"
@@ -56,7 +61,10 @@ class SessionRecord:
     """单次完整会话（由各数据源适配器产出）。"""
 
     session_id: str
-    source: str  # "claude_code" | "codex" | "antigravity" | "cursor" | "cherry_studio" | "chatgpt_export"
+    # 本地工具: "claude_code" | "codex" | "antigravity" | "cursor" | "opencode" |
+    #          "gemini_cli" | "cline" | "roo_code" | "kilo_code" | "kiro" | "deepseek_harness"
+    # 外部导出: "chatgpt_export" | "claude_export" | "deepseek_export" | "cherry_studio" | "chatbox"
+    source: str
     source_label: str  # 展示名，如 "Claude Code"
     started_at: Optional[str] = None  # ISO-8601
     ended_at: Optional[str] = None  # ISO-8601
@@ -72,14 +80,15 @@ class SessionRecord:
 
 @dataclass
 class AICommentary:
-    """由 Agent 或默认规则生成的年度点评与代表性攻关复盘（可由 Skill 二次注入）。"""
+    """由宿主 Agent 或本地默认规则生成的年度点评（支持中英双语二次注入）。"""
 
     persona_title: str = ""
-    persona_subtitle: str = ""
-    roast_line: str = ""  # 一句毒舌/走心金句
-    share_copy: str = ""  # 3 行发圈/发推短文案
-    highlights: List[Dict[str, str]] = field(default_factory=list)
-    # highlights 每项格式: {"month": "2026-08", "title": "...", "summary": "...", "tag": "..."}
+    persona_title_en: str = ""
+    persona_subtitle: str = ""  # 可选扩展字段（保留向后兼容）
+    roast_line: str = ""  # 1 句中文毒舌/走心金句
+    roast_line_en: str = ""  # 1 句英文年度金句
+    share_copy: str = ""  # 2~3 行分享短文案
+    highlights: List[Dict[str, str]] = field(default_factory=list)  # 可选扩展字段（保留向后兼容）
 
 
 @dataclass
@@ -87,11 +96,16 @@ class WrappedReport:
     """统计引擎输出、前端模板直接消费的完整年度报告 JSON 契约。"""
 
     meta: Dict[str, Any]
-    # {"year": 2026, "generated_at": "...", "version": "0.1.0", "sources_found": [...], "total_files_scanned": 0}
+    # {
+    #   "year": 2026, "generated_at": "...", "version": "0.1.0",
+    #   "sources_found": [...], "total_files_scanned": 0, "warnings": [...],
+    #   # 渲染 HTML 时可额外注入 "ui_defaults": {"theme": ..., "ratio": ..., "mode": ..., "lang": ...}
+    # }
     overview: Dict[str, Any]
     # {
     #   "total_sessions": int, "total_turns": int, "user_messages": int, "assistant_messages": int,
-    #   "total_chars": int, "estimated_tokens": int, "input_tokens": int, "output_tokens": int,
+    #   "total_chars": int, "estimated_tokens": int, "input_tokens": int,
+    #   "cached_input_tokens": int, "output_tokens": int,
     #   "estimated_cost_usd": float, "books_equivalent": float, "books_label": "《三体》全集",
     #   "active_days": int, "longest_streak": int, "tool_calls": int, "avg_turns_per_session": float
     # }
@@ -102,7 +116,7 @@ class WrappedReport:
     heatmap: List[Dict[str, Any]]
     # [{"date": "2026-01-01", "count": int, "level": 0..4}] 覆盖全年
     hourly: List[int]
-    # 长度 24，每小时用户发言/互动次数（0..23）
+    # 长度 24，每小时真实用户发言/互动次数（0..23）
     monthly: List[Dict[str, Any]]
     # [{"month": "2026-01", "sessions": int, "turns": int, "top_source": "...", "top_model": "..."}]
     tone: Dict[str, Any]
@@ -120,23 +134,32 @@ class WrappedReport:
     #   "longest_session": {"date": "...", "turns": int, "source": "...", "project_safe": "...", "project_raw": "..."}
     # }
     persona: Dict[str, Any]
-    # {"code": "NIGHT-ARCHITECT", "title": "...", "badge": "...", "traits": ["...", "...", "..."], "summary": "..."}
+    # {"code": "NIGHT-ARCHITECT", "title": "...", "title_en": "...", "badge": "...", "traits": [...], "summary": "..."}
     top_keywords: List[Dict[str, Any]]
     # [{"word": "...", "count": int}]
     projects_raw: List[Dict[str, Any]]
-    # [{"name": "ai-wrapped", "sessions": int, "turns": int}]
+    # [{"name": "my-repo", "sessions": int, "turns": int}]
     projects_safe: List[Dict[str, Any]]
     # [{"name": "Project #1", "sessions": int, "turns": int}]
     ai_commentary: Dict[str, Any] = field(default_factory=lambda: asdict(AICommentary()))
     fun_stats: Dict[str, Any] = field(default_factory=dict)
     # {
-    #   "weekend_pct": float, "weekend_label": "周末也在卷" | ...,
-    #   "avg_user_chars": int, "prompt_style": "惜字如金派" | ...,
-    #   "ai_reply_ratio": float, "saved_hours": float, "saved_workdays": float,
-    #   "busiest_day": {"date": "...", "turns": int, "tokens": int}
+    #   "weekend_pct": float, "weekend_label": str, "weekday_turns": List[int],
+    #   "busiest_weekday": str, "chillest_weekday": str,
+    #   "daypart_pct": {"day": float, "evening": float, "late": float},
+    #   "avg_user_chars": int, "prompt_style": str, "question_count": int, "exclamation_count": int,
+    #   "ai_reply_ratio": float, "ai_output_chars": int, "user_typed_chars": int,
+    #   "active_span_days": int, "peak_tool_session": Dict[str, Any],
+    #   "saved_hours": float, "saved_workdays": float, "coffee_cups": int,
+    #   "tier": {"level": str, "title": str, "title_en": str, "icon": str},
+    #   "radar": [{"label": str, "score": int}],
+    #   "achievements": [{"icon": str, "title": str, "proof": str}],
+    #   "busiest_day": {"date": str, "turns": int, "sessions": int, "tool_calls": int},
+    #   "synergy_score": int, "synergy_breakdown": List[Dict[str, Any]],
+    #   "holiday_egg": {"date": str, "name": str, "name_en": str, "turns": int, "line": str, "line_en": str}
     # }
     milestones: List[Dict[str, Any]] = field(default_factory=list)
-    # [{"date": "2026-11-18", "tag": "初次相遇", "headline": "...", "detail": "..."}]
+    # [{"date": "2026-11-11", "tag": "...", "tag_en": "...", "headline": "...", "headline_en": "...", "detail": "...", "detail_en": "..."}]
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
