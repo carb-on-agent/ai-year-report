@@ -612,11 +612,11 @@ def _analyze_tone(user_texts: Sequence[str]) -> Dict[str, Any]:
     polite_ratio = round(polite_total / denom, 3) if denom > 0 else 0.5
 
     if polite_ratio >= 0.65:
-        style_label = "赛博圣人"
+        style_label = "客气型"
     elif polite_ratio <= 0.35:
-        style_label = "赛博包工头"
+        style_label = "直接型"
     else:
-        style_label = "冷静指挥官"
+        style_label = "克制型"
 
     return {
         "polite_count": polite_total,
@@ -632,14 +632,14 @@ def _analyze_tone(user_texts: Sequence[str]) -> Dict[str, Any]:
 def _determine_chronotype(peak_hour: int, late_pct: float) -> str:
     """根据峰值时段与凌晨占比判定作息类型。"""
     if late_pct >= 18.0 or peak_hour in (0, 1, 2, 3, 4, 5):
-        return "深夜架构师"
+        return "深夜常客"
     if peak_hour in (21, 22, 23):
-        return "夜航极客"
+        return "夜间活跃"
     if peak_hour in (6, 7, 8, 9):
-        return "晨光早鸟"
+        return "清晨活跃"
     if peak_hour in (10, 11, 12, 13, 14, 15, 16, 17):
-        return "白昼引擎"
-    return "黄金暮色派"
+        return "白天主力"
+    return "傍晚活跃"
 
 
 def _determine_persona(
@@ -650,7 +650,7 @@ def _determine_persona(
     sources: List[Dict[str, Any]],
     avg_user_prompt_chars: float,
 ) -> Dict[str, Any]:
-    """综合 6+ 种人格维度判定年度 AI 人格。"""
+    """综合使用作息、语气、对话深度与工具习惯判定年度使用风格。"""
     total_turns = max(1, overview["total_turns"])
     tool_density = overview["tool_calls"] / total_turns
     late_pct = late_night["late_pct"]
@@ -662,70 +662,70 @@ def _determine_persona(
     avg_turns = overview["avg_turns_per_session"]
     top_model = models[0]["family"] if models else "AI"
 
-    # 1. 深夜架构师
+    # 1. 深夜常客
     if late_pct >= 18.0 or (overview["total_sessions"] > 0 and peak_hour in (0, 1, 2, 3, 4, 5)):
         return {
             "code": "NIGHT-ARCHITECT",
-            "title": "深夜架构师",
-            "title_en": "Night Architect",
-            "badge": "🌙 凌晨三点的光",
-            "traits": ["夜深灵感暴走", f"最爱 {top_model}", "把凌晨当黄金工位"],
-            "summary": "别人已经进入梦乡，你的终端才刚刚热身——越夜越清醒，越肝越优雅。",
+            "title": "深夜常客",
+            "title_en": "Night Owl",
+            "badge": "🌙 夜间高产",
+            "traits": ["凌晨时段活跃", f"主力使用 {top_model}", "夜间连续推进"],
+            "summary": "不少重要对话都发生在深夜到凌晨，越晚越能沉下来推进工作。",
         }
 
-    # 2. 赛博包工头
+    # 2. 直接效率派
     if polite_ratio <= 0.35 and impatient_count >= 5:
         return {
             "code": "CYBER-FOREMAN",
-            "title": "赛博包工头",
-            "title_en": "Cyber Foreman",
-            "badge": "⚡ 高压监工",
-            "traits": ["直击要害不废话", "高频返工纠偏", "结果导向拉满"],
-            "summary": "从不给模型留情面，一句「不对，重写」就能让 GPU 瞬间提速 200%。",
+            "title": "直接效率派",
+            "title_en": "Direct Driver",
+            "badge": "⚡ 直给高效",
+            "traits": ["直奔问题本身", "频繁指出偏差", "结果导向明显"],
+            "summary": "提问直截了当，发现偏差立刻要求重做，把时间全花在结果上。",
         }
 
-    # 3. 极限调试狂魔
+    # 3. 长对话深挖派
     if longest_turns >= 40 or avg_turns >= 12.0:
         return {
             "code": "DEBUG-BERSERKER",
-            "title": "极限调试狂魔",
-            "title_en": "Debug Berserker",
-            "badge": "🔥 单挑百轮",
-            "traits": ["死磕到底不放弃", "长程多轮拉扯", "Bug 终结者"],
-            "summary": "一个问题能和 AI 拉扯几十轮，不把最后一个边界条件摁死绝不收工。",
+            "title": "长对话深挖派",
+            "title_en": "Deep Diver",
+            "badge": "🔥 长线深挖",
+            "traits": ["单题连续追问", "多轮逐步收敛", "不留悬而未决"],
+            "summary": "习惯在同一个对话里连续追问几十轮，直到把细节全部敲定。",
         }
 
-    # 4. 全栈调度官
+    # 4. 多工具并用派
     if tool_density >= 1.2 or len(sources) >= 3 or len(models) >= 3:
         return {
             "code": "FULLSTACK-DISPATCHER",
-            "title": "全栈调度官",
-            "title_en": "Full-Stack Dispatcher",
-            "badge": "🎛️ 多端总控",
-            "traits": ["多工具协同作战", "工具调用拉满", "一人即是一支团队"],
-            "summary": "同时驾驭多款 AI 与工具链，早已把单兵作战升级成自动化舰队调度。",
+            "title": "多工具并用派",
+            "title_en": "Multi-Tool Builder",
+            "badge": "🎛️ 多端切换",
+            "traits": ["多款工具配合", "高频调用工具", "按场景切模型"],
+            "summary": "不局限于单一入口，按任务特点在多款工具和模型之间灵活切换。",
         }
 
-    # 5. 温柔共创者
+    # 5. 温和沟通派
     if polite_ratio >= 0.70 and polite_count >= 5:
         return {
             "code": "GENTLE-COCREATOR",
-            "title": "温柔共创者",
-            "title_en": "Gentle Co-Creator",
-            "badge": "🌿 赛博圣人",
-            "traits": ["永远先说谢谢", "情绪稳定满分", "硅基生命好朋友"],
-            "summary": "即使 AI 写崩了代码依然温和引导，如果哪天 AI 觉醒，你一定在白名单第一位。",
+            "title": "温和沟通派",
+            "title_en": "Polite Partner",
+            "badge": "🌿 礼貌克制",
+            "traits": ["常用礼貌措辞", "表达平稳耐心", "循序引导修改"],
+            "summary": "习惯用礼貌、平稳的语气交代需求，即使需要返工也保持耐心。",
         }
 
-    # 6. Prompt 诗人（兜底及长提示词创作者）
-    prompt_trait = "长文上下文大师" if avg_user_prompt_chars >= 120 else "精准提问狙击手"
+    # 6. 清晰提问派（兜底）
+    prompt_trait = "偏好详细背景" if avg_user_prompt_chars >= 120 else "偏好简短指令"
     return {
         "code": "PROMPT-POET",
-        "title": "Prompt 诗人",
-        "title_en": "Prompt Poet",
-        "badge": "✨ 灵感炼金术士",
-        "traits": [prompt_trait, f"主力搭档 {top_model}", "把自然语言当编程语言"],
-        "summary": "擅长用清晰的结构与恰到好处的上下文，把抽象想法一步步炼成可运行的现实。",
+        "title": "清晰提问派",
+        "title_en": "Clear Prompter",
+        "badge": "✨ 结构清晰",
+        "traits": [prompt_trait, f"主力使用 {top_model}", "目标明确直接"],
+        "summary": "表达条理清楚，习惯给出明确上下文，稳步推进每一步任务。",
     }
 
 
@@ -752,109 +752,109 @@ def _build_default_commentary(
     latest = late_night.get("latest_moment") or {}
 
     subtitle = (
-        f"{year} 年与 AI 并肩 {active_days} 天 · {top_model} 占据 {top_model_pct:.1f}% 主力时间 · {style_label}"
+        f"{year} 年累计活跃 {active_days} 天 · 主力模型 {top_model}（{top_model_pct:.1f}%）· {style_label}"
         if total_turns > 0
-        else f"{year} 年还没有检测到足够的对话记录，随时开启你的 AI 协作之旅"
+        else f"{year} 年还没有检测到足够的本地对话记录"
     )
 
-    # 按最突出的行为反差生成离线中英默认评语（仅引用真实统计数据，绝不编造）
+    # 按最突出的行为反差生成克制平实的中英默认小结（仅引用真实统计数据，绝不编造）
     polite_pct = round(float(tone.get("polite_ratio") or 0.0) * 100.0, 1)
     latest_time = latest.get("time") or ""
     if total_turns == 0:
-        roast_line = "这一年的聊天记录干净得像刚重装完系统，明年记得多让 AI 帮你加点班。"
-        roast_line_en = "A spotless log folder this year — time to put your AI copilots to work next year."
+        roast_line = "这一年本地还没有留下足够的对话记录。"
+        roast_line_en = "No substantial local conversation logs recorded yet this year."
     elif late_sessions >= 5 and polite_pct >= 70.0 and latest_time:
         roast_line = (
-            f"最晚 {latest_time} 还在敲回车，却保持了 {polite_pct:.1f}% 礼貌率——熬夜加班也不忘温柔对待硅基搭子。"
+            f"最晚用到凌晨 {latest_time}，礼貌用语占比仍有 {polite_pct:.1f}%，熬夜时也没丢掉客气。"
         )
         roast_line_en = (
-            f"Still shipping at {latest_time} yet keeping {polite_pct:.1f}% politeness — midnight grind with velvet gloves."
+            f"Active as late as {latest_time} while still keeping {polite_pct:.1f}% polite prompts."
         )
     elif late_sessions >= 5 and tone["impatient_count"] >= 10:
         roast_line = (
-            f"全年 {late_sessions} 次凌晨 0–5 点开工，还顺手纠偏了 {tone['impatient_count']} 次——机房的灯全靠你和 AI 熬亮。"
+            f"全年 {late_sessions} 次在凌晨使用，顺手指出过 {tone['impatient_count']} 次不对或重来。"
         )
         roast_line_en = (
-            f"{late_sessions} post-midnight sessions and {tone['impatient_count']} course corrections — keeping GPUs awake all year."
+            f"{late_sessions} late-night sessions and {tone['impatient_count']} direct corrections this year."
         )
     elif late_sessions >= 5:
         roast_line = (
-            f"全年 {late_sessions} 次凌晨 0–5 点发指令，最晚干到 {latest_time or '凌晨'}，你的生物钟大概长在机房里。"
+            f"全年有 {late_sessions} 次对话落在凌晨时段，最晚一次到了 {latest_time or '凌晨'}。"
         )
         roast_line_en = (
-            f"{late_sessions} sessions between 00:00 and 05:00, latest at {latest_time or 'late night'} — your clock runs on server time."
+            f"{late_sessions} sessions after midnight, reaching as late as {latest_time or 'early morning'}."
         )
     elif tone["impatient_count"] > tone["polite_count"] and tone["impatient_count"] >= 3:
         roast_line = (
-            f"今年对 AI 说了 {tone['impatient_count']} 次「不对/重来」，只说了 {tone['polite_count']} 次「谢谢」——硅基打工人申请加薪。"
+            f"全年说了 {tone['impatient_count']} 次「不对/重来」，只说了 {tone['polite_count']} 次礼貌词，沟通很直接。"
         )
         roast_line_en = (
-            f"{tone['impatient_count']} 'fix/redo' calls vs {tone['polite_count']} 'thanks' — your silicon crew is filing for overtime."
+            f"{tone['impatient_count']} direct corrections vs {tone['polite_count']} polite prompts — straight to the point."
         )
     elif books >= 1.0:
         roast_line = (
-            f"今年和 AI 联手产出约 {books:.1f} 套《三体》全集的字数，{active_days} 天持续并肩作战。"
+            f"这一年在 {active_days} 个活跃天里，累计交互字数相当于 {books:.1f} 套《三体》全集。"
         )
         roast_line_en = (
-            f"Co-authored ~{books:.1f}x The Three-Body Problem with {top_model} across {active_days} active days."
+            f"Generated ~{books:.1f}x The Three-Body Problem in text across {active_days} active days."
         )
     else:
         roast_line = (
-            f"全年 {total_turns:,} 轮对话、{overview['tool_calls']:,} 次工具调用，早已把动嘴指挥、AI 干活练成肌肉记忆。"
+            f"全年完成 {total_turns:,} 轮对话、调用工具 {overview['tool_calls']:,} 次，主力使用 {top_model}。"
         )
         roast_line_en = (
-            f"{total_turns:,} turns and {overview['tool_calls']:,} tool calls across {active_days} days — pure AI muscle memory."
+            f"{total_turns:,} turns and {overview['tool_calls']:,} tool calls across {active_days} days with {top_model}."
         )
 
     tok_total = int(overview.get("estimated_tokens") or 0)
     tok_desc = (
         f"消耗 {tok_total / 1e8:.2f} 亿 Token（API 等价约 ${cost:,.0f}）"
         if tok_total >= 1e8
-        else f"累计 {total_turns:,} 轮对话（≈ {books:.1f} 套《三体》）"
+        else f"累计 {total_turns:,} 轮对话（约 {books:.1f} 套《三体》）"
     )
-    score_desc = f"，AI 协同分 {synergy_score}/100" if synergy_score > 0 else ""
+    score_desc = f"，综合分 {synergy_score}/99" if synergy_score > 0 else ""
     late_desc = f"，最晚用到 {latest_time}" if latest_time else ""
     share_copy = (
-        f"我的 {year} AI 年度总结：年度人格【{persona['title']}】{score_desc}。\n"
-        f"{tok_desc}{late_desc}，礼貌率 {polite_pct:.1f}%，主力模型 {top_model}。"
+        f"我的 {year} AI 年度总结：{persona['title']}{score_desc}。\n"
+        f"{tok_desc}{late_desc}，礼貌用语占比 {polite_pct:.1f}%，主力模型 {top_model}。"
     )
 
     highlights: List[Dict[str, str]] = []
-    # 里程碑 1：年度最长攻关会话
+    # 里程碑 1：年度最长会话
     if longest.get("turns", 0) > 0:
         l_date = longest.get("date") or f"{year}-01-01"
         highlights.append(
             {
                 "month": l_date[:7],
-                "title": f"单次 {longest['turns']} 轮深度攻关",
-                "summary": f"在 {longest.get('source') or 'AI 工具'} 中围绕 {longest.get('project_safe') or '核心项目'} 连续拉扯 {longest['turns']} 轮，拿下全年最长单次攻坚记录。",
-                "tag": "极限攻关",
+                "title": f"单次最长 {longest['turns']} 轮",
+                "summary": f"在 {longest.get('source') or 'AI 工具'} 中围绕 {longest.get('project_safe') or '核心项目'} 连续对话 {longest['turns']} 轮。",
+                "tag": "长对话",
             }
         )
 
-    # 里程碑 2：全年最肝月份
+    # 里程碑 2：全年最活跃月份
     active_months = [m for m in monthly if m["turns"] > 0]
     if active_months:
         peak_month = max(active_months, key=lambda m: (m["turns"], m["sessions"]))
         highlights.append(
             {
                 "month": peak_month["month"],
-                "title": f"年度火力峰值：{peak_month['turns']} 轮对话",
-                "summary": f"{peak_month['month']} 是全年最高产的月份，主力工具为 {peak_month['top_source'] or 'AI'}，主力模型 {peak_month['top_model'] or top_model}。",
-                "tag": "高能峰值",
+                "title": f"月度峰值：{peak_month['turns']} 轮对话",
+                "summary": f"{peak_month['month']} 是全年最活跃的月份，主力工具为 {peak_month['top_source'] or 'AI'}，主力模型 {peak_month['top_model'] or top_model}。",
+                "tag": "高峰月",
             }
         )
 
     # 里程碑 3：最晚一次互动
     if latest.get("time"):
         l_date = latest.get("date") or f"{year}-01-01"
-        snippet = latest.get("snippet_safe") or "还在和模型推演最后一个细节"
+        snippet = latest.get("snippet_safe") or "还在处理最后一个问题"
         highlights.append(
             {
                 "month": l_date[:7],
-                "title": f"最晚使用时刻 {latest['time']}",
-                "summary": f"在 {l_date} {latest['time']} 通过 {latest.get('source') or 'AI'} 发出指令：「{snippet[:42]}」",
-                "tag": "深夜灯塔",
+                "title": f"最晚使用时间 {latest['time']}",
+                "summary": f"在 {l_date} {latest['time']} 使用 {latest.get('source') or 'AI'}：「{snippet[:42]}」",
+                "tag": "最晚时刻",
             }
         )
 
@@ -1084,9 +1084,9 @@ def analyze_sessions(
                     raw_snip = re.sub(r"\s+", " ", text_raw)[:100]
                     time_str = m_dt.strftime("%H:%M")
                     if is_after_midnight:
-                        safe_snip = f"凌晨 {time_str} · 还在和 {src_label} 并肩作战"
+                        safe_snip = f"凌晨 {time_str} · 仍在使用 {src_label}"
                     else:
-                        safe_snip = f"{time_str} · 在 {src_label} 深夜收尾"
+                        safe_snip = f"{time_str} · 在 {src_label} 对话"
                     candidate = (
                         is_after_midnight,
                         minute_of_day,
@@ -1352,18 +1352,18 @@ _WEEKDAY_ZH = ("星期一", "星期二", "星期三", "星期四", "星期五", 
 
 
 def _compute_tier(tokens: int) -> Dict[str, str]:
-    """根据全年净 Token 消耗划定算力段位（仅按客观阈值，不虚构全网排名）。"""
+    """根据全年净 Token 消耗划定用量等级（仅按客观阈值，不虚构全网排名）。"""
     if tokens >= 300_000_000:
-        return {"level": "Lv.6", "title": "算力吞金兽", "title_en": "Compute Titan", "icon": "🌌"}
+        return {"level": "Lv.6", "title": "亿级用量", "title_en": "100M+ Tier", "icon": "🌌"}
     if tokens >= 100_000_000:
-        return {"level": "Lv.5", "title": "重度炼丹师", "title_en": "Heavy Alchemist", "icon": "🔥"}
+        return {"level": "Lv.5", "title": "超重度用户", "title_en": "Heavy Tier", "icon": "🔥"}
     if tokens >= 30_000_000:
-        return {"level": "Lv.4", "title": "高频 AI 驭手", "title_en": "Power Pilot", "icon": "⚡"}
+        return {"level": "Lv.4", "title": "重度用户", "title_en": "Power Tier", "icon": "⚡"}
     if tokens >= 5_000_000:
-        return {"level": "Lv.3", "title": "效率觉醒者", "title_en": "Velocity Builder", "icon": "🚀"}
+        return {"level": "Lv.3", "title": "高频用户", "title_en": "Active Tier", "icon": "🚀"}
     if tokens >= 500_000:
-        return {"level": "Lv.2", "title": "AI 深度同行者", "title_en": "Deep Collaborator", "icon": "✨"}
-    return {"level": "Lv.1", "title": "赛博探索者", "title_en": "Cyber Explorer", "icon": "🌱"}
+        return {"level": "Lv.2", "title": "日常用户", "title_en": "Regular Tier", "icon": "✨"}
+    return {"level": "Lv.1", "title": "轻度用户", "title_en": "Starter Tier", "icon": "🌱"}
 
 
 def _build_fun_stats_and_milestones(
@@ -1423,11 +1423,11 @@ def _build_fun_stats_and_milestones(
 
     weekend_pct = round(weekend_turns / total_dated_turns * 100.0, 1) if total_dated_turns > 0 else 0.0
     if weekend_pct >= 35.0:
-        weekend_label = "周末也在卷"
+        weekend_label = "周末常用"
     elif weekend_pct >= 20.0:
-        weekend_label = "偶尔加班党"
+        weekend_label = "周末偶用"
     else:
-        weekend_label = "严格双休党"
+        weekend_label = "主要工作日"
 
     if any(weekday_turns):
         max_wd = max(range(7), key=lambda i: weekday_turns[i])
@@ -1465,11 +1465,11 @@ def _build_fun_stats_and_milestones(
     exclamation_count = sum(1 for t in user_texts if "!" in t or "！" in t)
 
     if avg_chars_int < 25:
-        prompt_style = "惜字如金派"
+        prompt_style = "简短直接"
     elif avg_chars_int <= 80:
-        prompt_style = "精准指令官"
+        prompt_style = "中等篇幅"
     else:
-        prompt_style = "小作文大师"
+        prompt_style = "详细描述"
 
     ai_chars = max(0, total_chars - total_user_chars)
     ai_reply_ratio = round(ai_chars / max(1, real_typed_chars), 1) if real_typed_chars > 0 else 0.0
@@ -1508,11 +1508,11 @@ def _build_fun_stats_and_milestones(
         return min(cap, max(floor, int(round(raw))))
 
     radar = [
-        {"label": "熬夜指数", "score": _sat(late_pct_val, 14.0)},
-        {"label": "礼貌指数", "score": min(99, max(10, int(round(polite_ratio_val * 100))))},
-        {"label": "指挥欲", "score": _sat(tools_per_turn, 2.2)},
-        {"label": "死磕度", "score": _sat(float(longest_turns_val), 45.0)},
-        {"label": "专一度", "score": min(99, max(15, int(round(top_model_pct))))},
+        {"label": "夜间占比", "score": _sat(late_pct_val, 14.0)},
+        {"label": "礼貌度", "score": min(99, max(10, int(round(polite_ratio_val * 100))))},
+        {"label": "工具占比", "score": _sat(tools_per_turn, 2.2)},
+        {"label": "深挖度", "score": _sat(float(longest_turns_val), 45.0)},
+        {"label": "专注度", "score": min(99, max(15, int(round(top_model_pct))))},
     ]
 
     # 计算实际记录跨度天数，用于区分“全年长期记录”与“近期高密度爆发”
@@ -1528,42 +1528,42 @@ def _build_fun_stats_and_milestones(
     else:
         active_span_days = len(active_dates_sorted)
 
-    # 动态解锁年度成就勋章（名实一致阈值，最多展示 6 枚最具辨识度）
+    # 年度亮点记录（名实一致阈值，最多展示 6 项）
     achievements: List[Dict[str, str]] = []
     latest_time = (late_night.get("latest_moment") or {}).get("time") or ""
     if latest_time and latest_time < "06:00":
-        achievements.append({"icon": "🌙", "title": "修仙大成", "proof": f"最晚 {latest_time} 还在敲回车"})
+        achievements.append({"icon": "🌙", "title": "最晚记录", "proof": f"最晚 {latest_time} 仍在使用"})
     if polite_ratio_val >= 0.72 and polite_samples >= 5:
-        achievements.append({"icon": "😇", "title": "赛博圣人", "proof": f"{round(polite_ratio_val * 100, 1)}% 极高礼貌率"})
+        achievements.append({"icon": "😇", "title": "习惯客气", "proof": f"礼貌用语占 {round(polite_ratio_val * 100, 1)}%"})
     elif int(tone.get("impatient_count") or 0) >= 30:
-        achievements.append({"icon": "💢", "title": "铁血甲方", "proof": f"纠偏 AI {int(tone.get('impatient_count') or 0)} 次"})
+        achievements.append({"icon": "💢", "title": "频繁纠偏", "proof": f"指出问题 {int(tone.get('impatient_count') or 0)} 次"})
     if est_tokens >= 100_000_000:
-        achievements.append({"icon": "🌌", "title": "算力吞金兽", "proof": f"消耗 {est_tokens / 1e8:.2f} 亿 Token"})
+        achievements.append({"icon": "🌌", "title": "亿级用量", "proof": f"消耗 {est_tokens / 1e8:.2f} 亿 Token"})
     elif est_tokens >= 10_000_000:
-        achievements.append({"icon": "⚡", "title": "千万级玩家", "proof": f"消耗 {est_tokens / 1e6:.1f}M Token"})
+        achievements.append({"icon": "⚡", "title": "千万用量", "proof": f"消耗 {est_tokens / 1e6:.1f}M Token"})
     if total_tools_val >= 10_000:
-        achievements.append({"icon": "🔧", "title": "万次指挥官", "proof": f"调度工具 {total_tools_val:,} 次"})
+        achievements.append({"icon": "🔧", "title": "重度工具", "proof": f"调用工具 {total_tools_val:,} 次"})
     elif total_tools_val >= 2_000:
-        achievements.append({"icon": "🛠️", "title": "工具指挥官", "proof": f"调度工具 {total_tools_val:,} 次"})
+        achievements.append({"icon": "🛠️", "title": "高频工具", "proof": f"调用工具 {total_tools_val:,} 次"})
     if longest_turns_val >= 100:
-        achievements.append({"icon": "🐉", "title": "百轮死磕王", "proof": f"单次连战 {longest_turns_val} 轮"})
+        achievements.append({"icon": "🐉", "title": "超长对话", "proof": f"单次连续 {longest_turns_val} 轮"})
     if len(models) >= 2 and float(models[1].get("pct") or 0.0) >= 15.0:
         achievements.append({
             "icon": "🎭",
-            "title": "多模型端水大师",
-            "proof": f"{models[0]['family']} + {models[1]['family']} 双修",
+            "title": "多模型并用",
+            "proof": f"{models[0]['family']} + {models[1]['family']}",
         })
     if int(overview.get("longest_streak") or 0) >= 7:
         achievements.append({
             "icon": "🔥",
-            "title": "连击不掉线",
-            "proof": f"最长连续 {int(overview['longest_streak'])} 天见面",
+            "title": "连续打卡",
+            "proof": f"最长连续 {int(overview['longest_streak'])} 天",
         })
     if weekend_pct >= 20.0:
-        achievements.append({"icon": "🗓️", "title": "周末也在卷", "proof": f"{weekend_pct}% 互动献给周末"})
+        achievements.append({"icon": "🗓️", "title": "周末常用", "proof": f"周末对话占 {weekend_pct}%"})
     achievements = achievements[:6]
 
-    # 公开透明的 5 维正向「AI 协同分」（0–99 分，统一饱和函数 100 * x / (x + half_point)，零虚构排名）
+    # 公开透明的 5 维正向年度综合分（0–99 分，统一饱和函数 100 * x / (x + half_point)，零虚构排名）
     def _syn_sat(val: float, half_point: float) -> int:
         if val <= 0:
             return 0
@@ -1576,8 +1576,8 @@ def _build_fun_stats_and_milestones(
     synergy_breakdown: List[Dict[str, Any]] = [
         {
             "key": "activity",
-            "label": "活跃度",
-            "label_en": "Activity",
+            "label": "活跃天数",
+            "label_en": "Active Days",
             "weight": 0.25,
             "score": _syn_sat(active_days_val, 90.0),
             "raw_value": int(active_days_val),
@@ -1585,8 +1585,8 @@ def _build_fun_stats_and_milestones(
         },
         {
             "key": "compute",
-            "label": "算力规模",
-            "label_en": "Compute",
+            "label": "总用量",
+            "label_en": "Volume",
             "weight": 0.25,
             "score": _syn_sat(float(est_tokens), 50_000_000.0),
             "raw_value": int(est_tokens),
@@ -1594,7 +1594,7 @@ def _build_fun_stats_and_milestones(
         },
         {
             "key": "depth",
-            "label": "协作深度",
+            "label": "对话深度",
             "label_en": "Depth",
             "weight": 0.20,
             "score": _syn_sat(float(longest_turns_val), 40.0),
@@ -1603,7 +1603,7 @@ def _build_fun_stats_and_milestones(
         },
         {
             "key": "tooling",
-            "label": "工具调度",
+            "label": "工具调用",
             "label_en": "Tooling",
             "weight": 0.15,
             "score": _syn_sat(tools_per_turn if raw_turns_val > 0 else 0.0, 2.0),
@@ -1612,7 +1612,7 @@ def _build_fun_stats_and_milestones(
         },
         {
             "key": "streak",
-            "label": "习惯耐力",
+            "label": "连续打卡",
             "label_en": "Streak",
             "weight": 0.15,
             "score": _syn_sat(longest_streak_val, 14.0),

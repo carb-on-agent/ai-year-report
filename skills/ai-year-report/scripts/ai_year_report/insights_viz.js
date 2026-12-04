@@ -4,18 +4,62 @@
 
   const EN_MONTHS_SHORT = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+  const RADAR_ZH_CLEAN = {
+    "熬夜指数": "夜间占比",
+    "礼貌指数": "礼貌度",
+    "指挥欲": "工具占比",
+    "死磕度": "深挖度",
+    "专一度": "专注度"
+  };
+
   const RADAR_EN = {
-    "熬夜指数": "Night Owl",
+    "熬夜指数": "Night",
+    "夜间占比": "Night",
     "礼貌指数": "Politeness",
+    "礼貌度": "Politeness",
     "指挥欲": "Tooling",
-    "死磕度": "Persistence",
-    "专一度": "Focus"
+    "工具占比": "Tooling",
+    "死磕度": "Depth",
+    "深挖度": "Depth",
+    "专一度": "Focus",
+    "专注度": "Focus"
+  };
+
+  const SYNERGY_ZH_CLEAN = {
+    "活跃度": "活跃天数",
+    "算力规模": "总用量",
+    "协作深度": "对话深度",
+    "工具调度": "工具调用",
+    "习惯耐力": "连续打卡"
+  };
+
+  const ACH_ZH_CLEAN = {
+    "修仙大成": "最晚记录",
+    "赛博圣人": "习惯客气",
+    "铁血甲方": "频繁纠偏",
+    "算力吞金兽": "亿级用量",
+    "千万级玩家": "千万用量",
+    "万次指挥官": "重度工具",
+    "工具指挥官": "高频工具",
+    "百轮死磕王": "超长对话",
+    "多模型端水大师": "多模型并用",
+    "连击不掉线": "连续打卡",
+    "周末也在卷": "周末常用"
+  };
+
+  const PROMPT_STYLE_ZH_CLEAN = {
+    "惜字如金派": "简短直接",
+    "精准指令官": "中等篇幅",
+    "小作文大师": "详细描述"
   };
 
   const PROMPT_STYLE_EN = {
     "惜字如金派": "Concise",
-    "精准指令官": "Focused",
-    "小作文大师": "Detailed"
+    "简短直接": "Concise",
+    "精准指令官": "Moderate",
+    "中等篇幅": "Moderate",
+    "小作文大师": "Detailed",
+    "详细描述": "Detailed"
   };
 
   const FALLBACK_SOURCE_PALETTE = ["#38bdf8", "#10b981", "#f97316", "#a855f7", "#eab308"];
@@ -278,7 +322,9 @@
         x: centerX + Math.cos(angles[i]) * R * ratio,
         y: centerY + Math.sin(angles[i]) * R * ratio,
         score: Math.round(sc),
-        label: enMode ? (RADAR_EN[item.label] || String(item.label)) : String(item.label)
+        label: enMode
+          ? (RADAR_EN[item.label] || String(item.label))
+          : (RADAR_ZH_CLEAN[item.label] || String(item.label))
       };
     });
 
@@ -322,18 +368,19 @@
       ctx.fill();
     });
 
-    // 5. 外围五维标签与分值（严格防碰撞）
-    const baseLabelFs = isLarge ? 20 : 15;
-    const baseScoreFs = isLarge ? 21 : 16;
+    // 5. 外围五维标签与分值（严格防碰撞，重点分值突出放大）
+    const baseLabelFs = isLarge ? 20 : 16;
+    const baseScoreFs = isLarge ? 26 : 19;
 
     function drawInlineLabelScore(ax, ay, align, lbl, scStr, maxW) {
       const combined = `${lbl} ${scStr}`;
       const fs = fitFontSize(ctx, combined, maxW, baseLabelFs, 12, font, 800);
+      const scFs = Math.min(baseScoreFs, fs + (isLarge ? 5 : 3));
       ctx.font = `700 ${fs}px ${font}`;
       const lblW = ctx.measureText(lbl).width;
-      ctx.font = `900 ${fs + 1}px ${font}`;
+      ctx.font = `900 ${scFs}px ${font}`;
       const scW = ctx.measureText(scStr).width;
-      const sp = 5;
+      const sp = 6;
       const totalW = lblW + sp + scW;
 
       let startX = ax;
@@ -347,7 +394,7 @@
       ctx.fillText(lbl, startX, ay);
 
       ctx.fillStyle = P.a1;
-      ctx.font = `900 ${fs + 1}px ${font}`;
+      ctx.font = `900 ${scFs}px ${font}`;
       ctx.fillText(scStr, startX + lblW + sp, ay);
     }
 
@@ -357,11 +404,11 @@
       ctx.textBaseline = "middle";
       ctx.fillStyle = P.sub;
       ctx.font = `700 ${fs}px ${font}`;
-      ctx.fillText(lbl, ax, ay - 9);
+      ctx.fillText(lbl, ax, ay - (isLarge ? 12 : 9));
 
       ctx.fillStyle = P.a1;
       ctx.font = `900 ${baseScoreFs}px ${font}`;
-      ctx.fillText(scStr, ax, ay + 10);
+      ctx.fillText(scStr, ax, ay + (isLarge ? 13 : 10));
     }
 
     const safeMarginX = 14;
@@ -470,9 +517,9 @@
       ctx.fillStyle = accent;
       ctx.fillText(String(a.icon || "✦"), badgeCx, badgeCy + 1);
 
-      // 主标题（加粗高对比）
+      // 主标题（加粗高对比，自动清洗旧版 AI 味称号）
       const titleRaw = String(a.title || "");
-      const titleTxt = enMode ? (EN_ACH_MAP[titleRaw] || titleRaw) : titleRaw;
+      const titleTxt = enMode ? (EN_ACH_MAP[titleRaw] || titleRaw) : (ACH_ZH_CLEAN[titleRaw] || titleRaw);
       const proofRaw = localizeAchievementProof(a.proof, enMode);
 
       const titleX = badgeCx + badgeR + (isLarge ? 14 : 10);
@@ -547,8 +594,8 @@
       const minGap = 10;
 
       // 优先保持工具名完整显示（如 DeepSeek Harness 绝不截断），动态调节字号
-      let nameFs = isLarge ? 23 : (isWide ? 18 : 17);
-      let detailFs = isLarge ? 19 : (isWide ? 15.5 : 14.5);
+      let nameFs = isLarge ? 24 : (isWide ? 19 : 19);
+      let detailFs = isLarge ? 21 : (isWide ? 16.5 : 16.5);
       let metaStr = metaFull;
 
       const measurePair = (nFs, dFs, mStr) => {
@@ -852,17 +899,18 @@
       }
     });
 
-    // 5. 峰值数值标签（自动水平防越界）
+    // 5. 峰值数值标签（自动水平防越界，重点数字加粗放大）
     const peakPt = pts[peakIdx];
     const peakValStr = formatCompactCount(peakPt.turns);
-    ctx.font = `900 15px ${font}`;
+    const pillFs = ch >= 260 ? 18 : 15;
+    ctx.font = `900 ${pillFs}px ${font}`;
     const pillTextW = ctx.measureText(peakValStr).width;
-    const pillW = pillTextW + 16;
-    const pillH = 22;
+    const pillW = pillTextW + (ch >= 260 ? 20 : 16);
+    const pillH = ch >= 260 ? 28 : 23;
     const pillX = Math.max(plotL, Math.min(plotR - pillW, peakPt.x - pillW / 2));
-    const pillY = Math.max(cy + 50, peakPt.y - pillH - 12);
+    const pillY = Math.max(cy + 48, peakPt.y - pillH - 12);
 
-    rr(ctx, pillX, pillY, pillW, pillH, 11);
+    rr(ctx, pillX, pillY, pillW, pillH, pillH / 2);
     ctx.fillStyle = colorWithAlpha(P.a1, isLight ? 0.14 : 0.22);
     ctx.fill();
     ctx.lineWidth = 1;
@@ -872,11 +920,11 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = P.a1;
-    ctx.font = `900 14px ${font}`;
+    ctx.font = `900 ${pillFs}px ${font}`;
     ctx.fillText(peakValStr, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
 
     // 6. 底部月份横轴标签（智能防重叠）
-    const axisFs = n > 8 && !isWide ? 13 : 14.5;
+    const axisFs = n > 8 && !isWide ? 14 : (ch >= 260 ? 16 : 15);
     ctx.font = `700 ${axisFs}px ${font}`;
     const minLblDist = enMode ? 34 : 36;
     let lastLblX = -9999;
@@ -1229,11 +1277,11 @@
         }
       }
 
-      // 下方大号加粗高对比数值
+      // 下方大号加粗高对比数值（重点数字加大）
       const valMaxW = Math.max(40, tw - (isLarge ? 40 : 28));
-      const valMaxFs = isLarge ? 46 : (isWide ? 30 : 31);
-      const valFs = fitFontSize(ctx, tile.value, valMaxW, valMaxFs, 17, font, 900);
-      const valY = isLarge ? (ty + Math.round(th * 0.56)) : (ty + th - (isWide ? 22 : 27));
+      const valMaxFs = isLarge ? 56 : (isWide ? 36 : 36);
+      const valFs = fitFontSize(ctx, tile.value, valMaxW, valMaxFs, 18, font, 900);
+      const valY = isLarge ? (ty + Math.round(th * 0.55)) : (ty + th - (isWide ? 24 : 28));
       ctx.fillStyle = tile.valColor;
       ctx.font = `900 ${valFs}px ${font}`;
       ctx.textAlign = "left";
@@ -1325,67 +1373,67 @@
       ctx.fillStyle = P.a1;
       ctx.fill();
 
-      const leftW = Math.round(w * 0.30);
+      const leftW = Math.round(w * 0.29);
       const synScore = Number((d && d.synergyScore) != null ? d.synergyScore : (fun.synergy_score || 0));
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
       ctx.fillStyle = P.sub;
       ctx.font = `800 22px ${font}`;
-      ctx.fillText(L("AI 协同综合评分", "AI SYNERGY SCORE"), x + 32, cy + 44);
+      ctx.fillText(L("年度综合分", "OVERALL SCORE"), x + 32, cy + 40);
 
       ctx.fillStyle = P.a1;
-      ctx.font = `900 84px ${font}`;
+      ctx.font = `900 102px ${font}`;
       const scoreStr = String(synScore);
-      ctx.fillText(scoreStr, x + 30, cy + 132);
+      ctx.fillText(scoreStr, x + 28, cy + 142);
       const sw = ctx.measureText(scoreStr).width;
       ctx.fillStyle = P.muted;
-      ctx.font = `800 28px ${font}`;
-      ctx.fillText("/ 99", x + 38 + sw, cy + 130);
+      ctx.font = `800 30px ${font}`;
+      ctx.fillText("/ 99", x + 36 + sw, cy + 138);
 
-      // 底部徽章：段位 + 节日彩蛋（如有）
+      // 底部徽章：节日当天记录或用量等级
       const holiday = fun.holiday_egg && fun.holiday_egg.name ? fun.holiday_egg : null;
       const pillTxt = holiday
-        ? L(`${holiday.name}彩蛋 · ${fmtNum(holiday.turns)} 轮`, `${holiday.name_en || holiday.name} · ${fmtNum(holiday.turns)}t`)
-        : ((d && d.tierLabel) || L("五维加权透明评分", "5-Axis Weighted Score"));
+        ? L(`${holiday.name}当天 · ${fmtNum(holiday.turns)} 轮`, `${holiday.name_en || holiday.name} · ${fmtNum(holiday.turns)}t`)
+        : ((d && d.tierLabel) || L("五项加权评分", "5-Axis Weighted"));
       ctx.font = `700 17px ${font}`;
       const pillW = Math.min(leftW - 44, ctx.measureText(pillTxt).width + 26);
-      rr(ctx, x + 30, cy + r1H - 46, pillW, 30, 15);
+      rr(ctx, x + 30, cy + r1H - 42, pillW, 30, 15);
       ctx.fillStyle = P.subCard;
       ctx.fill();
       ctx.strokeStyle = P.border;
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.fillStyle = holiday ? P.a2 : P.sub;
-      ctx.fillText(truncateWithEllipsis(ctx, pillTxt, pillW - 18), x + 43, cy + r1H - 25);
+      ctx.fillText(truncateWithEllipsis(ctx, pillTxt, pillW - 18), x + 43, cy + r1H - 21);
 
       // 中间分隔线
       const divX = x + leftW;
       ctx.beginPath();
-      ctx.moveTo(divX, cy + 24);
-      ctx.lineTo(divX, cy + r1H - 24);
+      ctx.moveTo(divX, cy + 22);
+      ctx.lineTo(divX, cy + r1H - 22);
       ctx.strokeStyle = P.divider;
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      // 右侧：5 维协同分拆解能量列
+      // 右侧：5 项分值拆解卡（重点数字放大至 58px，醒目有冲击力）
       const rawBd = Array.isArray(fun.synergy_breakdown) ? fun.synergy_breakdown.slice(0, 5) : [];
       const fallbackBd = [
-        { label: "活跃度", label_en: "Activity", weight: 0.25, score: 0 },
-        { label: "算力规模", label_en: "Compute", weight: 0.25, score: 0 },
-        { label: "协作深度", label_en: "Depth", weight: 0.20, score: 0 },
-        { label: "工具调度", label_en: "Tooling", weight: 0.15, score: 0 },
-        { label: "习惯耐力", label_en: "Streak", weight: 0.15, score: 0 }
+        { label: "活跃天数", label_en: "Active Days", weight: 0.25, score: 0 },
+        { label: "总用量", label_en: "Volume", weight: 0.25, score: 0 },
+        { label: "对话深度", label_en: "Depth", weight: 0.20, score: 0 },
+        { label: "工具调用", label_en: "Tooling", weight: 0.15, score: 0 },
+        { label: "连续打卡", label_en: "Streak", weight: 0.15, score: 0 }
       ];
       const bd = rawBd.length ? rawBd : fallbackBd;
-      const rx0 = divX + 30;
-      const rw = x + w - 30 - rx0;
+      const rx0 = divX + 28;
+      const rw = x + w - 28 - rx0;
       const bGap = 14;
       const bw = Math.floor((rw - bGap * (bd.length - 1)) / bd.length);
       const colors = [P.dayC || P.a1, P.a1, P.eveC || P.a1, P.a2, P.hm ? P.hm[4] : P.a1];
       bd.forEach((item, idx) => {
         const bx = rx0 + idx * (bw + bGap);
-        const by = cy + 28;
-        const bh = r1H - 56;
+        const by = cy + 22;
+        const bh = r1H - 44;
         const sc = Math.max(0, Math.min(99, Number(item.score || 0)));
         const col = colors[idx % colors.length];
         rr(ctx, bx, by, bw, bh, 16);
@@ -1395,40 +1443,42 @@
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        const lbl = enMode ? (item.label_en || item.label) : item.label;
+        const lbl = enMode
+          ? (item.label_en || item.label)
+          : (SYNERGY_ZH_CLEAN[item.label] || item.label);
         ctx.fillStyle = P.sub;
-        ctx.font = `700 17px ${font}`;
-        ctx.fillText(truncateWithEllipsis(ctx, lbl, bw - 24), bx + 14, by + 30);
+        ctx.font = `800 18px ${font}`;
+        ctx.fillText(truncateWithEllipsis(ctx, lbl, bw - 50), bx + 14, by + 30);
 
         const wtStr = `${Math.round(Number(item.weight || 0) * 100)}%`;
         ctx.textAlign = "right";
         ctx.fillStyle = P.muted;
-        ctx.font = `700 14px ${font}`;
+        ctx.font = `700 15px ${font}`;
         ctx.fillText(wtStr, bx + bw - 12, by + 29);
         ctx.textAlign = "left";
 
         ctx.fillStyle = sc >= 80 ? col : P.text;
-        ctx.font = `900 40px ${font}`;
-        ctx.fillText(String(sc), bx + 14, by + 90);
+        ctx.font = `900 58px ${font}`;
+        ctx.fillText(String(sc), bx + 14, by + 108);
 
         // 底部微进度条
         const trackW = bw - 28;
-        rr(ctx, bx + 14, by + bh - 22, trackW, 8, 4);
+        rr(ctx, bx + 14, by + bh - 20, trackW, 9, 4.5);
         ctx.fillStyle = colorWithAlpha(P.sub, isLight ? 0.14 : 0.12);
         ctx.fill();
-        rr(ctx, bx + 14, by + bh - 22, Math.max(8, Math.round(trackW * (sc / 100))), 8, 4);
+        rr(ctx, bx + 14, by + bh - 20, Math.max(8, Math.round(trackW * (sc / 100))), 9, 4.5);
         ctx.fillStyle = col;
         ctx.fill();
       });
     }
 
-    // ===== Row 2：左五边形雷达（46%）+ 右丰满螺旋词云（54%） =====
+    // ===== Row 2：左使用习惯雷达（46%）+ 右高频词云（54%） =====
     const y2 = y + r1H + gap;
     const r2LeftW = Math.floor((w - gap) * 0.46);
     const r2RightW = w - gap - r2LeftW;
     {
-      // 左：五边形雷达 + 底部强项摘要条
-      drawShell(x, y2, r2LeftW, r2H, L("五维能力雷达", "5-Axis Profile"), P.a1);
+      // 左：五边形雷达 + 底部最突出摘要条
+      drawShell(x, y2, r2LeftW, r2H, L("使用习惯", "Usage Profile"), P.a1);
       drawRadarCard(ctx, x, y2, r2LeftW, r2H - 52, P, font, false, isLight, fun, enMode, L, fitFontSize);
 
       const radarArr = Array.isArray(fun.radar) ? [...fun.radar].filter(r => r && r.label) : [];
@@ -1436,8 +1486,10 @@
       if (radarArr.length >= 2) {
         const top1 = radarArr[0];
         const top2 = radarArr[1];
+        const t1Lbl = RADAR_ZH_CLEAN[top1.label] || top1.label;
+        const t2Lbl = RADAR_ZH_CLEAN[top2.label] || top2.label;
         const sTxt = L(
-          `优势维度：${top1.label} ${Math.round(top1.score)}  ·  ${top2.label} ${Math.round(top2.score)}`,
+          `最突出：${t1Lbl} ${Math.round(top1.score)}  ·  ${t2Lbl} ${Math.round(top2.score)}`,
           `Top Axes: ${RADAR_EN[top1.label] || top1.label} ${Math.round(top1.score)} · ${RADAR_EN[top2.label] || top2.label} ${Math.round(top2.score)}`
         );
         rr(ctx, x + 26, y2 + r2H - 52, r2LeftW - 52, 34, 17);
@@ -1448,14 +1500,14 @@
         ctx.stroke();
         ctx.textAlign = "center";
         ctx.fillStyle = P.sub;
-        ctx.font = `700 16px ${font}`;
+        ctx.font = `700 17px ${font}`;
         ctx.fillText(truncateWithEllipsis(ctx, sTxt, r2LeftW - 76), x + r2LeftW / 2, y2 + r2H - 29);
         ctx.textAlign = "left";
       }
 
-      // 右：丰满螺旋技术词云
+      // 右：高频词云
       const rx = x + r2LeftW + gap;
-      drawShell(rx, y2, r2RightW, r2H, L("高频技术词云", "Tech Word Cloud"), P.a2);
+      drawShell(rx, y2, r2RightW, r2H, L("高频词云", "Top Keywords"), P.a2);
       const kwCount = Array.isArray(REPORT.top_keywords) ? REPORT.top_keywords.length : 0;
       if (kwCount > 0) {
         ctx.textAlign = "right";
@@ -1467,17 +1519,17 @@
       drawWordCloudCard(ctx, rx, y2, r2RightW, r2H, P, font, true, isLight, REPORT, L);
     }
 
-    // ===== Row 3：左活跃月份走势（50%）+ 右 24 小时作息与高频词（50%） =====
+    // ===== Row 3：左月度对话量（50%）+ 右 24 小时分布与常用词（50%） =====
     const y3 = y2 + r2H + gap;
     const halfW = Math.floor((w - gap) / 2);
     const rightHalfW = w - gap - halfW;
     {
-      drawShell(x, y3, halfW, r3H, L("活跃月份走势", "Monthly Trend"), P.a1);
+      drawShell(x, y3, halfW, r3H, L("月度对话量", "Monthly Trend"), P.a1);
       drawMonthlyTrendCard(ctx, x, y3, halfW, r3H, P, font, false, isLight, 26, REPORT, enMode, L, rr, fmtNum);
 
       // 右：24 小时提问分布 + 礼貌/纠偏词 Top 3
       const rx = x + halfW + gap;
-      drawShell(rx, y3, rightHalfW, r3H, L("24 小时节律与情绪词", "24h Rhythm & Tone"), P.a2);
+      drawShell(rx, y3, rightHalfW, r3H, L("24 小时分布与常用词", "24h & Common Words"), P.a2);
       const hourly = Array.isArray(REPORT.hourly) && REPORT.hourly.length === 24 ? REPORT.hourly : new Array(24).fill(0);
       const hMax = Math.max(1, ...hourly);
       const late = REPORT.late_night || {};
@@ -1485,8 +1537,8 @@
 
       ctx.textAlign = "right";
       ctx.fillStyle = P.a2;
-      ctx.font = `900 19px ${font}`;
-      ctx.fillText(L(`峰值 ${String(peakH).padStart(2, "0")}:00`, `Peak ${String(peakH).padStart(2, "0")}:00`), rx + rightHalfW - 26, y3 + 39);
+      ctx.font = `900 22px ${font}`;
+      ctx.fillText(L(`最高 ${String(peakH).padStart(2, "0")}:00`, `Peak ${String(peakH).padStart(2, "0")}:00`), rx + rightHalfW - 26, y3 + 40);
       ctx.textAlign = "left";
 
       const barLeft = rx + 26;
@@ -1521,11 +1573,11 @@
         }
       });
 
-      // 下半区：礼貌词 Top 3 vs 纠偏词 Top 3
+      // 下半区：礼貌词 Top 3 vs 纠偏词 Top 3（数字加大至 23px）
       const tone = REPORT.tone || {};
       const pWords = (tone.top_polite_words || []).slice(0, 3);
       const iWords = (tone.top_impatient_words || []).slice(0, 3);
-      const sepY = barBaseY + 38;
+      const sepY = barBaseY + 36;
       ctx.beginPath();
       ctx.moveTo(barLeft, sepY);
       ctx.lineTo(barLeft + barWTotal, sepY);
@@ -1534,9 +1586,9 @@
       ctx.stroke();
 
       const colW = Math.floor((barWTotal - 16) / 2);
-      const pillH = 38;
+      const pillH = 40;
       const pillGap = 9;
-      const listY0 = sepY + 18;
+      const listY0 = sepY + 16;
       for (let k = 0; k < 3; k++) {
         const py = listY0 + k * (pillH + pillGap);
         if (pWords[k]) {
@@ -1547,12 +1599,12 @@
           ctx.lineWidth = 1;
           ctx.stroke();
           ctx.fillStyle = P.polite || P.a1;
-          ctx.font = `800 18px ${font}`;
-          ctx.fillText(enMode ? `"${pWords[k].word}"` : `「${pWords[k].word}」`, barLeft + 14, py + 25);
+          ctx.font = `800 19px ${font}`;
+          ctx.fillText(enMode ? `"${pWords[k].word}"` : `「${pWords[k].word}」`, barLeft + 14, py + 27);
           ctx.textAlign = "right";
           ctx.fillStyle = P.text;
-          ctx.font = `900 18px ${font}`;
-          ctx.fillText(fmtNum(pWords[k].count), barLeft + colW - 14, py + 25);
+          ctx.font = `900 23px ${font}`;
+          ctx.fillText(fmtNum(pWords[k].count), barLeft + colW - 14, py + 27);
           ctx.textAlign = "left";
         }
         if (iWords[k]) {
@@ -1564,23 +1616,23 @@
           ctx.lineWidth = 1;
           ctx.stroke();
           ctx.fillStyle = P.impatient || P.a2;
-          ctx.font = `800 18px ${font}`;
-          ctx.fillText(enMode ? `"${iWords[k].word}"` : `「${iWords[k].word}」`, ix + 14, py + 25);
+          ctx.font = `800 19px ${font}`;
+          ctx.fillText(enMode ? `"${iWords[k].word}"` : `「${iWords[k].word}」`, ix + 14, py + 27);
           ctx.textAlign = "right";
           ctx.fillStyle = P.text;
-          ctx.font = `900 18px ${font}`;
-          ctx.fillText(fmtNum(iWords[k].count), ix + colW - 14, py + 25);
+          ctx.font = `900 23px ${font}`;
+          ctx.fillText(fmtNum(iWords[k].count), ix + colW - 14, py + 27);
           ctx.textAlign = "left";
         }
       }
     }
 
-    // ===== Row 4：左已解锁成就勋章 2×3（54%，6 枚全展示）+ 右本地数据源明细（46%） =====
+    // ===== Row 4：左年度记录 2×3（55%，6 项全展示）+ 右各工具明细（45%） =====
     const y4 = y3 + r3H + gap;
     const r4LeftW = Math.floor((w - gap) * 0.55);
     const r4RightW = w - gap - r4LeftW;
     {
-      drawShell(x, y4, r4LeftW, r4H, L("已解锁成就勋章", "Achievements"), P.a2);
+      drawShell(x, y4, r4LeftW, r4H, L("年度记录", "Highlights"), P.a2);
       const achs = (Array.isArray(fun.achievements) ? fun.achievements : []).slice(0, 6);
       const accentCycle = [P.a1, P.a2, P.dayC || P.a1, P.eveC || P.a2, P.lateC || P.a1, P.a1];
       const aPad = 24;
@@ -1605,28 +1657,29 @@
         ctx.fillStyle = acc;
         ctx.fill();
 
-        const titleTxt = `${a.icon || "✦"} ${enMode ? (EN_ACH_MAP[a.title] || a.title) : a.title}`;
+        const cleanTitle = ACH_ZH_CLEAN[a.title] || a.title;
+        const titleTxt = `${a.icon || "✦"} ${enMode ? (EN_ACH_MAP[a.title] || cleanTitle) : cleanTitle}`;
         ctx.fillStyle = P.text;
-        ctx.font = `800 19px ${font}`;
-        ctx.fillText(truncateWithEllipsis(ctx, titleTxt, aw - 28), ax + 18, ay + Math.round(ah * 0.42));
+        ctx.font = `900 22px ${font}`;
+        ctx.fillText(truncateWithEllipsis(ctx, titleTxt, aw - 28), ax + 18, ay + Math.round(ah * 0.43));
 
         const proofTxt = localizeAchievementProof(a.proof, enMode);
-        ctx.fillStyle = P.muted;
-        ctx.font = `700 15.5px ${font}`;
-        ctx.fillText(truncateWithEllipsis(ctx, proofTxt, aw - 28), ax + 18, ay + Math.round(ah * 0.78));
+        ctx.fillStyle = P.sub;
+        ctx.font = `700 17px ${font}`;
+        ctx.fillText(truncateWithEllipsis(ctx, proofTxt, aw - 28), ax + 18, ay + Math.round(ah * 0.80));
       });
 
       const rx = x + r4LeftW + gap;
-      drawShell(rx, y4, r4RightW, r4H, L("本地数据源明细", "Local Sources"), P.a1);
+      drawShell(rx, y4, r4RightW, r4H, L("各工具明细", "Tools Breakdown"), P.a1);
       drawSourcesCard(ctx, rx, y4, r4RightW, r4H, P, font, false, isLight, 26, sources, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS);
     }
 
-    // ===== Row 5：4 列横向满宽「更多统计参考」KPI 卡带 =====
+    // ===== Row 5：4 列横向满宽「换算与参考」KPI 卡带（主数字加大至 54px） =====
     const y5 = y4 + r4H + gap;
     {
-      drawShell(x, y5, w, r5H, L("更多统计参考", "More Stats"), P.a1);
-      const styleZh = fun.prompt_style || "";
-      const styleDisp = enMode ? (PROMPT_STYLE_EN[styleZh] || styleZh) : styleZh;
+      drawShell(x, y5, w, r5H, L("换算与参考", "Reference Metrics"), P.a1);
+      const styleZh = PROMPT_STYLE_ZH_CLEAN[fun.prompt_style] || fun.prompt_style || "";
+      const styleDisp = enMode ? (PROMPT_STYLE_EN[fun.prompt_style] || styleZh) : styleZh;
       const avgCharsVal = Number(fun.avg_user_chars || 0);
       const savedHrs = Math.round(Number(fun.saved_hours || 0));
       const savedDays = Math.round(Number(fun.saved_workdays || (savedHrs / 8)));
@@ -1652,18 +1705,18 @@
           acc: P.eveC || P.a1
         },
         {
-          label: L("等价节省工时", "Est. Time Saved"),
+          label: L("约节省打字时间", "Est. Time Saved"),
           val: `${fmtNum(savedHrs)}h`,
-          sub: enMode ? `≈ ${fmtNum(savedDays)} standard workdays` : `≈ ${fmtNum(savedDays)} 个标准工作日`,
+          sub: enMode ? `≈ ${fmtNum(savedDays)} workdays` : `约合 ${fmtNum(savedDays)} 个工作日`,
           col: P.text,
           acc: P.dayC || P.a1
         },
         {
-          label: L("估算 API 账单", "Est. API Cost"),
+          label: L("估算 API 费用", "Est. API Cost"),
           val: billVal,
           sub: maskSensitive
-            ? L("已开启隐私脱敏保护", "Privacy mask enabled")
-            : L(`≈ ${fmtNum(Number(fun.coffee_cups || 0))} 杯美式咖啡`, `≈ ${fmtNum(Number(fun.coffee_cups || 0))} coffees`),
+            ? L("已隐藏敏感信息", "Privacy mask enabled")
+            : L(`约合 ${fmtNum(Number(fun.coffee_cups || 0))} 杯咖啡`, `≈ ${fmtNum(Number(fun.coffee_cups || 0))} coffees`),
           col: maskSensitive ? P.muted : (P.a2 || P.text),
           acc: maskSensitive ? P.muted : (P.a2 || P.a1)
         }
@@ -1672,8 +1725,8 @@
       const kPad = 24;
       const kGap = 16;
       const kw = Math.floor((w - kPad * 2 - kGap * 3) / 4);
-      const ky = y5 + 56;
-      const kh = r5H - 56 - 20;
+      const ky = y5 + 54;
+      const kh = r5H - 54 - 18;
       kpis.forEach((kp, idx) => {
         const kx = x + kPad + idx * (kw + kGap);
         rr(ctx, kx, ky, kw, kh, 16);
@@ -1683,22 +1736,22 @@
         ctx.lineWidth = 1.1;
         ctx.stroke();
 
-        rr(ctx, kx + 18, ky + 13, 24, 3.5, 1.8);
+        rr(ctx, kx + 18, ky + 12, 24, 3.5, 1.8);
         ctx.fillStyle = kp.acc;
         ctx.fill();
 
         ctx.fillStyle = P.muted;
         ctx.font = `700 17px ${font}`;
-        ctx.fillText(kp.label, kx + 18, ky + 38);
+        ctx.fillText(kp.label, kx + 18, ky + 36);
 
-        const vFs = fitFontSize(ctx, kp.val, kw - 36, 40, 22, font, 900);
+        const vFs = fitFontSize(ctx, kp.val, kw - 36, 54, 24, font, 900);
         ctx.fillStyle = kp.col;
         ctx.font = `900 ${vFs}px ${font}`;
-        ctx.fillText(kp.val, kx + 18, ky + 84);
+        ctx.fillText(kp.val, kx + 18, ky + 92);
 
-        ctx.fillStyle = colorWithAlpha(P.sub, 0.82);
-        ctx.font = `600 15px ${font}`;
-        ctx.fillText(truncateWithEllipsis(ctx, kp.sub, kw - 36), kx + 18, ky + kh - 16);
+        ctx.fillStyle = colorWithAlpha(P.sub, 0.84);
+        ctx.font = `600 15.5px ${font}`;
+        ctx.fillText(truncateWithEllipsis(ctx, kp.sub, kw - 36), kx + 18, ky + kh - 14);
       });
     }
   }
@@ -1770,7 +1823,7 @@
       ctx.fill();
       ctx.fillStyle = palette.text;
       ctx.font = `900 26px ${safeFont}`;
-      ctx.fillText(L("详细数据洞察", "Detailed Insights"), x + 16, y + 28);
+      ctx.fillText(L("更多数据明细", "Detailed Stats"), x + 16, y + 28);
     }
 
     const gridY0 = y + headH;
@@ -1818,22 +1871,22 @@
     order.forEach((kind, idx) => {
       const { cx, cy } = cellOrigin(idx);
       if (kind === "radar") {
-        drawCardShell(cx, cy, L("五维能力雷达", "5-Axis Profile"), palette.a1);
+        drawCardShell(cx, cy, L("使用习惯", "Usage Profile"), palette.a1);
         drawRadarCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, fun, enMode, L, fitFontSize);
       } else if (kind === "achievements") {
-        drawCardShell(cx, cy, L("已解锁成就勋章", "Achievements"), palette.a2);
+        drawCardShell(cx, cy, L("年度记录", "Highlights"), palette.a2);
         drawAchievementsCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, fun, enMode, L, rr, EN_ACH_MAP);
       } else if (kind === "sources") {
-        drawCardShell(cx, cy, L("本地数据源明细", "Local Sources"), palette.a1);
+        drawCardShell(cx, cy, L("各工具明细", "Tools Breakdown"), palette.a1);
         drawSourcesCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, sources, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS);
       } else if (kind === "monthly") {
-        drawCardShell(cx, cy, L("活跃月份走势", "Monthly Trend"), palette.a1);
+        drawCardShell(cx, cy, L("月度对话量", "Monthly Trend"), palette.a1);
         drawMonthlyTrendCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, REPORT, enMode, L, rr, fmtNum);
       } else if (kind === "wordcloud") {
-        drawCardShell(cx, cy, L("高频技术词云", "Tech Word Cloud"), palette.a2);
+        drawCardShell(cx, cy, L("高频词云", "Top Keywords"), palette.a2);
         drawWordCloudCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, REPORT, L);
       } else if (kind === "stats") {
-        drawCardShell(cx, cy, L("更多统计参考", "More Stats"), palette.a1);
+        drawCardShell(cx, cy, L("换算与参考", "Reference Metrics"), palette.a1);
         drawMoreStatsCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, d, fun, ov, maskSensitive, enMode, L, rr, fitFontSize, fmtNum);
       }
     });

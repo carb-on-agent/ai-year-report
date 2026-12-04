@@ -205,8 +205,8 @@ class TestRenderer(unittest.TestCase):
             "drawWordCloudCard",
             "drawMonthlyTrendCard",
             "traceMonotonePath",
-            "高频技术词云",
-            "Tech Word Cloud",
+            "高频词云",
+            "Top Keywords",
             "AIYearReportAudio",
             "createVideoAudioSession",
             "pickVideoMimeWithAudio",
@@ -368,10 +368,10 @@ class TestRenderer(unittest.TestCase):
         for src_key in analytics._SOURCE_LABELS:
             self.assertIn(src_key, source_colors, f"前端缺少来源配色: {src_key}")
 
-        # 所有 6 种默认人格、3 种语气标签、6 个算力段位、6 个节日、11 个里程碑标签、11 枚成就勋章均须有英文映射
-        for title in ("深夜架构师", "赛博包工头", "极限调试狂魔", "全栈调度官", "温柔共创者", "Prompt 诗人"):
+        # 所有 6 种默认标签、3 种语气标签、6 个用量等级、6 个节日、11 个节点标签、11 项年度记录均须有英文映射
+        for title in ("深夜常客", "直接效率派", "长对话深挖派", "多工具并用派", "温和沟通派", "清晰提问派"):
             self.assertIn(title, en_persona)
-        for style in ("赛博圣人", "冷静指挥官", "赛博包工头"):
+        for style in ("客气型", "克制型", "直接型"):
             self.assertIn(style, en_style)
         for tok in (0, 500_000, 5_000_000, 30_000_000, 100_000_000, 300_000_000):
             tier = analytics._compute_tier(tok)
@@ -383,8 +383,8 @@ class TestRenderer(unittest.TestCase):
         for tag in ("首次记录", "最多工具调用", "单日最高峰", "最晚使用记录", "单次最长会话"):
             self.assertIn(tag, en_ms_tag)
         for ach in (
-            "修仙大成", "赛博圣人", "铁血甲方", "算力吞金兽", "千万级玩家",
-            "万次指挥官", "工具指挥官", "百轮死磕王", "多模型端水大师", "连击不掉线", "周末也在卷",
+            "最晚记录", "习惯客气", "频繁纠偏", "亿级用量", "千万用量",
+            "重度工具", "高频工具", "超长对话", "多模型并用", "连续打卡", "周末常用",
         ):
             self.assertIn(ach, en_ach)
 

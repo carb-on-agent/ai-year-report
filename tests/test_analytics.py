@@ -421,7 +421,7 @@ class TestAnalytics(unittest.TestCase):
         self.assertTrue(data["ai_commentary"]["persona_title_en"])
         self.assertTrue(data["ai_commentary"]["roast_line"])
         self.assertTrue(data["ai_commentary"]["roast_line_en"])
-        self.assertIn("AI 协同分", data["ai_commentary"]["share_copy"])
+        self.assertIn("综合分", data["ai_commentary"]["share_copy"])
         self.assertGreaterEqual(len(data["ai_commentary"]["highlights"]), 1)
 
     def test_leap_year_heatmap_and_empty_sessions(self) -> None:
@@ -431,7 +431,7 @@ class TestAnalytics(unittest.TestCase):
         self.assertEqual(report.hourly, [0] * 24)
         self.assertEqual(len(report.monthly), 12)
         self.assertEqual(report.persona["code"], "PROMPT-POET")
-        self.assertEqual(report.persona["title_en"], "Prompt Poet")
+        self.assertEqual(report.persona["title_en"], "Clear Prompter")
         self.assertTrue(report.ai_commentary["roast_line_en"])
 
     def test_persona_variants(self) -> None:
@@ -982,14 +982,14 @@ class TestCLI(unittest.TestCase):
         self.assertIn("level", fs["tier"])
         self.assertIn("title_en", fs["tier"])
         ach_titles = [a["title"] for a in fs["achievements"]]
-        self.assertIn("修仙大成", ach_titles)
-        # 6000 次工具调用对应「工具指挥官」，未达 10000 不应虚颁「万次指挥官」
-        self.assertIn("工具指挥官", ach_titles)
-        self.assertNotIn("万次指挥官", ach_titles)
-        # 礼貌词样本不足 5 次不应虚颁「赛博圣人」
-        self.assertNotIn("赛博圣人", ach_titles)
+        self.assertIn("最晚记录", ach_titles)
+        # 6000 次工具调用对应「高频工具」，未达 10000 不应虚颁「重度工具」
+        self.assertIn("高频工具", ach_titles)
+        self.assertNotIn("重度工具", ach_titles)
+        # 礼貌词样本不足 5 次不应虚颁「习惯客气」
+        self.assertNotIn("习惯客气", ach_titles)
 
-        # 验证 >= 10000 工具调用与 >= 5 礼貌样本正确解锁对应高阶勋章
+        # 验证 >= 10000 工具调用与 >= 5 礼貌样本正确解锁对应高阶记录
         sessions_high = [
             SessionRecord(
                 session_id="s-fun-2",
@@ -1010,8 +1010,8 @@ class TestCLI(unittest.TestCase):
             )
         ]
         high_titles = [a["title"] for a in analyze_sessions(sessions_high, year=2026).fun_stats["achievements"]]
-        self.assertIn("万次指挥官", high_titles)
-        self.assertIn("赛博圣人", high_titles)
+        self.assertIn("重度工具", high_titles)
+        self.assertIn("习惯客气", high_titles)
 
         ms_tags = [m["tag"] for m in report.milestones]
         self.assertIn("双十一彩蛋", ms_tags)

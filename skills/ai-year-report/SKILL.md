@@ -18,8 +18,8 @@ compatibility: Python 3.9+ standard library only (macOS, Linux, Windows)
 | 内容 | 生成方式 | 说明 |
 | :--- | :--- | :--- |
 | 活跃天、Token、API 估算费用、24h 热力图 | 本地 Python | 基于本机日志与公开阶梯价（含 Prompt Cache 10% 折价）计算 |
-| AI 协同分（0–99）、雷达、勋章、节日彩蛋 | 本地 Python | 5 维饱和加权（活跃度 25% / 算力 25% / 深度 20% / 工具 15% / 耐力 15%）；礼貌率 `≥65%` 赛博圣人、`≤35%` 赛博包工头、其余冷静指挥官 |
-| 年度人格、双语评语、年度总结 | 宿主 Agent | 读取脱敏后的 `digest.json`（≤7.5KB）写入 `commentary.json`；跳过时使用本地默认文案 |
+| 年度综合分（0–99）、使用习惯、年度记录、节日记录 | 本地 Python | 5 维饱和加权（活跃天数 25% / 总用量 25% / 对话深度 20% / 工具调用 15% / 连续打卡 15%）；礼貌率 `≥65%` 客气型、`≤35%` 直接型、其余克制型 |
+| 用户标签、双语小结、年度总结 | 宿主 Agent | 读取脱敏后的 `digest.json`（≤7.5KB）写入 `commentary.json`；跳过时使用本地默认文案 |
 
 ---
 
@@ -41,18 +41,18 @@ python3 "<skill_dir>/scripts/run.py" --year <YYYY> --json-out ./.ai-year-report-
 
 ```json
 {
-  "persona_title": "4到6字中文年度人格（如：深夜架构师、温和指挥官）",
-  "persona_title_en": "2 to 4 word English persona title (e.g. Night Architect, Prompt Alchemist)",
-  "roast_line": "1句24到46字中文年度评语，抓住2个真实数据的反差感，犀利但有温度",
-  "roast_line_en": "1 punchy English sentence (<110 chars) grounded in the same real stats",
-  "share_copy": "2行简明客观的年度总结，自然带上 AI 协同分与核心真实数据，不加评论区互动钩子"
+  "persona_title": "4到6字平实中文标签（如：深夜常客、直接效率派、温和沟通派，禁「赛博/架构师/包工头/吞金兽」等中二或 AI 套词）",
+  "persona_title_en": "2 to 3 word natural English label (e.g. Night Owl, Direct Driver, Polite Partner)",
+  "roast_line": "1句20到42字平实自然的中文年度小结，只陈述2到3个有意思的真实数据，禁止破折号升华套话与夸张修辞",
+  "roast_line_en": "1 plain, natural English sentence (<110 chars) grounded in the same real stats",
+  "share_copy": "2行简明客观的年度总结，自然带上综合分与核心真实数据，不加评论区互动钩子"
 }
 ```
 
 撰写要点：
-- **基于真实指标**：仅使用 `digest.json` 中存在的数字、时间、模型与口头禅；大数换算准确（`1e8 = 1 亿`、`1e7 = 1,000 万`、`1e6 = 100 万`）。
+- **基于真实指标**：仅使用 `digest.json` 中存在的数字、时间、模型与高频短句；大数换算准确（`1e8 = 1 亿`、`1e7 = 1,000 万`、`1e6 = 100 万`）。
 - **保持口径准确**：`synergy_score` 是 0–99 的客观加权分，不表述为全网排名或百分位；`late_sessions == 0` 时不写熬夜/凌晨，`holiday_egg` 为空时不提及节日。
-- **风格与隐私**：优先提炼真实行为反差，语句直白克制（全年 `< 5` 次会话用轻量起步口吻）；不写入本机路径、真实项目名、个人账号或 `Project #1` 占位符，并避开在 `roast_line` 中写具体 `$` 账单或完整日期，以兼容 HTML 的「隐去金额与日期」视图。
+- **去 AI 味与隐私**：用像真人说话的直白短句，禁止「赛博」「算力吞金兽」「硅基搭子」「铁血/底色」「——」破折号总结腔及中二称号（全年 `< 5` 次会话用轻量起步口吻）；不写入本机路径、真实项目名、个人账号或 `Project #1` 占位符，并避开在 `roast_line` 中写具体 `$` 账单或完整日期，以兼容 HTML 的「隐去金额与日期」视图。
 
 > 数据极少或用户要求跳过 AI 评语时，可省略第 2 步并在第 3 步去掉 `--commentary`，自动使用本地默认双语评语。
 

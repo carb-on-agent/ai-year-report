@@ -922,26 +922,66 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   const L = (zh, en) => (currentLang === "en" ? en : zh);
   const EN_MONTHS = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const EN_PERSONA_MAP = {
-    "深夜架构师": "Night Architect",
-    "赛博包工头": "Cyber Foreman",
-    "极限调试狂魔": "Debug Berserker",
-    "全栈调度官": "Full-Stack Dispatcher",
-    "温柔共创者": "Gentle Co-Creator",
-    "Prompt 诗人": "Prompt Poet",
+    "深夜常客": "Night Owl",
+    "直接效率派": "Direct Driver",
+    "长对话深挖派": "Deep Diver",
+    "多工具并用派": "Multi-Tool Builder",
+    "温和沟通派": "Polite Partner",
+    "清晰提问派": "Clear Prompter",
+    "深夜架构师": "Night Owl",
+    "赛博包工头": "Direct Driver",
+    "极限调试狂魔": "Deep Diver",
+    "全栈调度官": "Multi-Tool Builder",
+    "温柔共创者": "Polite Partner",
+    "Prompt 诗人": "Clear Prompter",
     "AI 协作者": "AI Collaborator"
   };
   const EN_STYLE_MAP = {
-    "赛博圣人": "Cyber Saint",
-    "冷静指挥官": "Calm Commander",
-    "赛博包工头": "Cyber Foreman"
+    "客气型": "Polite",
+    "克制型": "Measured",
+    "直接型": "Direct",
+    "赛博圣人": "Polite",
+    "冷静指挥官": "Measured",
+    "赛博包工头": "Direct"
   };
   const EN_TIER_MAP = {
-    "算力吞金兽": "Compute Titan",
-    "重度炼丹师": "Heavy Alchemist",
-    "高频 AI 驭手": "Power Pilot",
-    "效率觉醒者": "Velocity Builder",
-    "AI 深度同行者": "Deep Collaborator",
-    "赛博探索者": "Cyber Explorer"
+    "亿级用量": "100M+ Tier",
+    "超重度用户": "Heavy Tier",
+    "重度用户": "Power Tier",
+    "高频用户": "Active Tier",
+    "日常用户": "Regular Tier",
+    "轻度用户": "Starter Tier",
+    "算力吞金兽": "100M+ Tier",
+    "重度炼丹师": "Heavy Tier",
+    "高频 AI 驭手": "Power Tier",
+    "效率觉醒者": "Active Tier",
+    "AI 深度同行者": "Regular Tier",
+    "赛博探索者": "Starter Tier"
+  };
+  const LEGACY_ZH_CLEAN = {
+    "深夜架构师": "深夜常客",
+    "赛博包工头": "直接效率派",
+    "极限调试狂魔": "长对话深挖派",
+    "全栈调度官": "多工具并用派",
+    "温柔共创者": "温和沟通派",
+    "Prompt 诗人": "清晰提问派",
+    "赛博圣人": "客气型",
+    "冷静指挥官": "克制型",
+    "算力吞金兽": "亿级用量",
+    "重度炼丹师": "超重度用户",
+    "高频 AI 驭手": "重度用户",
+    "效率觉醒者": "高频用户",
+    "AI 深度同行者": "日常用户",
+    "赛博探索者": "轻度用户",
+    "修仙大成": "最晚记录",
+    "铁血甲方": "频繁纠偏",
+    "千万级玩家": "千万用量",
+    "万次指挥官": "重度工具",
+    "工具指挥官": "高频工具",
+    "百轮死磕王": "超长对话",
+    "多模型端水大师": "多模型并用",
+    "连击不掉线": "连续打卡",
+    "周末也在卷": "周末常用"
   };
   const EN_HOLIDAY_MAP = {
     "元旦": "New Year's Day",
@@ -965,17 +1005,28 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     "圣诞节彩蛋": "Christmas"
   };
   const EN_ACH_MAP = {
+    "最晚记录": "Night Owl",
+    "习惯客气": "Polite User",
+    "频繁纠偏": "Direct Critic",
+    "亿级用量": "100M+ Tokens",
+    "千万用量": "10M+ Tokens",
+    "重度工具": "Heavy Tooling",
+    "高频工具": "Active Tooling",
+    "超长对话": "Long Session",
+    "多模型并用": "Multi-Model",
+    "连续打卡": "Streak",
+    "周末常用": "Weekend Active",
     "修仙大成": "Night Owl",
-    "赛博圣人": "Cyber Saint",
-    "铁血甲方": "Tough Boss",
-    "算力吞金兽": "Token Titan",
-    "千万级玩家": "10M+ Club",
-    "万次指挥官": "Tool Master",
-    "工具指挥官": "Tool Commander",
-    "百轮死磕王": "Marathoner",
+    "赛博圣人": "Polite User",
+    "铁血甲方": "Direct Critic",
+    "算力吞金兽": "100M+ Tokens",
+    "千万级玩家": "10M+ Tokens",
+    "万次指挥官": "Heavy Tooling",
+    "工具指挥官": "Active Tooling",
+    "百轮死磕王": "Long Session",
     "多模型端水大师": "Multi-Model",
-    "连击不掉线": "Streak Master",
-    "周末也在卷": "Weekend Grinder"
+    "连击不掉线": "Streak",
+    "周末也在卷": "Weekend Active"
   };
   function localizeText(val, mapObj) {
     const s = String(val || "").trim();
@@ -1159,19 +1210,24 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const politePct = Math.round(Number(tone.polite_ratio || 0) * 1000) / 10;
     const aiOutChars = Number(fun.ai_output_chars || Math.max(0, Number(ov.total_chars || 0) * 0.7));
     const persona = REPORT.persona || {};
-    const personaTitleRaw = String(comm.persona_title || persona.title || "AI 协作者").trim();
+    const personaTitleRaw = String(comm.persona_title || persona.title || "常用 AI").trim();
+    const personaTitleZh = LEGACY_ZH_CLEAN[personaTitleRaw] || personaTitleRaw;
     const personaTitleEnCand = String(
       comm.persona_title_en
+      || EN_PERSONA_MAP[personaTitleZh]
       || EN_PERSONA_MAP[personaTitleRaw]
       || persona.title_en
-      || (!/[\u4e00-\u9fff]/.test(personaTitleRaw) ? personaTitleRaw : "AI Collaborator")
+      || (!/[\u4e00-\u9fff]/.test(personaTitleRaw) ? personaTitleRaw : "AI User")
     ).trim();
-    const personaTitle = isEn() ? personaTitleEnCand : personaTitleRaw;
-    const styleLabel = localizeText(tone.style_label || "冷静指挥官", EN_STYLE_MAP);
+    const personaTitle = isEn() ? personaTitleEnCand : personaTitleZh;
+    const styleRaw = String(tone.style_label || "克制型").trim();
+    const styleZhClean = LEGACY_ZH_CLEAN[styleRaw] || styleRaw;
+    const styleLabel = localizeText(styleZhClean, EN_STYLE_MAP);
     const tierObj = fun.tier || {};
-    const tierEnTitle = tierObj.title_en || EN_TIER_MAP[tierObj.title] || "Tier";
-    const tierLabel = tierObj.level && tierObj.title
-      ? (isEn() ? `${tierObj.level} ${tierEnTitle}` : `${tierObj.level} ${tierObj.title}`)
+    const tierZhClean = LEGACY_ZH_CLEAN[tierObj.title] || tierObj.title;
+    const tierEnTitle = tierObj.title_en || EN_TIER_MAP[tierZhClean] || EN_TIER_MAP[tierObj.title] || "Tier";
+    const tierLabel = tierObj.level && tierZhClean
+      ? (isEn() ? `${tierObj.level} ${tierEnTitle}` : `${tierObj.level} ${tierZhClean}`)
       : "";
     const roastZhRaw = String(comm.roast_line || persona.summary || "").trim();
     const roastEnRaw = String(comm.roast_line_en || "").trim();
@@ -1218,12 +1274,12 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const rawAch = Array.isArray(fun.achievements) ? fun.achievements : [];
     const topBadges = rawAch.slice(0, 3).map(a => ({
       icon: a.icon || "✦",
-      title: isEn() ? (EN_ACH_MAP[a.title] || a.title) : a.title
+      title: isEn() ? (EN_ACH_MAP[a.title] || a.title) : (LEGACY_ZH_CLEAN[a.title] || a.title)
     }));
 
     const rawShareLines = String(
       comm.share_copy ||
-      `我的 ${year} AI 年度总结：年度人格【${personaTitleRaw}】，AI 协同分 ${synergyScore}/100，总消耗 ${fmtTokensZh(ov.estimated_tokens)} Token，最晚用到 ${latest.time || "--:--"}，礼貌用语占比 ${politePct}%。`
+      `我的 ${year} AI 年度总结：${personaTitleZh}，综合分 ${synergyScore}/99，总消耗 ${fmtTokensZh(ov.estimated_tokens)} Token，最晚用到 ${latest.time || "--:--"}，礼貌用语占比 ${politePct}%。`
     )
       .split(/\r?\n/)
       .map(ln => ln.trim())
@@ -1550,9 +1606,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     // 顶部精简刊头，与 P1 主报告同源呼应
     ctx.fillStyle = P.text;
     ctx.font = `900 ${isWide ? 60 : 64}px ${font}`;
-    ctx.fillText(L(`${year} 详细数据洞察`, `${year} Detailed Insights`), pad, pad + 62);
+    ctx.fillText(L(`${year} 使用明细`, `${year} Usage Breakdown`), pad, pad + 62);
 
-    const scorePart = d.synergyScore > 0 ? L(`  ·  协同分 ${d.synergyScore}`, `  ·  Synergy ${d.synergyScore}/100`) : "";
+    const scorePart = d.synergyScore > 0 ? L(`  ·  综合分 ${d.synergyScore}`, `  ·  Score ${d.synergyScore}/99`) : "";
     const subLine = L(
       `${d.personaTitle}${scorePart}  ·  ${fmtNum(ov.active_days)} 天活跃`,
       `${d.personaTitle}${scorePart}  ·  ${fmtNum(ov.active_days)} active days`
@@ -1674,8 +1730,8 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.fill();
 
       const quoteText = d.roastLine ? (isEn() ? `"${d.roastLine}"` : `「${d.roastLine}」`) : "";
-      const scoreSuffix = d.synergyScore > 0 ? L(` · 协同分 ${d.synergyScore}`, ` · ${d.synergyScore}/100`) : "";
-      const pTag = L(`年度人格 · ${d.personaTitle}${scoreSuffix}`, `PERSONA · ${d.personaTitle}${scoreSuffix}`);
+      const scoreSuffix = d.synergyScore > 0 ? L(` · 综合分 ${d.synergyScore}`, ` · ${d.synergyScore}/99`) : "";
+      const pTag = L(`${d.personaTitle}${scoreSuffix}`, `${d.personaTitle}${scoreSuffix}`);
       const pillH = isWide ? 36 : 38;
       const pillFont = `800 ${isWide ? 21 : 22}px ${font}`;
       ctx.font = pillFont;
@@ -1719,7 +1775,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         const qw = x + w - 34 - qx;
         ctx.fillStyle = P.muted;
         ctx.font = `700 19px ${font}`;
-        ctx.fillText(L("AI 年度评语", "AI YEARLY ROAST"), qx, y + 32);
+        ctx.fillText(L("年度小结", "YEAR SUMMARY"), qx, y + 32);
 
         if (quoteText) {
           const qSz = fitFontSize(ctx, quoteText, qw, 27, 22, font, 800);
@@ -1759,7 +1815,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.textAlign = "right";
       ctx.fillStyle = P.muted;
       ctx.font = `700 20px ${font}`;
-      ctx.fillText(L("AI 年度评语", "AI YEARLY ROAST"), x + w - 30, py + 25);
+      ctx.fillText(L("年度小结", "YEAR SUMMARY"), x + w - 30, py + 25);
       ctx.textAlign = "left";
 
       if (quoteText) {
@@ -1953,9 +2009,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
         ctx.fillStyle = P.sub; ctx.font = `800 22px ${font}`;
         ctx.fillText(qc.lead, qx + 22, qy + 38);
-        const sz16 = fitFontSize(ctx, qc.val, cellW16 - 44, 46, 26, font, 900);
+        const sz16 = fitFontSize(ctx, qc.val, cellW16 - 44, 54, 28, font, 900);
         ctx.fillStyle = qc.col; ctx.font = `900 ${sz16}px ${font}`;
-        ctx.fillText(qc.val, qx + 22, qy + Math.round(cellH16 * 0.57));
+        ctx.fillText(qc.val, qx + 22, qy + Math.round(cellH16 * 0.58));
 
         ctx.fillStyle = qc.leftCol; ctx.font = `800 19px ${font}`;
         ctx.fillText(qc.left, qx + 22, qy + cellH16 - 20);
@@ -2065,11 +2121,11 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.fillStyle = P.muted; ctx.font = `700 20px ${font}`;
       ctx.fillText(modelView.byToken ? L("按 Token 占比", "By Tokens") : L("按对话轮数", "By Turns"), pad + mW1 - 32, y2 + 46);
       ctx.textAlign = "left";
-      ctx.fillStyle = P.text; ctx.font = `900 ${isTall ? 50 : 46}px ${font}`;
-      ctx.fillText(d.topModel.family, pad + 32, y2 + (isTall ? 106 : 96));
+      ctx.fillStyle = P.text; ctx.font = `900 ${isTall ? 54 : 50}px ${font}`;
+      ctx.fillText(d.topModel.family, pad + 32, y2 + (isTall ? 108 : 98));
       const tmW = ctx.measureText(d.topModel.family).width;
-      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 42 : 38}px ${font}`;
-      ctx.fillText(`${Number(d.topModel.displayPct || 0).toFixed(1)}%`, pad + 46 + tmW, y2 + (isTall ? 106 : 96));
+      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 46 : 44}px ${font}`;
+      ctx.fillText(`${Number(d.topModel.displayPct || 0).toFixed(1)}%`, pad + 46 + tmW, y2 + (isTall ? 108 : 98));
 
       let mbx = pad + 32; const mbw = mW1 - 64;
       const mbY = y2 + (isTall ? 128 : 114);
@@ -2101,13 +2157,13 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.textAlign = "left";
       const tsLabel = d.topSource.label;
       const tsPctStr = `${Number(d.topSource.pct || 0).toFixed(1)}%`;
-      const tsMaxW = mW2 - 64 - 140;
-      const tsSz = fitFontSize(ctx, tsLabel, tsMaxW, isTall ? 48 : 44, 28, font, 900);
+      const tsMaxW = mW2 - 64 - 160;
+      const tsSz = fitFontSize(ctx, tsLabel, tsMaxW, isTall ? 52 : 48, 28, font, 900);
       ctx.fillStyle = P.text; ctx.font = `900 ${tsSz}px ${font}`;
-      ctx.fillText(tsLabel, mx2 + 32, y2 + (isTall ? 106 : 96));
+      ctx.fillText(tsLabel, mx2 + 32, y2 + (isTall ? 108 : 98));
       const tsW = ctx.measureText(tsLabel).width;
-      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 42 : 38}px ${font}`;
-      ctx.fillText(tsPctStr, mx2 + 46 + tsW, y2 + (isTall ? 106 : 96));
+      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 46 : 44}px ${font}`;
+      ctx.fillText(tsPctStr, mx2 + 46 + tsW, y2 + (isTall ? 108 : 98));
 
       let sbx = mx2 + 32; const sbw = mW2 - 64;
       computeSegmentWidths(sources, s => s.pct, sbw, 12, 4).forEach(seg => {
@@ -2153,10 +2209,10 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         box(ix, iy, qcw, qch, P.card);
         ctx.fillStyle = P.sub; ctx.font = `800 ${isTall ? 25 : 23}px ${font}`;
         ctx.fillText(it.lead, ix + 26, iy + (isTall ? 44 : 38));
-        const valMaxSz = i === 1 ? (isTall ? 54 : 48) : (isTall ? 50 : 44);
-        const valSz = fitFontSize(ctx, it.val, qcw - 52, valMaxSz, 26, font, 900);
+        const valMaxSz = i === 1 ? (isTall ? 60 : 56) : (isTall ? 58 : 54);
+        const valSz = fitFontSize(ctx, it.val, qcw - 52, valMaxSz, 28, font, 900);
         ctx.fillStyle = it.col; ctx.font = `900 ${valSz}px ${font}`;
-        ctx.fillText(it.val, ix + 26, iy + (isTall ? 116 : 100));
+        ctx.fillText(it.val, ix + 26, iy + (isTall ? 118 : 104));
         ctx.fillStyle = it.leftCol; ctx.font = `800 21px ${font}`;
         ctx.fillText(it.left, ix + 26, iy + qch - 20);
         ctx.textAlign = "right";
@@ -2272,8 +2328,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
           ctx.fillText(fmtDateDot(ms.date), mx + mw - 22, my + 34);
           ctx.textAlign = "left";
 
-          ctx.fillStyle = P.text; ctx.font = `900 ${isTall ? 31 : 29}px ${font}`;
-          wrapLines(ctx, msHead, mw - 44, 1).forEach(ln => ctx.fillText(ln, mx + 22, my + (isTall ? 88 : 78)));
+          const msHeadSz = fitFontSize(ctx, msHead, mw - 44, isTall ? 36 : 34, 22, font, 900);
+          ctx.fillStyle = P.text; ctx.font = `900 ${msHeadSz}px ${font}`;
+          wrapLines(ctx, msHead, mw - 44, 1).forEach(ln => ctx.fillText(ln, mx + 22, my + (isTall ? 90 : 80)));
           ctx.fillStyle = P.muted; ctx.font = `700 21px ${font}`;
           wrapLines(ctx, msDetail, mw - 44, 1).forEach(ln => ctx.fillText(ln, mx + 22, my + mh - 18));
         });
@@ -2342,7 +2399,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const costEn = maskSensitive ? "" : `, ${costUsd} API cost${coffeeStrEn}`;
     const latestTime = d.latest.time || "--:--";
     const personaEn = d.personaTitleEn;
-    const styleZh = tone.style_label || "冷静指挥官";
+    const styleZh = LEGACY_ZH_CLEAN[tone.style_label] || tone.style_label || "克制型";
     const styleEn = EN_STYLE_MAP[styleZh] || styleZh;
     const pScore = Number(d.synergyScore || 0);
 
@@ -4401,7 +4458,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         ? `<div class="s-roast-quote s-anim" style="--d:1140ms">${escHtml(d.roastLine)}</div>`
         : "";
       const scoreTag = d.synergyScore > 0
-        ? ` · <span style="color:var(--story-a1)">${L(`AI 协同分 ${d.synergyScore}`, `AI Score ${d.synergyScore}/100`)}</span>`
+        ? ` · <span style="color:var(--story-a1)">${L(`综合分 ${d.synergyScore}`, `Score ${d.synergyScore}/99`)}</span>`
         : "";
       const badgesHtml = d.topBadges && d.topBadges.length
         ? `<div class="s-inline-list s-anim" style="--d:1280ms;margin-top:16px">${d.topBadges.map(b => `<span class="s-inline-item">${escHtml(b.icon)} ${escHtml(b.title)}</span>`).join("")}</div>`
@@ -5072,7 +5129,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
       ctx.fillText(L(`口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`, `Top Phrase · ${fmtNum(d.topPhrase.count)} times`), pad, 1188);
     } else if (sceneIdx === 5) {
-      const scoreLine = d.synergyScore > 0 ? ` · ${L(`AI 协同分 ${d.synergyScore}`, `AI Score ${d.synergyScore}/100`)}` : "";
+      const scoreLine = d.synergyScore > 0 ? ` · ${L(`综合分 ${d.synergyScore}`, `Score ${d.synergyScore}/99`)}` : "";
       ctx.fillStyle = P.text; ctx.font = `800 42px ${font}`;
       ctx.fillText(`${L(`${year} 年度总结`, `${year} Summary`)}${scoreLine}`, pad, 432);
       const pSz = fitFontSize(ctx, d.personaTitle, innerW, 128, 72, font, 900);
