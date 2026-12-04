@@ -11,7 +11,7 @@ A local-first, zero-dependency personal AI annual report generator. It aggregate
   </tr>
 </table>
 
-> All previews above use synthetic data. Opening the generated single-file offline HTML lets you play the **6-chapter 3D particle animation**, **export a 9:16 vertical video locally**, and switch between **English & Chinese**, **4 themes** (Cyber Neon / Crimson Night / Editorial Light / Retro Terminal), **3 aspect ratios** (`3:4` / `9:16` / `16:9`), **4 share-copy presets** (Xiaohongshu / X / Douyin / AI Custom), and a **Hide Cost & Dates** privacy mode.
+> All previews above use synthetic data. Opening the generated single-file offline HTML lets you play the **6-chapter 3D particle animation**, **export a 9:16 vertical video locally**, and switch between **English & Chinese**, **5 themes** (Cyber Neon / Obsidian Gold / Crimson Night / Editorial Light / Retro Terminal), **3 aspect ratios** (`3:4` / `9:16` / `16:9`), **bilingual summary copy**, and a **Hide Cost & Dates** privacy mode.
 
 ---
 
@@ -49,6 +49,12 @@ Your agent will scan your local logs, generate bilingual commentary strictly fro
 Send the following prompt to Claude Code, Cursor, Codex, or any terminal-capable coding agent:
 
 > Clone https://github.com/carb-on-agent/ai-year-report locally, follow `skills/ai-year-report/SKILL.md` to generate my 2026 AI Year Report with `--lang en`, and return the paths to the generated PNG and HTML files.
+
+### Export & Share the 9:16 Video
+
+1. Open the generated `ai-year-report-<year>.html` in a recent Chrome, Edge, or Safari browser (optionally switch theme, language, or **Hide Cost & Dates** first).
+2. Click **Export Video** in the top bar and wait ~17 seconds to download a 9:16 `MP4` locally.
+3. Upload directly on X, YouTube Shorts, or desktop creator studios — or AirDrop / transfer the `MP4` to your phone to add background music before posting to TikTok, Reels, or Xiaohongshu.
 
 ---
 
@@ -127,7 +133,7 @@ claude plugin install ai-year-report@ai-year-report
 | `--year` | Current year | Target year (evaluated in local timezone) |
 | `--lang` | `zh` | Poster and UI language: `en` (English) or `zh` (Chinese) |
 | `--ratio` | `3:4` | Poster aspect ratio: `3:4` (Portrait), `9:16` (Vertical/Story), `16:9` (Landscape) |
-| `--theme` | `cyber` | Visual theme: `cyber`, `netease`, `light`, `terminal` |
+| `--theme` | `cyber` | Visual theme: `cyber`, `obsidian`, `netease`, `light`, `terminal` |
 | `--mode` | `poster` | Default HTML view: `poster` (workbench) or `story` (6-chapter animation) |
 | `--sources` | All local tools | Comma-separated source filter, e.g. `claude_code,codex,antigravity,cursor,opencode,gemini_cli,cline_family,kiro,deepseek_harness` |
 | `--extra-file` | — | Import `.zip` / `.json` exports from ChatGPT, Claude.ai, DeepSeek, Cherry Studio, or Chatbox (repeatable) |

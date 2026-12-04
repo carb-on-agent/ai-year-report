@@ -164,7 +164,7 @@
 | `--extra-file` | `None` | 额外导入外部 `.zip`/`.json` 聊天导出，可重复指定 |
 | `--sources` | 全部 11 款工具 | 逗号限定本地数据源（自动去重，已选 `cline_family` 时忽略子别名） |
 | `--ratio` | `3:4` | 海报画幅：`3:4` / `9:16` / `16:9` |
-| `--theme` | `cyber` | 海报皮肤：`cyber` / `netease` / `light` / `terminal` |
+| `--theme` | `cyber` | 海报皮肤：`cyber` / `obsidian` / `netease` / `light` / `terminal` |
 | `--mode` | `poster` | 默认打开视图：`poster`（海报工作台）或 `story`（6 幕 3D 动画） |
 | `--lang` | `zh` | 界面与海报语言：`zh` / `en` |
 | `--png-out` | 与 HTML 同名 `.png` | 指定高清 PNG 输出路径 |
@@ -207,7 +207,7 @@
   "persona_title_en": "2 to 4 word English persona title (syncs persona.title_en)",
   "roast_line": "1句24到46字中文年度评语，抓住2个真实数据的反差感",
   "roast_line_en": "1 punchy English sentence (<110 chars) grounded in the same real stats",
-  "share_copy": "2到3行可直接分享的中文短文案（在 HTML 分享弹窗的「AI 专属文案」标签页展示）"
+  "share_copy": "2行简明客观的年度总结（在 HTML 顶栏「总结」弹窗中提供一键复制）"
 }
 ```
 
