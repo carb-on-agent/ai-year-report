@@ -416,7 +416,8 @@
    * 卡片 2：已解锁成就勋章（视觉层次升级：主题色竖条 + 图标徽章 + 加粗标题 + 右对齐依据）
    */
   function drawAchievementsCard(ctx, cx, cy, cw, ch, P, font, isWide, isLight, cardPad, fun, enMode, L, rr, EN_ACH_MAP) {
-    const achs = (Array.isArray(fun.achievements) ? fun.achievements : []).slice(0, 5);
+    const rawAch = Array.isArray(fun.achievements) ? fun.achievements : [];
+    const achs = rawAch.slice(0, ch >= 400 ? 6 : 5);
     if (!achs.length) {
       drawEmptyPlaceholder(ctx, cx, cy, cw, ch, L("继续探索即可解锁成就", "Keep collaborating to unlock badges"), P, font);
       return;
@@ -940,8 +941,21 @@
     const logMin = Math.log(minC + 1);
 
     const isLarge = ch >= 400;
-    const maxFs = isLarge ? 56 : (isWide ? 40 : 37);
-    const minFs = isLarge ? 18 : (isWide ? 13.5 : 12.5);
+    const densityBoost = (cw >= 520 && ch >= 320 && kws.length <= 16)
+      ? Math.min(1.42, 1.0 + (18 - kws.length) * 0.045)
+      : 1.0;
+    const maxFs = Math.round((isLarge ? 62 : (isWide ? 44 : 38)) * densityBoost);
+    const minFs = Math.round((isLarge ? 21 : (isWide ? 14 : 13)) * densityBoost);
+
+    // 卡片中央极淡柔光晕衬底，增强词云层次感、消除背景单调
+    if (isLarge) {
+      const wg = ctx.createRadialGradient(originX, originY, 12, originX, originY, Math.max(boxW, boxH) * 0.52);
+      wg.addColorStop(0, colorWithAlpha(P.a1, isLight ? 0.07 : 0.10));
+      wg.addColorStop(0.6, colorWithAlpha(P.a2, isLight ? 0.03 : 0.045));
+      wg.addColorStop(1, "transparent");
+      ctx.fillStyle = wg;
+      ctx.fillRect(boxX, boxY, boxW, boxH);
+    }
 
     // 多层次主题调色板：大词高对比，中词多色呼应，小词柔和补白
     const midColors = [P.text, P.dayC || P.a1, P.eveC || P.a2, P.a1, P.a2];
@@ -979,8 +993,8 @@
     }
 
     function tryPlaceWord(word, fs, weight, idx) {
-      const padBx = idx < 3 ? 6 : 4;
-      const padBy = idx < 3 ? 3 : 2.5;
+      const padBx = isLarge ? (idx < 3 ? 11 : 8) : (idx < 3 ? 6 : 4);
+      const padBy = isLarge ? (idx < 3 ? 6 : 4.5) : (idx < 3 ? 3 : 2.5);
       const dim = measureWordBox(word, fs, weight, padBx, padBy);
       if (dim.halfW * 2 > boxW || dim.halfH * 2 > boxH) return null;
 
@@ -1219,12 +1233,26 @@
       const valMaxW = Math.max(40, tw - (isLarge ? 40 : 28));
       const valMaxFs = isLarge ? 46 : (isWide ? 30 : 31);
       const valFs = fitFontSize(ctx, tile.value, valMaxW, valMaxFs, 17, font, 900);
-      const valY = ty + th - (isLarge ? 42 : (isWide ? 22 : 27));
+      const valY = isLarge ? (ty + Math.round(th * 0.56)) : (ty + th - (isWide ? 22 : 27));
       ctx.fillStyle = tile.valColor;
       ctx.font = `900 ${valFs}px ${font}`;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillText(tile.value, tx + (isLarge ? 20 : 14), valY);
+
+      if (isLarge) {
+        const subNotes = [
+          L("单次手打提问长度", "Median typed prompt"),
+          L(`总交互约 ${fmtNum(Math.round(Number(ov.total_chars || 0) / 10000))} 万字`, `${fmtNum(Math.round(Number(ov.total_chars || 0) / 1000))}K total chars`),
+          L(`≈ ${fmtNum(Math.round(Number(fun.saved_workdays || (Number(fun.saved_hours || 0) / 8))))} 个标准工作日`, `≈ ${fmtNum(Math.round(Number(fun.saved_hours || 0) / 8))} workdays`),
+          maskSensitive
+            ? L("已开启隐私保护", "Privacy mask active")
+            : L(`≈ ${fmtNum(Number(fun.coffee_cups || 0))} 杯美式咖啡`, `≈ ${fmtNum(Number(fun.coffee_cups || 0))} coffees`)
+        ];
+        ctx.fillStyle = colorWithAlpha(P.sub, 0.78);
+        ctx.font = `600 15px ${font}`;
+        ctx.fillText(truncateWithEllipsis(ctx, subNotes[idx] || "", tw - 40), tx + 20, ty + th - 24);
+      }
 
       if (tile.tag && !tagPlacedTop) {
         const valW = ctx.measureText(tile.value).width;
@@ -1242,7 +1270,441 @@
   }
 
   /**
-   * 导出全局函数：绘制主海报底部「详细数据洞察」6 宫格可视化区
+   * 3:4 独立精装 P2 页专用 5 行 Bento 不等高紧凑信息图布局
+   * 彻底替代呆板 2×3 均分大方框，对齐 P1 的 Hero + Bento 视觉张力与高信息密度
+   */
+  function drawBentoPortraitPage(ctx, x, y, w, h, P, font, d, isLight, ctxObj) {
+    const { REPORT, fun, ov, sources, maskSensitive, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS, EN_ACH_MAP } = ctxObj;
+    const gap = 22;
+    const r1H = Math.round(h * 0.122); // ~209px: AI 协同分 Hero 拆解横卡
+    const r2H = Math.round(h * 0.278); // ~477px: 五边形雷达(46%) + 丰满词云(54%)
+    const r3H = Math.round(h * 0.232); // ~398px: 月度平滑趋势(50%) + 24h与情绪词(50%)
+    const r4H = Math.round(h * 0.200); // ~343px: 6枚成就勋章2×3(54%) + 数据源明细(46%)
+    const r5H = h - r1H - r2H - r3H - r4H - gap * 4; // ~201px: 4列横向满宽KPI指标带
+
+    const drawShell = (cx, cy, cw, ch, title, accentCol) => {
+      rr(ctx, cx, cy, cw, ch, 24);
+      ctx.fillStyle = P.card;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = P.border;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx + 24, cy + 1);
+      ctx.lineTo(cx + cw - 24, cy + 1);
+      ctx.strokeStyle = P.topLight;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      if (title) {
+        rr(ctx, cx + 26, cy + 22, 5, 20, 2.5);
+        ctx.fillStyle = accentCol || P.a1;
+        ctx.fill();
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+        ctx.fillStyle = P.sub;
+        ctx.font = `800 23px ${font}`;
+        ctx.fillText(title, cx + 40, cy + 40);
+      }
+    };
+
+    // ===== Row 1：AI 协同分 5 维拆解 Hero 横卡 =====
+    {
+      const cy = y;
+      rr(ctx, x, cy, w, r1H, 26);
+      const bg = ctx.createLinearGradient(x, cy, x + w, cy + r1H);
+      bg.addColorStop(0, P.hero1A || P.card);
+      bg.addColorStop(0.55, P.card);
+      bg.addColorStop(1, P.hero2B || P.card);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = P.hero1Border || P.border;
+      ctx.stroke();
+
+      rr(ctx, x + 26, cy, 128, 5, 2.5);
+      ctx.fillStyle = P.a1;
+      ctx.fill();
+
+      const leftW = Math.round(w * 0.30);
+      const synScore = Number((d && d.synergyScore) != null ? d.synergyScore : (fun.synergy_score || 0));
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = P.sub;
+      ctx.font = `800 22px ${font}`;
+      ctx.fillText(L("AI 协同综合评分", "AI SYNERGY SCORE"), x + 32, cy + 44);
+
+      ctx.fillStyle = P.a1;
+      ctx.font = `900 84px ${font}`;
+      const scoreStr = String(synScore);
+      ctx.fillText(scoreStr, x + 30, cy + 132);
+      const sw = ctx.measureText(scoreStr).width;
+      ctx.fillStyle = P.muted;
+      ctx.font = `800 28px ${font}`;
+      ctx.fillText("/ 99", x + 38 + sw, cy + 130);
+
+      // 底部徽章：段位 + 节日彩蛋（如有）
+      const holiday = fun.holiday_egg && fun.holiday_egg.name ? fun.holiday_egg : null;
+      const pillTxt = holiday
+        ? L(`${holiday.name}彩蛋 · ${fmtNum(holiday.turns)} 轮`, `${holiday.name_en || holiday.name} · ${fmtNum(holiday.turns)}t`)
+        : ((d && d.tierLabel) || L("五维加权透明评分", "5-Axis Weighted Score"));
+      ctx.font = `700 17px ${font}`;
+      const pillW = Math.min(leftW - 44, ctx.measureText(pillTxt).width + 26);
+      rr(ctx, x + 30, cy + r1H - 46, pillW, 30, 15);
+      ctx.fillStyle = P.subCard;
+      ctx.fill();
+      ctx.strokeStyle = P.border;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = holiday ? P.a2 : P.sub;
+      ctx.fillText(truncateWithEllipsis(ctx, pillTxt, pillW - 18), x + 43, cy + r1H - 25);
+
+      // 中间分隔线
+      const divX = x + leftW;
+      ctx.beginPath();
+      ctx.moveTo(divX, cy + 24);
+      ctx.lineTo(divX, cy + r1H - 24);
+      ctx.strokeStyle = P.divider;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // 右侧：5 维协同分拆解能量列
+      const rawBd = Array.isArray(fun.synergy_breakdown) ? fun.synergy_breakdown.slice(0, 5) : [];
+      const fallbackBd = [
+        { label: "活跃度", label_en: "Activity", weight: 0.25, score: 0 },
+        { label: "算力规模", label_en: "Compute", weight: 0.25, score: 0 },
+        { label: "协作深度", label_en: "Depth", weight: 0.20, score: 0 },
+        { label: "工具调度", label_en: "Tooling", weight: 0.15, score: 0 },
+        { label: "习惯耐力", label_en: "Streak", weight: 0.15, score: 0 }
+      ];
+      const bd = rawBd.length ? rawBd : fallbackBd;
+      const rx0 = divX + 30;
+      const rw = x + w - 30 - rx0;
+      const bGap = 14;
+      const bw = Math.floor((rw - bGap * (bd.length - 1)) / bd.length);
+      const colors = [P.dayC || P.a1, P.a1, P.eveC || P.a1, P.a2, P.hm ? P.hm[4] : P.a1];
+      bd.forEach((item, idx) => {
+        const bx = rx0 + idx * (bw + bGap);
+        const by = cy + 28;
+        const bh = r1H - 56;
+        const sc = Math.max(0, Math.min(99, Number(item.score || 0)));
+        const col = colors[idx % colors.length];
+        rr(ctx, bx, by, bw, bh, 16);
+        ctx.fillStyle = P.subCard;
+        ctx.fill();
+        ctx.strokeStyle = colorWithAlpha(P.border, 0.8);
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const lbl = enMode ? (item.label_en || item.label) : item.label;
+        ctx.fillStyle = P.sub;
+        ctx.font = `700 17px ${font}`;
+        ctx.fillText(truncateWithEllipsis(ctx, lbl, bw - 24), bx + 14, by + 30);
+
+        const wtStr = `${Math.round(Number(item.weight || 0) * 100)}%`;
+        ctx.textAlign = "right";
+        ctx.fillStyle = P.muted;
+        ctx.font = `700 14px ${font}`;
+        ctx.fillText(wtStr, bx + bw - 12, by + 29);
+        ctx.textAlign = "left";
+
+        ctx.fillStyle = sc >= 80 ? col : P.text;
+        ctx.font = `900 40px ${font}`;
+        ctx.fillText(String(sc), bx + 14, by + 90);
+
+        // 底部微进度条
+        const trackW = bw - 28;
+        rr(ctx, bx + 14, by + bh - 22, trackW, 8, 4);
+        ctx.fillStyle = colorWithAlpha(P.sub, isLight ? 0.14 : 0.12);
+        ctx.fill();
+        rr(ctx, bx + 14, by + bh - 22, Math.max(8, Math.round(trackW * (sc / 100))), 8, 4);
+        ctx.fillStyle = col;
+        ctx.fill();
+      });
+    }
+
+    // ===== Row 2：左五边形雷达（46%）+ 右丰满螺旋词云（54%） =====
+    const y2 = y + r1H + gap;
+    const r2LeftW = Math.floor((w - gap) * 0.46);
+    const r2RightW = w - gap - r2LeftW;
+    {
+      // 左：五边形雷达 + 底部强项摘要条
+      drawShell(x, y2, r2LeftW, r2H, L("五维能力雷达", "5-Axis Profile"), P.a1);
+      drawRadarCard(ctx, x, y2, r2LeftW, r2H - 52, P, font, false, isLight, fun, enMode, L, fitFontSize);
+
+      const radarArr = Array.isArray(fun.radar) ? [...fun.radar].filter(r => r && r.label) : [];
+      radarArr.sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+      if (radarArr.length >= 2) {
+        const top1 = radarArr[0];
+        const top2 = radarArr[1];
+        const sTxt = L(
+          `优势维度：${top1.label} ${Math.round(top1.score)}  ·  ${top2.label} ${Math.round(top2.score)}`,
+          `Top Axes: ${RADAR_EN[top1.label] || top1.label} ${Math.round(top1.score)} · ${RADAR_EN[top2.label] || top2.label} ${Math.round(top2.score)}`
+        );
+        rr(ctx, x + 26, y2 + r2H - 52, r2LeftW - 52, 34, 17);
+        ctx.fillStyle = P.subCard;
+        ctx.fill();
+        ctx.strokeStyle = P.border;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.textAlign = "center";
+        ctx.fillStyle = P.sub;
+        ctx.font = `700 16px ${font}`;
+        ctx.fillText(truncateWithEllipsis(ctx, sTxt, r2LeftW - 76), x + r2LeftW / 2, y2 + r2H - 29);
+        ctx.textAlign = "left";
+      }
+
+      // 右：丰满螺旋技术词云
+      const rx = x + r2LeftW + gap;
+      drawShell(rx, y2, r2RightW, r2H, L("高频技术词云", "Tech Word Cloud"), P.a2);
+      const kwCount = Array.isArray(REPORT.top_keywords) ? REPORT.top_keywords.length : 0;
+      if (kwCount > 0) {
+        ctx.textAlign = "right";
+        ctx.fillStyle = P.muted;
+        ctx.font = `700 17px ${font}`;
+        ctx.fillText(L(`已脱敏 · Top ${Math.min(20, kwCount)}`, `Anonymized · Top ${Math.min(20, kwCount)}`), rx + r2RightW - 26, y2 + 39);
+        ctx.textAlign = "left";
+      }
+      drawWordCloudCard(ctx, rx, y2, r2RightW, r2H, P, font, true, isLight, REPORT, L);
+    }
+
+    // ===== Row 3：左活跃月份走势（50%）+ 右 24 小时作息与高频词（50%） =====
+    const y3 = y2 + r2H + gap;
+    const halfW = Math.floor((w - gap) / 2);
+    const rightHalfW = w - gap - halfW;
+    {
+      drawShell(x, y3, halfW, r3H, L("活跃月份走势", "Monthly Trend"), P.a1);
+      drawMonthlyTrendCard(ctx, x, y3, halfW, r3H, P, font, false, isLight, 26, REPORT, enMode, L, rr, fmtNum);
+
+      // 右：24 小时提问分布 + 礼貌/纠偏词 Top 3
+      const rx = x + halfW + gap;
+      drawShell(rx, y3, rightHalfW, r3H, L("24 小时节律与情绪词", "24h Rhythm & Tone"), P.a2);
+      const hourly = Array.isArray(REPORT.hourly) && REPORT.hourly.length === 24 ? REPORT.hourly : new Array(24).fill(0);
+      const hMax = Math.max(1, ...hourly);
+      const late = REPORT.late_night || {};
+      const peakH = late.peak_hour != null ? late.peak_hour : hourly.indexOf(hMax);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = P.a2;
+      ctx.font = `900 19px ${font}`;
+      ctx.fillText(L(`峰值 ${String(peakH).padStart(2, "0")}:00`, `Peak ${String(peakH).padStart(2, "0")}:00`), rx + rightHalfW - 26, y3 + 39);
+      ctx.textAlign = "left";
+
+      const barLeft = rx + 26;
+      const barWTotal = rightHalfW - 52;
+      const barGap = 5;
+      const bw = Math.floor((barWTotal - barGap * 23) / 24);
+      const barBaseY = y3 + 188;
+      const barMaxH = 114;
+      ctx.beginPath();
+      ctx.moveTo(barLeft, barBaseY);
+      ctx.lineTo(barLeft + barWTotal, barBaseY);
+      ctx.strokeStyle = P.divider;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      hourly.forEach((v, i) => {
+        const bh = Math.max(6, Math.round((Number(v || 0) / hMax) * barMaxH));
+        const bx = barLeft + i * (bw + barGap);
+        const by = barBaseY - bh;
+        const isPk = i === peakH;
+        rr(ctx, bx, by, bw, bh, 4);
+        ctx.fillStyle = isPk ? P.a2 : (i < 6 ? P.a1 : (P.hm ? P.hm[3] : P.a1));
+        ctx.globalAlpha = isPk ? 1 : (i < 6 ? 0.85 : 0.48);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        if (i % 6 === 0 || i === 23) {
+          ctx.textAlign = "center";
+          ctx.fillStyle = isPk ? P.a2 : P.muted;
+          ctx.font = `700 16px ${font}`;
+          ctx.fillText(`${i}h`, bx + bw / 2, barBaseY + 22);
+          ctx.textAlign = "left";
+        }
+      });
+
+      // 下半区：礼貌词 Top 3 vs 纠偏词 Top 3
+      const tone = REPORT.tone || {};
+      const pWords = (tone.top_polite_words || []).slice(0, 3);
+      const iWords = (tone.top_impatient_words || []).slice(0, 3);
+      const sepY = barBaseY + 38;
+      ctx.beginPath();
+      ctx.moveTo(barLeft, sepY);
+      ctx.lineTo(barLeft + barWTotal, sepY);
+      ctx.strokeStyle = P.divider;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      const colW = Math.floor((barWTotal - 16) / 2);
+      const pillH = 38;
+      const pillGap = 9;
+      const listY0 = sepY + 18;
+      for (let k = 0; k < 3; k++) {
+        const py = listY0 + k * (pillH + pillGap);
+        if (pWords[k]) {
+          rr(ctx, barLeft, py, colW, pillH, 11);
+          ctx.fillStyle = P.subCard;
+          ctx.fill();
+          ctx.strokeStyle = colorWithAlpha(P.border, 0.7);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = P.polite || P.a1;
+          ctx.font = `800 18px ${font}`;
+          ctx.fillText(enMode ? `"${pWords[k].word}"` : `「${pWords[k].word}」`, barLeft + 14, py + 25);
+          ctx.textAlign = "right";
+          ctx.fillStyle = P.text;
+          ctx.font = `900 18px ${font}`;
+          ctx.fillText(fmtNum(pWords[k].count), barLeft + colW - 14, py + 25);
+          ctx.textAlign = "left";
+        }
+        if (iWords[k]) {
+          const ix = barLeft + colW + 16;
+          rr(ctx, ix, py, colW, pillH, 11);
+          ctx.fillStyle = P.subCard;
+          ctx.fill();
+          ctx.strokeStyle = colorWithAlpha(P.border, 0.7);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = P.impatient || P.a2;
+          ctx.font = `800 18px ${font}`;
+          ctx.fillText(enMode ? `"${iWords[k].word}"` : `「${iWords[k].word}」`, ix + 14, py + 25);
+          ctx.textAlign = "right";
+          ctx.fillStyle = P.text;
+          ctx.font = `900 18px ${font}`;
+          ctx.fillText(fmtNum(iWords[k].count), ix + colW - 14, py + 25);
+          ctx.textAlign = "left";
+        }
+      }
+    }
+
+    // ===== Row 4：左已解锁成就勋章 2×3（54%，6 枚全展示）+ 右本地数据源明细（46%） =====
+    const y4 = y3 + r3H + gap;
+    const r4LeftW = Math.floor((w - gap) * 0.55);
+    const r4RightW = w - gap - r4LeftW;
+    {
+      drawShell(x, y4, r4LeftW, r4H, L("已解锁成就勋章", "Achievements"), P.a2);
+      const achs = (Array.isArray(fun.achievements) ? fun.achievements : []).slice(0, 6);
+      const accentCycle = [P.a1, P.a2, P.dayC || P.a1, P.eveC || P.a2, P.lateC || P.a1, P.a1];
+      const aPad = 24;
+      const aTop = y4 + 58;
+      const aGap = 12;
+      const aCols = 2;
+      const aRows = Math.max(1, Math.ceil(achs.length / aCols));
+      const aw = Math.floor((r4LeftW - aPad * 2 - aGap) / aCols);
+      const ah = Math.floor((r4H - 58 - 20 - aGap * (aRows - 1)) / aRows);
+      achs.forEach((a, idx) => {
+        const ax = x + aPad + (idx % aCols) * (aw + aGap);
+        const ay = aTop + Math.floor(idx / aCols) * (ah + aGap);
+        const acc = accentCycle[idx % accentCycle.length];
+        rr(ctx, ax, ay, aw, ah, 14);
+        ctx.fillStyle = P.subCard;
+        ctx.fill();
+        ctx.strokeStyle = colorWithAlpha(P.border, 0.8);
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        rr(ctx, ax + 4, ay + 12, 4, Math.max(12, ah - 24), 2);
+        ctx.fillStyle = acc;
+        ctx.fill();
+
+        const titleTxt = `${a.icon || "✦"} ${enMode ? (EN_ACH_MAP[a.title] || a.title) : a.title}`;
+        ctx.fillStyle = P.text;
+        ctx.font = `800 19px ${font}`;
+        ctx.fillText(truncateWithEllipsis(ctx, titleTxt, aw - 28), ax + 18, ay + Math.round(ah * 0.42));
+
+        const proofTxt = localizeAchievementProof(a.proof, enMode);
+        ctx.fillStyle = P.muted;
+        ctx.font = `700 15.5px ${font}`;
+        ctx.fillText(truncateWithEllipsis(ctx, proofTxt, aw - 28), ax + 18, ay + Math.round(ah * 0.78));
+      });
+
+      const rx = x + r4LeftW + gap;
+      drawShell(rx, y4, r4RightW, r4H, L("本地数据源明细", "Local Sources"), P.a1);
+      drawSourcesCard(ctx, rx, y4, r4RightW, r4H, P, font, false, isLight, 26, sources, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS);
+    }
+
+    // ===== Row 5：4 列横向满宽「更多统计参考」KPI 卡带 =====
+    const y5 = y4 + r4H + gap;
+    {
+      drawShell(x, y5, w, r5H, L("更多统计参考", "More Stats"), P.a1);
+      const styleZh = fun.prompt_style || "";
+      const styleDisp = enMode ? (PROMPT_STYLE_EN[styleZh] || styleZh) : styleZh;
+      const avgCharsVal = Number(fun.avg_user_chars || 0);
+      const savedHrs = Math.round(Number(fun.saved_hours || 0));
+      const savedDays = Math.round(Number(fun.saved_workdays || (savedHrs / 8)));
+      const totalCharsWan = Math.round(Number(ov.total_chars || 0) / 10000);
+      const booksVal = Number(ov.books_equivalent || 0).toFixed(1);
+      const billVal = maskSensitive
+        ? L("已隐藏", "Hidden")
+        : ((d && d.costDisplay) ? String(d.costDisplay) : `$${Math.round(Number(ov.estimated_cost_usd || 0)).toLocaleString("en-US")}`);
+
+      const kpis = [
+        {
+          label: L("提问字数中位数", "Median Prompt"),
+          val: enMode ? `${fmtNum(avgCharsVal)} ch` : `${fmtNum(avgCharsVal)}字`,
+          sub: styleDisp ? L(`${styleDisp} · 单次手打`, `${styleDisp} style`) : L("单次手打中位数", "Median typed"),
+          col: P.text,
+          acc: P.a1
+        },
+        {
+          label: L("等效《三体》全集", "Three-Body Equiv."),
+          val: enMode ? `${booksVal}×` : `${booksVal}套`,
+          sub: enMode ? `${fmtNum(Math.round(Number(ov.total_chars || 0) / 1000))}K total chars` : `总交互约 ${fmtNum(totalCharsWan)} 万字`,
+          col: P.a1,
+          acc: P.eveC || P.a1
+        },
+        {
+          label: L("等价节省工时", "Est. Time Saved"),
+          val: `${fmtNum(savedHrs)}h`,
+          sub: enMode ? `≈ ${fmtNum(savedDays)} standard workdays` : `≈ ${fmtNum(savedDays)} 个标准工作日`,
+          col: P.text,
+          acc: P.dayC || P.a1
+        },
+        {
+          label: L("估算 API 账单", "Est. API Cost"),
+          val: billVal,
+          sub: maskSensitive
+            ? L("已开启隐私脱敏保护", "Privacy mask enabled")
+            : L(`≈ ${fmtNum(Number(fun.coffee_cups || 0))} 杯美式咖啡`, `≈ ${fmtNum(Number(fun.coffee_cups || 0))} coffees`),
+          col: maskSensitive ? P.muted : (P.a2 || P.text),
+          acc: maskSensitive ? P.muted : (P.a2 || P.a1)
+        }
+      ];
+
+      const kPad = 24;
+      const kGap = 16;
+      const kw = Math.floor((w - kPad * 2 - kGap * 3) / 4);
+      const ky = y5 + 56;
+      const kh = r5H - 56 - 20;
+      kpis.forEach((kp, idx) => {
+        const kx = x + kPad + idx * (kw + kGap);
+        rr(ctx, kx, ky, kw, kh, 16);
+        ctx.fillStyle = P.subCard;
+        ctx.fill();
+        ctx.strokeStyle = colorWithAlpha(P.border, 0.85);
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        rr(ctx, kx + 18, ky + 13, 24, 3.5, 1.8);
+        ctx.fillStyle = kp.acc;
+        ctx.fill();
+
+        ctx.fillStyle = P.muted;
+        ctx.font = `700 17px ${font}`;
+        ctx.fillText(kp.label, kx + 18, ky + 38);
+
+        const vFs = fitFontSize(ctx, kp.val, kw - 36, 40, 22, font, 900);
+        ctx.fillStyle = kp.col;
+        ctx.font = `900 ${vFs}px ${font}`;
+        ctx.fillText(kp.val, kx + 18, ky + 84);
+
+        ctx.fillStyle = colorWithAlpha(P.sub, 0.82);
+        ctx.font = `600 15px ${font}`;
+        ctx.fillText(truncateWithEllipsis(ctx, kp.sub, kw - 36), kx + 18, ky + kh - 16);
+      });
+    }
+  }
+
+  /**
+   * 导出全局函数：绘制主海报底部「详细数据洞察」6 宫格可视化区（以及独立 P2 精装页）
    */
   function drawInsightsSection(ctx, x, y, w, h, P, font, d, isWide, helpers) {
     if (!ctx || !Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return;
@@ -1273,6 +1735,19 @@
     };
     const safeFont = font || '-apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     const isLight = isLightPalette(palette);
+
+    // 独立 3:4 精装 P2 页（showHeading === false && cols === 2 && h >= 1200）走专属 5 行 Bento 紧凑布局
+    if (H.showHeading === false && H.cols === 2 && h >= 1200) {
+      ctx.save();
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.globalAlpha = 1;
+      drawBentoPortraitPage(ctx, x, y, w, h, palette, safeFont, d, isLight, {
+        REPORT, fun, ov, sources, maskSensitive, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS, EN_ACH_MAP
+      });
+      ctx.restore();
+      return;
+    }
 
     const gap = H.cols === 2 ? 24 : 20;
     const cols = H.cols === 2 ? 2 : 3;
