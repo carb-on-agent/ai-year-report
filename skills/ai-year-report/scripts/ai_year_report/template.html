@@ -501,8 +501,7 @@
     padding: 10px 18px 16px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    justify-content: center;
     font-size: 10.5px;
     font-weight: 700;
     white-space: nowrap;
@@ -678,7 +677,6 @@
     <div class="story-body" id="storyBody"></div>
 
     <div class="story-foot">
-      <span id="storyHint">轻点右侧翻页 · 空格暂停</span>
       <span>github.com/carb-on-agent/ai-year-report</span>
     </div>
   </div>
@@ -3436,16 +3434,15 @@ const REPORT = /*__WRAPPED_DATA__*/;
         ? L(`从 ${escHtml(fmtDateShort(firstMs.date))} 第一次唤醒 AI 开始，这一年从未孤单。`, `Ever since your first prompt on ${escHtml(fmtDateShort(firstMs.date))}, you never coded alone.`)
         : L(`每一行代码、每一次灵光一闪，都悄悄留在了本机日志里。`, `Every refactor and late-night spark is captured in your local logs.`);
       html = `
-        <div class="s-eyebrow s-anim" style="--d:40ms">${L("CHAPTER 01 · 年度启幕", "CHAPTER 01 · OPENING")}</div>
-        <div class="s-title s-anim" style="--d:110ms">${L(`${year}，你与 AI 并肩走过了`, `In ${year}, you shipped with AI for`)}</div>
-        <div class="s-mega s-pop" style="--d:180ms"><span data-count-to="${Number(ov.active_days || 0)}" data-count-mode="int">0</span><span style="font-size:24px;margin-left:6px">${L("天", "days")}</span></div>
-        <div class="s-sub s-anim" style="--d:250ms">${firstLine}</div>
-        <div class="s-kpi-grid s-anim" style="--d:320ms">
+        <div class="s-title s-anim" style="--d:60ms">${L(`${year}，你与 AI 并肩走过了`, `In ${year}, you shipped with AI for`)}</div>
+        <div class="s-mega s-pop" style="--d:140ms"><span data-count-to="${Number(ov.active_days || 0)}" data-count-mode="int">0</span><span style="font-size:24px;margin-left:6px">${L("天", "days")}</span></div>
+        <div class="s-sub s-anim" style="--d:210ms">${firstLine}</div>
+        <div class="s-kpi-grid s-anim" style="--d:280ms">
           <div class="s-kpi"><div class="s-kpi-val" data-count-to="${Number(ov.total_sessions || 0)}">0</div><div class="s-kpi-lbl">${L("次会话", "Sessions")}</div></div>
           <div class="s-kpi"><div class="s-kpi-val" data-count-to="${Number(ov.total_turns || 0)}">0</div><div class="s-kpi-lbl">${L("轮对话", "Turns")}</div></div>
           <div class="s-kpi"><div class="s-kpi-val" data-count-to="${Number(ov.longest_streak || 0)}">0</div><div class="s-kpi-lbl">${L("天最长连击", "Day Streak")}</div></div>
         </div>
-        <div class="s-card s-anim" style="--d:400ms;display:flex;justify-content:space-between;align-items:center">
+        <div class="s-card s-anim" style="--d:360ms;display:flex;justify-content:space-between;align-items:center">
           <span style="font-size:13px;color:var(--story-sub)">${L("全年累计调度 Agent 工具", "Total Agent Tool Calls")}</span>
           <strong style="font-size:20px;color:var(--story-a2)"><span data-count-to="${Number(ov.tool_calls || 0)}">0</span>${L(" 次", "")}</strong>
         </div>`;
@@ -3456,11 +3453,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const extraRightLbl = savedDays >= 1 ? L("估算省下工时", "Est. Time Saved") : L("AI 输出 / 输入", "AI Output / Input");
       const extraRightVal = savedDays >= 1 ? L(`${savedDays.toFixed(1)} 工作日`, `${savedDays.toFixed(1)} workdays`) : L(`${Number(fun.ai_reply_ratio || 0).toFixed(1)} 倍`, `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`);
       html = `
-        <div class="s-eyebrow s-anim" style="--d:40ms">${L("CHAPTER 02 · 算力爆发", "CHAPTER 02 · COMPUTE")}</div>
-        <div class="s-title s-anim" style="--d:110ms">${L("这一年你一共燃烧了", "This year you burned through")}</div>
-        <div class="s-mega s-pop" style="--d:180ms;font-size:50px" data-count-to="${Number(ov.estimated_tokens || 0)}" data-count-mode="tokens">0</div>
-        <div class="s-sub s-anim" style="--d:240ms">${L("Token", "Tokens")} · <strong style="color:var(--story-text)">${escHtml(bookText)}</strong></div>
-        <div class="s-card s-anim" style="--d:310ms">
+        <div class="s-title s-anim" style="--d:60ms">${L("这一年你一共燃烧了", "This year you burned through")}</div>
+        <div class="s-mega s-pop" style="--d:140ms;font-size:50px" data-count-to="${Number(ov.estimated_tokens || 0)}" data-count-mode="tokens">0</div>
+        <div class="s-sub s-anim" style="--d:200ms">${L("Token", "Tokens")} · <strong style="color:var(--story-text)">${escHtml(bookText)}</strong></div>
+        <div class="s-card s-anim" style="--d:270ms">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
             <span style="font-size:13px;color:var(--story-sub)">${maskSensitive ? L("账单已隐私脱敏", "API Cost Hidden") : L("API 等价算力账单", "Est. API Equivalent")}</span>
             <strong style="font-size:24px;color:var(--story-a1)">${escHtml(maskSensitive ? (d.heroTokenBadge || L("高强度输出", "High Output")) : d.costDisplay)}</strong>
@@ -3470,7 +3466,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
             <span>${L("输出", "Output")} ${escHtml(fmtTokensZh(ov.output_tokens))}</span>
           </div>
         </div>
-        <div class="s-card s-anim" style="--d:390ms;display:flex;justify-content:space-between;align-items:center">
+        <div class="s-card s-anim" style="--d:350ms;display:flex;justify-content:space-between;align-items:center">
           <span style="font-size:13px;color:var(--story-sub)">${escHtml(extraRightLbl)}</span>
           <strong style="font-size:19px;color:var(--story-a2)">${escHtml(extraRightVal)}</strong>
         </div>`;
@@ -3486,39 +3482,37 @@ const REPORT = /*__WRAPPED_DATA__*/;
               <span style="color:${col}">${Number(m.displayPct || 0).toFixed(1)}%</span>
             </div>
             <div class="s-bar-track">
-              <div class="s-bar-fill" style="width:${pct}%;background:${col};--d:${240 + mi * 90}ms"></div>
+              <div class="s-bar-fill" style="width:${pct}%;background:${col};--d:${220 + mi * 90}ms"></div>
             </div>
           </div>`;
       }).join("");
       const sourceTags = sources.slice(0, 5).map(s => `<span class="s-tag">${escHtml(s.label)} · ${Number(s.pct || 0).toFixed(0)}%</span>`).join("");
       html = `
-        <div class="s-eyebrow s-anim" style="--d:40ms">${L("CHAPTER 03 · 偏爱阵容", "CHAPTER 03 · FAVORITE STACK")}</div>
-        <div class="s-title s-anim" style="--d:110ms">${L("你最离不开", "Your go-to model:")} <span style="color:var(--story-a1)">${escHtml(d.topModel.family)}</span></div>
-        <div class="s-sub s-anim" style="--d:170ms">${L("主力工具是", "Top workspace:")} <strong style="color:var(--story-text)">${escHtml(d.topSource.label)}</strong> (${Number(d.topSource.pct || 0).toFixed(1)}%)</div>
-        <div class="s-card s-anim" style="--d:220ms">${barsHtml || `<div style="font-size:13px;color:var(--story-muted)">${L("暂无模型分布数据", "No model breakdown available")}</div>`}</div>
-        ${sourceTags ? `<div class="s-tags s-anim" style="--d:420ms">${sourceTags}</div>` : ""}`;
+        <div class="s-title s-anim" style="--d:60ms">${L("你最离不开", "Your go-to model:")} <span style="color:var(--story-a1)">${escHtml(d.topModel.family)}</span></div>
+        <div class="s-sub s-anim" style="--d:130ms">${L("主力工具是", "Top workspace:")} <strong style="color:var(--story-text)">${escHtml(d.topSource.label)}</strong> (${Number(d.topSource.pct || 0).toFixed(1)}%)</div>
+        <div class="s-card s-anim" style="--d:190ms">${barsHtml || `<div style="font-size:13px;color:var(--story-muted)">${L("暂无模型分布数据", "No model breakdown available")}</div>`}</div>
+        ${sourceTags ? `<div class="s-tags s-anim" style="--d:380ms">${sourceTags}</div>` : ""}`;
     } else if (idx === 3) {
       const hMax = Math.max(1, ...hourly);
       const bars = hourly.map((v, hi) => {
         const pxH = Math.max(8, Math.round((v / hMax) * 64));
         const col = hi === peakH ? P.a2 : (hi < 6 ? P.a1 : P.hm[3]);
         const op = hi === peakH ? 1 : (hi < 6 ? 0.85 : 0.45);
-        return `<div class="s-spec-bar" style="height:${pxH}px;background:${col};opacity:${op};--d:${180 + hi * 16}ms"></div>`;
+        return `<div class="s-spec-bar" style="height:${pxH}px;background:${col};opacity:${op};--d:${160 + hi * 16}ms"></div>`;
       }).join("");
       const latestDateText = fmtDateShort(d.latest.date) ? `${fmtDateShort(d.latest.date)} · ` : "";
       html = `
-        <div class="s-eyebrow s-anim" style="--d:40ms">${L("CHAPTER 04 · 深夜名场面", "CHAPTER 04 · LATE NIGHT")}</div>
-        <div class="s-title s-anim" style="--d:110ms">${L("那一晚，你还没睡", "Still shipping after midnight")}</div>
-        <div class="s-mega accent2 s-pop" style="--d:180ms">${escHtml(d.latest.time || "--:--")}</div>
-        <div class="s-sub s-anim" style="--d:240ms">${escHtml(latestDateText)}${L(`凌晨 00–06 点占比 <strong style="color:var(--story-text)">${dp.late}%</strong> · 高峰时段 ${String(peakH).padStart(2, "0")}:00`, `00–06h share <strong style="color:var(--story-text)">${dp.late}%</strong> · Peak ${String(peakH).padStart(2, "0")}:00`)}</div>
-        <div class="s-card s-anim" style="--d:300ms">
+        <div class="s-title s-anim" style="--d:60ms">${L("那一晚，你还没睡", "Still shipping after midnight")}</div>
+        <div class="s-mega accent2 s-pop" style="--d:140ms">${escHtml(d.latest.time || "--:--")}</div>
+        <div class="s-sub s-anim" style="--d:200ms">${escHtml(latestDateText)}${L(`凌晨 00–06 点占比 <strong style="color:var(--story-text)">${dp.late}%</strong> · 高峰时段 ${String(peakH).padStart(2, "0")}:00`, `00–06h share <strong style="color:var(--story-text)">${dp.late}%</strong> · Peak ${String(peakH).padStart(2, "0")}:00`)}</div>
+        <div class="s-card s-anim" style="--d:260ms">
           <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--story-muted);margin-bottom:4px">
             <span>${L("24 小时真实提问频谱", "24h Activity Spectrum")}</span>
             <span>0h · 12h · 23h</span>
           </div>
           <div class="s-spectrum">${bars}</div>
         </div>
-        <div class="s-card s-anim" style="--d:420ms;display:flex;justify-content:space-between;align-items:center">
+        <div class="s-card s-anim" style="--d:380ms;display:flex;justify-content:space-between;align-items:center">
           <div>
             <div style="font-size:12px;color:var(--story-muted)">${L("全年单次最长硬仗", "Longest Marathon Session")}</div>
             <div style="font-size:13px;color:var(--story-sub);margin-top:2px">${escHtml(d.longest.source || "AI")} ${escHtml(fmtDateShort(d.longest.date))}</div>
@@ -3527,34 +3521,32 @@ const REPORT = /*__WRAPPED_DATA__*/;
         </div>`;
     } else if (idx === 4) {
       html = `
-        <div class="s-eyebrow s-anim" style="--d:40ms">${L("CHAPTER 05 · 对话脾气", "CHAPTER 05 · PROMPT VIBE")}</div>
-        <div class="s-title s-anim" style="--d:110ms">${L("在 AI 眼里，你是", "To your AI, you're a")}<br/><span style="color:var(--story-a1)">${isEn() ? escHtml(styleLabel) : `「${escHtml(styleLabel)}」`}</span></div>
-        <div class="s-sub s-anim" style="--d:180ms">${L(`礼貌用语占比 <strong style="color:var(--story-text)">${d.politePct}%</strong> · 周末加班占比 ${Number(fun.weekend_pct || 0).toFixed(1)}%`, `Polite rate <strong style="color:var(--story-text)">${d.politePct}%</strong> · Weekend share ${Number(fun.weekend_pct || 0).toFixed(1)}%`)}</div>
-        <div class="s-card s-anim" style="--d:250ms">
+        <div class="s-title s-anim" style="--d:60ms">${L("在 AI 眼里，你是", "To your AI, you're a")}<br/><span style="color:var(--story-a1)">${isEn() ? escHtml(styleLabel) : `「${escHtml(styleLabel)}」`}</span></div>
+        <div class="s-sub s-anim" style="--d:140ms">${L(`礼貌用语占比 <strong style="color:var(--story-text)">${d.politePct}%</strong> · 周末加班占比 ${Number(fun.weekend_pct || 0).toFixed(1)}%`, `Polite rate <strong style="color:var(--story-text)">${d.politePct}%</strong> · Weekend share ${Number(fun.weekend_pct || 0).toFixed(1)}%`)}</div>
+        <div class="s-card s-anim" style="--d:210ms">
           <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;margin-bottom:8px">
             <span style="color:${P.polite}">${L(`礼貌「${escHtml(d.topPolite.word)}」${fmtNum(d.topPolite.count)} 次`, `Polite "${escHtml(d.topPolite.word)}" ×${fmtNum(d.topPolite.count)}`)}</span>
             <span style="color:${P.impatient}">${L(`纠偏「${escHtml(d.topImp.word)}」${fmtNum(d.topImp.count)} 次`, `Pushback "${escHtml(d.topImp.word)}" ×${fmtNum(d.topImp.count)}`)}</span>
           </div>
           <div class="s-bar-track" style="display:flex;gap:3px;height:12px;background:transparent">
-            <div class="s-bar-fill" style="width:${politeBarPct}%;background:${P.polite};--d:320ms"></div>
-            <div class="s-bar-fill" style="width:${100 - politeBarPct}%;background:${P.impatient};--d:380ms"></div>
+            <div class="s-bar-fill" style="width:${politeBarPct}%;background:${P.polite};--d:280ms"></div>
+            <div class="s-bar-fill" style="width:${100 - politeBarPct}%;background:${P.impatient};--d:340ms"></div>
           </div>
         </div>
-        <div class="s-card s-anim" style="--d:370ms;text-align:center;padding:18px 16px">
+        <div class="s-card s-anim" style="--d:330ms;text-align:center;padding:18px 16px">
           <div style="font-size:12px;color:var(--story-muted);margin-bottom:6px">${L("全年最高频口头禅", "Most Used Catchphrase")}</div>
           <div style="font-size:30px;font-weight:900;color:var(--story-a2)">${isEn() ? `"${escHtml(d.topPhrase.phrase)}"` : `「${escHtml(d.topPhrase.phrase)}」`}</div>
           <div style="font-size:12px;color:var(--story-sub);margin-top:6px">${L(`今年一共脱口而出 <strong>${fmtNum(d.topPhrase.count)}</strong> 次`, `Repeated <strong>${fmtNum(d.topPhrase.count)}</strong> times this year`)}</div>
         </div>`;
     } else {
       const roastHtml = d.roastLine
-        ? `<div class="s-roast-box s-anim" style="--d:260ms">${isEn() ? `"${escHtml(d.roastLine)}"` : `「${escHtml(d.roastLine)}」`}</div>`
+        ? `<div class="s-roast-box s-anim" style="--d:220ms">${isEn() ? `"${escHtml(d.roastLine)}"` : `「${escHtml(d.roastLine)}」`}</div>`
         : "";
       html = `
-        <div class="s-eyebrow s-anim" style="--d:40ms">${L(`FINALE · ${year} 年度人格揭晓`, `FINALE · YOUR ${year} AI PERSONA`)}</div>
-        <div class="s-title s-pop" style="--d:120ms;font-size:36px;color:var(--story-a1)">${escHtml(d.personaTitle)}</div>
-        ${d.tierLabel ? `<div class="s-tags s-anim" style="--d:190ms;margin-top:0;margin-bottom:6px"><span class="s-tag">${escHtml(d.tierLabel)}</span><span class="s-tag">${escHtml(styleLabel)}</span></div>` : ""}
+        <div class="s-title s-pop" style="--d:80ms;font-size:36px;color:var(--story-a1)">${escHtml(d.personaTitle)}</div>
+        ${d.tierLabel ? `<div class="s-tags s-anim" style="--d:150ms;margin-top:0;margin-bottom:6px"><span class="s-tag">${escHtml(d.tierLabel)}</span><span class="s-tag">${escHtml(styleLabel)}</span></div>` : ""}
         ${roastHtml}
-        <div class="s-cta-stack s-anim" style="--d:350ms">
+        <div class="s-cta-stack s-anim" style="--d:310ms">
           <button type="button" class="story-cta" id="storyToVideoBtn">${L("导出 9:16 抖音 / X / 小红书短视频", "Export 9:16 Wrapped Video (MP4/WebM)")}</button>
           <div class="s-cta-row">
             <button type="button" class="primary" id="storyToPosterBtn">${L("保存高清海报 PNG", "Save HD Poster PNG")}</button>
@@ -3577,11 +3569,6 @@ const REPORT = /*__WRAPPED_DATA__*/;
     if (toCopy) toCopy.addEventListener("click", (e) => { e.stopPropagation(); closeStoryMode(); openShareModal(isEn() ? "x" : "xhs"); });
     const replayBtn = document.getElementById("storyReplayBtn");
     if (replayBtn) replayBtn.addEventListener("click", (e) => { e.stopPropagation(); goToStorySlide(0); });
-
-    document.getElementById("storyHint").textContent =
-      idx === STORY_SLIDE_COUNT - 1
-        ? L("最后一幕 · 导出海报或短视频去晒单吧", "Finale · Save your poster or video to share")
-        : L(`第 ${idx + 1}/${STORY_SLIDE_COUNT} 幕 · 轻点右侧翻页`, `Slide ${idx + 1}/${STORY_SLIDE_COUNT} · Tap right to continue`);
   }
 
   function updateStoryProgressBars() {
@@ -3915,9 +3902,6 @@ const REPORT = /*__WRAPPED_DATA__*/;
     ctx.fillStyle = P.muted;
     ctx.font = `800 26px ${font}`;
     ctx.fillText(`${year} AI YEAR REPORT`, pad, 120);
-    ctx.textAlign = "right";
-    ctx.fillText(`0${sceneIdx + 1} / 0${scenes.length}`, W - pad, 120);
-    ctx.textAlign = "left";
 
     // 3) 每一幕核心内容（通透磨砂玻璃卡片 + 平滑淡入与上移）
     ctx.save();
@@ -3930,19 +3914,6 @@ const REPORT = /*__WRAPPED_DATA__*/;
       : (currentTheme === "netease"
         ? "rgba(28,10,16,0.64)"
         : (currentTheme === "terminal" ? "rgba(6,20,10,0.68)" : "rgba(11,18,38,0.62)"));
-
-    function drawTag(text, y) {
-      ctx.font = `800 28px ${font}`;
-      const tw = ctx.measureText(text).width + 44;
-      rr(ctx, pad, y, tw, 52, 26);
-      ctx.fillStyle = videoGlassFill;
-      ctx.fill();
-      ctx.strokeStyle = P.border;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = P.a1;
-      ctx.fillText(text, pad + 22, y + 36);
-    }
 
     function drawCard(x, y, w, h, borderCol) {
       rr(ctx, x, y, w, h, 30);
@@ -3963,7 +3934,6 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const countP = easeOutCubic(Math.min(1, localMs / 1050));
 
     if (sceneIdx === 0) {
-      drawTag(L("CHAPTER 01 · 年度启幕", "CHAPTER 01 · OPENING"), 330);
       ctx.fillStyle = P.text; ctx.font = `900 ${isEn() ? 64 : 72}px ${font}`;
       ctx.fillText(L(`${year}，你与 AI 并肩`, `In ${year}, you shipped with AI`), pad, 480);
       const daysVal = Math.round(Number(ov.active_days || 0) * countP);
@@ -3999,7 +3969,6 @@ const REPORT = /*__WRAPPED_DATA__*/;
         ctx.textAlign = "left";
       });
     } else if (sceneIdx === 1) {
-      drawTag(L("CHAPTER 02 · 算力爆发", "CHAPTER 02 · COMPUTE"), 330);
       ctx.fillStyle = P.text; ctx.font = `900 ${isEn() ? 62 : 68}px ${font}`;
       ctx.fillText(L("全年一共燃烧了", "Total tokens burned"), pad, 476);
       const tokStr = fmtTokensZh(Number(ov.estimated_tokens || 0) * countP);
@@ -4030,7 +3999,6 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillText(savedDays >= 1 ? L(`${savedDays.toFixed(1)} 个工作日`, `${savedDays.toFixed(1)} workdays`) : L(`${Number(fun.ai_reply_ratio || 0).toFixed(1)} 倍`, `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`), W - pad - 42, 1222);
       ctx.textAlign = "left";
     } else if (sceneIdx === 2) {
-      drawTag(L("CHAPTER 03 · 偏爱阵容", "CHAPTER 03 · FAVORITE STACK"), 310);
       ctx.fillStyle = P.text; ctx.font = `900 ${isEn() ? 60 : 66}px ${font}`;
       ctx.fillText(L("你最离不开的模型", "Your go-to AI model"), pad, 456);
       const mSz = fitFontSize(ctx, d.topModel.family, innerW - 220, 112, 64, font, 900);
@@ -4060,7 +4028,6 @@ const REPORT = /*__WRAPPED_DATA__*/;
         ctx.fill();
       });
     } else if (sceneIdx === 3) {
-      drawTag(L("CHAPTER 04 · 深夜名场面", "CHAPTER 04 · LATE NIGHT"), 310);
       ctx.fillStyle = P.text; ctx.font = `900 ${isEn() ? 60 : 66}px ${font}`;
       ctx.fillText(L("那一晚，你还没睡", "Still coding after midnight"), pad, 456);
       ctx.fillStyle = P.a2; ctx.font = `900 168px ${font}`;
@@ -4091,7 +4058,6 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillStyle = P.a1; ctx.font = `900 64px ${font}`;
       ctx.fillText(L(`${fmtNum(Math.round(Number(d.longest.turns || 0) * countP))} 轮对话`, `${fmtNum(Math.round(Number(d.longest.turns || 0) * countP))} turns`), pad + 40, 1308);
     } else if (sceneIdx === 4) {
-      drawTag(L("CHAPTER 05 · 对话脾气", "CHAPTER 05 · PROMPT VIBE"), 320);
       ctx.fillStyle = P.text; ctx.font = `900 64px ${font}`;
       ctx.fillText(L("在 AI 眼里，你是", "To your AI, you're a"), pad, 462);
       const stDisplay = isEn() ? d.styleLabel : `「${d.styleLabel}」`;
@@ -4131,7 +4097,6 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillText(L(`全年出现 ${fmtNum(d.topPhrase.count)} 次`, `Repeated ${fmtNum(d.topPhrase.count)} times`), W / 2, 1282);
       ctx.textAlign = "left";
     } else if (sceneIdx === 5) {
-      drawTag(L(`FINALE · ${year} 年度人格`, `FINALE · ${year} AI PERSONA`), 340);
       const pSz = fitFontSize(ctx, d.personaTitle, innerW, 124, 68, font, 900);
       ctx.fillStyle = P.a1; ctx.font = `900 ${pSz}px ${font}`;
       ctx.fillText(d.personaTitle, pad, 540);
