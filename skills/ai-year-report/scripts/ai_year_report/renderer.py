@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -12,7 +14,14 @@ from typing import Any, Mapping, Optional, Tuple, Union
 from urllib.parse import urlencode
 
 DATA_PLACEHOLDER = "/*__WRAPPED_DATA__*/"
+INSIGHTS_VIZ_PLACEHOLDER = "/*__INSIGHTS_VIZ_JS__*/"
+STORY_AUDIO_PLACEHOLDER = "/*__STORY_AUDIO_JS__*/"
+BGM_URI_PLACEHOLDER = "/*__BGM_DATA_URI__*/"
+
 TEMPLATE_PATH = Path(__file__).with_name("template.html")
+INSIGHTS_VIZ_PATH = Path(__file__).with_name("insights_viz.js")
+STORY_AUDIO_PATH = Path(__file__).with_name("story_audio.js")
+BGM_AUDIO_PATH = Path(__file__).with_name("bgm.m4a")
 
 POSTER_DIMENSIONS = {
     "3:4": (1500, 2680),
@@ -38,23 +47,66 @@ def _serialize_json_for_script(data: Mapping[str, Any]) -> str:
     )
 
 
+def _sanitize_inline_js(code: str) -> str:
+    """防止内联 JS 中意外包含 `</script>` 闭合标签截断 HTML 文档。"""
+    return re.sub(r"</(script)", r"<\/\1", code, flags=re.IGNORECASE)
+
+
+def _load_bgm_data_uri(bgm_path: Path = BGM_AUDIO_PATH) -> str:
+    """读取仓库内置默认配乐文件并编码为离线 base64 data URI；缺失时安全返回空串。"""
+    if not bgm_path.is_file():
+        return ""
+    raw = bgm_path.read_bytes()
+    if not raw:
+        return ""
+    ext = bgm_path.suffix.lower()
+    mime = {
+        ".m4a": "audio/mp4",
+        ".mp4": "audio/mp4",
+        ".mp3": "audio/mpeg",
+        ".ogg": "audio/ogg",
+        ".wav": "audio/wav",
+    }.get(ext, "audio/mp4")
+    b64 = base64.b64encode(raw).decode("ascii")
+    return f"data:{mime};base64,{b64}"
+
+
 def render_html(
     report_dict: Mapping[str, Any],
     output_path: Optional[Union[str, Path]] = None,
 ) -> str:
-    """将 WrappedReport 字典注入单文件 HTML 模板，可选写入磁盘并返回 HTML 字符串。"""
+    """将 WrappedReport 字典与离线可视化/配乐模块注入单文件 HTML 模板，可选写入磁盘并返回 HTML 字符串。"""
     if not isinstance(report_dict, Mapping):
         raise TypeError("report_dict 必须为字典或 Mapping 类型")
 
     if not TEMPLATE_PATH.is_file():
         raise FileNotFoundError(f"未找到 HTML 模板文件: {TEMPLATE_PATH}")
+    if not INSIGHTS_VIZ_PATH.is_file():
+        raise FileNotFoundError(f"未找到洞察可视化模块: {INSIGHTS_VIZ_PATH}")
+    if not STORY_AUDIO_PATH.is_file():
+        raise FileNotFoundError(f"未找到离线音频引擎模块: {STORY_AUDIO_PATH}")
 
     template_text = TEMPLATE_PATH.read_text(encoding="utf-8")
-    if DATA_PLACEHOLDER not in template_text:
-        raise ValueError(f"模板文件缺少数据占位符: {DATA_PLACEHOLDER}")
+    for placeholder in (
+        DATA_PLACEHOLDER,
+        INSIGHTS_VIZ_PLACEHOLDER,
+        STORY_AUDIO_PLACEHOLDER,
+        BGM_URI_PLACEHOLDER,
+    ):
+        if placeholder not in template_text:
+            raise ValueError(f"模板文件缺少占位符: {placeholder}")
 
     safe_json = _serialize_json_for_script(report_dict)
-    rendered = template_text.replace(DATA_PLACEHOLDER, safe_json, 1)
+    bgm_uri_literal = json.dumps(_load_bgm_data_uri(BGM_AUDIO_PATH), ensure_ascii=True)
+    insights_viz_js = _sanitize_inline_js(INSIGHTS_VIZ_PATH.read_text(encoding="utf-8"))
+    story_audio_js = _sanitize_inline_js(STORY_AUDIO_PATH.read_text(encoding="utf-8"))
+
+    rendered = (
+        template_text.replace(DATA_PLACEHOLDER, safe_json, 1)
+        .replace(BGM_URI_PLACEHOLDER, bgm_uri_literal, 1)
+        .replace(INSIGHTS_VIZ_PLACEHOLDER, insights_viz_js, 1)
+        .replace(STORY_AUDIO_PLACEHOLDER, story_audio_js, 1)
+    )
 
     if output_path is not None:
         dest = Path(output_path)

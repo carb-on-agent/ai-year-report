@@ -722,6 +722,78 @@ class TestAnalytics(unittest.TestCase):
         self.assertEqual(report.overview["total_sessions"], 1)
         self.assertEqual(report.late_night["latest_moment"]["time"], expected_local.strftime("%H:%M"))
 
+    def test_keyword_extraction_filters_framework_noise_and_keeps_tech_terms(self) -> None:
+        sessions = [
+            SessionRecord(
+                session_id="kw-clean-1",
+                source="claude_code",
+                source_label="Claude Code",
+                started_at="2026-08-12T15:00:00",
+                model_family="Claude",
+                messages=[
+                    MessageRecord(
+                        role="user",
+                        text=(
+                            "请帮我用 Python 和 gurobi 求解论文里的调度算法模型，并用 Canvas 可视化实验预测数据，"
+                            "顺便结合 Prompt 和 Agent 优化审稿回复；"
+                            "忽略 orca_session_id attachment attached folders instructions documents "
+                            "coordinator png image file path tmp task number title order "
+                            "orchestration distinguish mentioned asks helper ask finish editor scripts "
+                            "workflow harness explicitly prefer separate specify "
+                            "screenshot.png app.py https://example.com/report/order <attached_file>v1.2.3</attached_file>"
+                        ),
+                        timestamp="2026-08-12T15:00:00",
+                    )
+                ],
+            )
+        ]
+        report = analyze_sessions(sessions, year=2026)
+        kw_words = {k["word"] for k in report.top_keywords}
+        kw_lower = {w.lower() for w in kw_words}
+
+        for expected in ("Python", "Gurobi", "Canvas", "Prompt", "Agent", "模型", "论文", "数据", "算法", "实验", "预测", "优化", "审稿"):
+            self.assertIn(expected, kw_words, f"期望保留真实技术/领域关键词: {expected}")
+
+        for noise in (
+            "orca_session_id",
+            "orca",
+            "attachment",
+            "attached",
+            "folders",
+            "instructions",
+            "documents",
+            "coordinator",
+            "png",
+            "image",
+            "file",
+            "path",
+            "tmp",
+            "task",
+            "number",
+            "title",
+            "order",
+            "orchestration",
+            "distinguish",
+            "mentioned",
+            "asks",
+            "helper",
+            "ask",
+            "finish",
+            "editor",
+            "scripts",
+            "workflow",
+            "harness",
+            "explicitly",
+            "prefer",
+            "separate",
+            "specify",
+            "screenshot.png",
+            "app.py",
+            "attached_file",
+            "v1.2.3",
+        ):
+            self.assertNotIn(noise, kw_lower, f"框架或通用噪点词不应进入关键词列表: {noise}")
+
 
 class TestCLI(unittest.TestCase):
     def test_cli_from_json_with_commentary_and_outputs(self) -> None:

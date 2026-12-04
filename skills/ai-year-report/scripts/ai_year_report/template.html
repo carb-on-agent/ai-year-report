@@ -825,6 +825,11 @@
 
 <script>
 const REPORT = /*__WRAPPED_DATA__*/;
+window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
+/*__INSIGHTS_VIZ_JS__*/
+;
+/*__STORY_AUDIO_JS__*/
+;
 
 (function () {
   const MODEL_COLORS = {
@@ -1499,238 +1504,23 @@ const REPORT = /*__WRAPPED_DATA__*/;
     }
   }
 
-  // 详细数据洞察 6 宫格（直接融入主海报底部画布，实现网页与导出 PNG 浑然一体）
+  // 详细数据洞察 6 宫格（由内联模块 insights_viz.js 渲染：五边形雷达 / 成就勋章 / 数据源占比条 / 趋势面积图 / 螺旋词云 / 2×2 统计卡）
   function drawInsightsSection(ctx, x, y, w, h, P, font, d, isWide) {
-    const gap = 20;
-    const cols = 3;
-    const rows = 2;
-    const headH = 44;
-    const cw = Math.floor((w - gap * (cols - 1)) / cols);
-    const ch = Math.floor((h - headH - gap * (rows - 1)) / rows);
-
-    // 统一小节标题
-    rr(ctx, x, y + 6, 6, 26, 3);
-    ctx.fillStyle = P.a1; ctx.fill();
-    ctx.fillStyle = P.text; ctx.font = `900 26px ${font}`;
-    ctx.fillText(L("详细数据洞察", "Detailed Insights"), x + 16, y + 28);
-
-    const gridY0 = y + headH;
-    const cardPad = isWide ? 28 : 22;
-
-    function drawCardShell(cx, cy, title) {
-      rr(ctx, cx, cy, cw, ch, 24);
-      ctx.fillStyle = P.card;
-      ctx.fill();
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = P.border;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx + 24, cy + 1); ctx.lineTo(cx + cw - 24, cy + 1);
-      ctx.strokeStyle = P.topLight; ctx.lineWidth = 1.4; ctx.stroke();
-
-      ctx.fillStyle = P.sub;
-      ctx.font = `800 22px ${font}`;
-      ctx.fillText(title, cx + cardPad, cy + 38);
-    }
-
-    const RADAR_EN = {
-      "熬夜指数": "Night Owl",
-      "礼貌指数": "Politeness",
-      "指挥欲": "Tooling",
-      "死磕度": "Persistence",
-      "专一度": "Focus"
-    };
-    const PROMPT_STYLE_EN = {
-      "惜字如金派": "Concise",
-      "精准指令官": "Focused",
-      "小作文大师": "Detailed"
-    };
-
-    // 卡片 1：五维能力雷达
-    {
-      const cx = x, cy = gridY0;
-      drawCardShell(cx, cy, L("五维能力雷达", "5-Axis Profile"));
-      const radar = Array.isArray(fun.radar) ? fun.radar.slice(0, 5) : [];
-      const rowStartY = cy + 72;
-      const rowStep = Math.floor((ch - 88) / Math.max(1, radar.length));
-      const labelW = isWide ? 116 : 94;
-      const scoreW = 48;
-      const barX = cx + cardPad + labelW;
-      const barW = Math.max(60, cw - cardPad * 2 - labelW - scoreW - 14);
-      radar.forEach((r, idx) => {
-        const ry = rowStartY + idx * rowStep;
-        const lbl = isEn() ? (RADAR_EN[r.label] || r.label) : r.label;
-        const sc = Math.max(0, Math.min(100, Number(r.score || 0)));
-        ctx.fillStyle = P.text; ctx.font = `700 20px ${font}`;
-        ctx.fillText(lbl, cx + cardPad, ry + 7);
-        rr(ctx, barX, ry - 5, barW, 11, 5.5);
-        ctx.fillStyle = P.subCard; ctx.fill();
-        const fw = Math.max(10, Math.round(barW * (sc / 100)));
-        rr(ctx, barX, ry - 5, fw, 11, 5.5);
-        ctx.fillStyle = P.a1; ctx.fill();
-        ctx.textAlign = "right";
-        ctx.fillStyle = P.text; ctx.font = `900 20px ${font}`;
-        ctx.fillText(String(sc), cx + cw - cardPad, ry + 7);
-        ctx.textAlign = "left";
-      });
-    }
-
-    // 卡片 2：已解锁成就勋章
-    {
-      const cx = x + (cw + gap), cy = gridY0;
-      drawCardShell(cx, cy, L("已解锁成就勋章", "Achievements"));
-      const achs = Array.isArray(fun.achievements) ? fun.achievements.slice(0, 5) : [];
-      const rowStartY = cy + 62;
-      const pillH = Math.min(40, Math.floor((ch - 78 - Math.max(0, achs.length - 1) * 8) / Math.max(1, achs.length)));
-      achs.forEach((a, idx) => {
-        const ry = rowStartY + idx * (pillH + 8);
-        rr(ctx, cx + cardPad, ry, cw - cardPad * 2, pillH, 12);
-        ctx.fillStyle = P.subCard; ctx.fill();
-        ctx.strokeStyle = P.border; ctx.lineWidth = 1; ctx.stroke();
-
-        const titleTxt = `${a.icon || "✦"} ${isEn() ? (EN_ACH_MAP[a.title] || a.title) : a.title}`;
-        ctx.fillStyle = P.text; ctx.font = `800 18px ${font}`;
-        ctx.fillText(titleTxt, cx + cardPad + 12, ry + Math.round(pillH * 0.67));
-
-        const proofTxt = String(a.proof || "");
-        if (proofTxt) {
-          const titleW = ctx.measureText(titleTxt).width;
-          const avail = Math.max(40, cw - cardPad * 2 - titleW - 32);
-          ctx.textAlign = "right";
-          ctx.fillStyle = P.muted; ctx.font = `700 16px ${font}`;
-          const fitted = wrapLines(ctx, proofTxt, avail, 1)[0] || "";
-          ctx.fillText(fitted, cx + cw - cardPad - 12, ry + Math.round(pillH * 0.66));
-          ctx.textAlign = "left";
-        }
-      });
-    }
-
-    // 卡片 3：本地数据源明细
-    {
-      const cx = x + (cw + gap) * 2, cy = gridY0;
-      drawCardShell(cx, cy, L("本地数据源明细", "Local Sources"));
-      const srcRows = sources.slice(0, 5);
-      const rowStartY = cy + 74;
-      const rowStep = Math.min(46, Math.floor((ch - 88) / Math.max(1, srcRows.length)));
-      srcRows.forEach((s, idx) => {
-        const ry = rowStartY + idx * rowStep;
-        const col = SOURCE_COLORS[s.source] || P.a1;
-        ctx.beginPath(); ctx.arc(cx + cardPad + 5, ry, 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
-
-        const detailStr = isEn()
-          ? `${fmtNum(s.sessions)}s · ${fmtNum(s.turns)}t (${Number(s.pct || 0).toFixed(1)}%)`
-          : `${fmtNum(s.sessions)} 会话 · ${fmtNum(s.turns)} 轮 (${Number(s.pct || 0).toFixed(1)}%)`;
-        ctx.font = `700 17px ${font}`;
-        const detailW = ctx.measureText(detailStr).width;
-        const maxLeftW = Math.max(96, cw - cardPad * 2 - 18 - detailW - 14);
-
-        ctx.fillStyle = P.text; ctx.font = `800 19px ${font}`;
-        const shortLbl = wrapLines(ctx, s.label || s.source, maxLeftW, 1)[0] || "";
-        ctx.fillText(shortLbl, cx + cardPad + 18, ry + 6);
-
-        ctx.textAlign = "right";
-        ctx.fillStyle = P.sub; ctx.font = `700 17px ${font}`;
-        ctx.fillText(detailStr, cx + cw - cardPad, ry + 6);
-        ctx.textAlign = "left";
-      });
-    }
-
-    // 卡片 4：活跃月份走势
-    {
-      const cx = x, cy = gridY0 + ch + gap;
-      drawCardShell(cx, cy, L("活跃月份走势", "Monthly Trend"));
-      const activeMonths = (Array.isArray(REPORT.monthly) ? REPORT.monthly : [])
-        .filter(m => Number(m.turns || 0) > 0)
-        .slice(-6);
-      const maxTurns = Math.max(1, ...activeMonths.map(m => Number(m.turns || 0)));
-      const rowStartY = cy + 72;
-      const rowStep = Math.min(44, Math.floor((ch - 88) / Math.max(1, activeMonths.length)));
-      const mLabelW = 92;
-      const mValW = 92;
-      const barX = cx + cardPad + mLabelW;
-      const barW = Math.max(50, cw - cardPad * 2 - mLabelW - mValW - 14);
-      activeMonths.forEach((m, idx) => {
-        const ry = rowStartY + idx * rowStep;
-        const turns = Number(m.turns || 0);
-        ctx.fillStyle = P.text; ctx.font = `800 18px ${font}`;
-        ctx.fillText(String(m.month || ""), cx + cardPad, ry + 6);
-        rr(ctx, barX, ry - 5, barW, 11, 5.5);
-        ctx.fillStyle = P.subCard; ctx.fill();
-        const fw = Math.max(10, Math.round(barW * (turns / maxTurns)));
-        rr(ctx, barX, ry - 5, fw, 11, 5.5);
-        ctx.fillStyle = turns === maxTurns ? P.a1 : P.hm[3]; ctx.fill();
-        ctx.textAlign = "right";
-        ctx.fillStyle = P.sub; ctx.font = `700 18px ${font}`;
-        ctx.fillText(L(`${fmtNum(turns)} 轮`, `${fmtNum(turns)}t`), cx + cw - cardPad, ry + 6);
-        ctx.textAlign = "left";
-      });
-    }
-
-    // 卡片 5：高频技术关键词（已脱敏）
-    {
-      const cx = x + (cw + gap), cy = gridY0 + ch + gap;
-      drawCardShell(cx, cy, L("高频技术关键词（已脱敏）", "Top Keywords"));
-      const kws = (Array.isArray(REPORT.top_keywords) ? REPORT.top_keywords : []).slice(0, 14);
-      let px = cx + cardPad;
-      let py = cy + 60;
-      const maxX = cx + cw - cardPad;
-      const maxY = cy + ch - 18;
-      const chipH = 34;
-      const chipGap = 8;
-      ctx.font = `700 16px ${font}`;
-      for (let i = 0; i < kws.length; i++) {
-        const kw = kws[i];
-        const label = `${kw.word} · ${fmtNum(kw.count)}`;
-        const tw = Math.min(cw - cardPad * 2, Math.ceil(ctx.measureText(label).width) + 26);
-        if (px + tw > maxX && px > cx + cardPad) {
-          px = cx + cardPad;
-          py += chipH + chipGap;
-        }
-        if (py + chipH > maxY) break;
-        rr(ctx, px, py, tw, chipH, 17);
-        ctx.fillStyle = P.subCard; ctx.fill();
-        ctx.strokeStyle = P.border; ctx.lineWidth = 1; ctx.stroke();
-        ctx.fillStyle = P.text;
-        const txt = wrapLines(ctx, label, tw - 18, 1)[0] || "";
-        ctx.fillText(txt, px + 13, py + 23);
-        px += tw + chipGap;
-      }
-    }
-
-    // 卡片 6：更多统计参考
-    {
-      const cx = x + (cw + gap) * 2, cy = gridY0 + ch + gap;
-      drawCardShell(cx, cy, L("更多统计参考", "More Stats"));
-      const styleZh = fun.prompt_style || "";
-      const styleDisp = isEn() ? (PROMPT_STYLE_EN[styleZh] || styleZh) : styleZh;
-      const avgCharsVal = Number(fun.avg_user_chars || 0);
-      const promptStr = isEn()
-        ? `${fmtNum(avgCharsVal)} chars${styleDisp ? ` (${styleDisp})` : ""}`
-        : `${fmtNum(avgCharsVal)} 字${styleDisp ? `（${styleDisp}）` : ""}`;
-      const booksStr = isEn()
-        ? `${Number(ov.books_equivalent || 0).toFixed(1)}×`
-        : `${Number(ov.books_equivalent || 0).toFixed(1)} 套`;
-      const savedHrs = Math.round(Number(fun.saved_hours || 0));
-      const savedStr = isEn() ? `~${fmtNum(savedHrs)} hrs` : `约 ${fmtNum(savedHrs)} 小时`;
-      const billStr = maskSensitive ? L("已隐藏", "Hidden") : d.costDisplay;
-
-      const refRows = [
-        [L("提问字数中位数", "Median Prompt"), promptStr],
-        [L("等效《三体》全集", "Three-Body Equiv."), booksStr],
-        [L("等价节省工时", "Est. Time Saved"), savedStr],
-        [L("估算账单", "Est. API Cost"), billStr]
-      ];
-      const rowStartY = cy + 78;
-      const rowStep = Math.floor((ch - 96) / refRows.length);
-      refRows.forEach(([k, v], idx) => {
-        const ry = rowStartY + idx * rowStep;
-        ctx.fillStyle = P.sub; ctx.font = `700 19px ${font}`;
-        ctx.fillText(k, cx + cardPad, ry + 6);
-        ctx.textAlign = "right";
-        ctx.fillStyle = idx === 3 && maskSensitive ? P.muted : P.text;
-        ctx.font = `900 20px ${font}`;
-        ctx.fillText(v, cx + cw - cardPad, ry + 6);
-        ctx.textAlign = "left";
+    if (typeof window.drawInsightsSection === "function") {
+      window.drawInsightsSection(ctx, x, y, w, h, P, font, d, isWide, {
+        REPORT,
+        fun,
+        ov,
+        sources,
+        maskSensitive,
+        isEn,
+        L,
+        rr,
+        wrapLines,
+        fitFontSize,
+        fmtNum,
+        SOURCE_COLORS,
+        EN_ACH_MAP
       });
     }
   }
@@ -2468,12 +2258,29 @@ const REPORT = /*__WRAPPED_DATA__*/;
     modal.setAttribute("aria-hidden", "true");
   }
 
-  // ===== 零依赖 Web Audio 轻音效（科幻五声音阶，默认静音，点击开启） =====
+  // ===== 离线配乐与 Story 背景音乐控制（优先使用内嵌 bgm.m4a，无 BGM 时平滑回退轻音效） =====
+  const audioEngine = window.AIYearReportAudio || null;
+  const storyBgm = (audioEngine && typeof audioEngine.StoryBgmController === "function")
+    ? new audioEngine.StoryBgmController(window.__AI_WRAPPED_BGM_URI__)
+    : null;
+  function hasStoryBgm() {
+    return Boolean(audioEngine && typeof audioEngine.hasBgm === "function" && audioEngine.hasBgm(window.__AI_WRAPPED_BGM_URI__));
+  }
   let storySoundOn = false;
+  let storySoundPref = null;
   let audioCtx = null;
   const CHIME_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+  function syncStoryBgmPause() {
+    if (!storyBgm || !hasStoryBgm()) return;
+    if (storyPaused) {
+      storyBgm.pause();
+    } else if (storySoundOn) {
+      storyBgm.setMuted(false);
+      if (!storyBgm.isPlaying()) storyBgm.resume();
+    }
+  }
   function playStoryChime(stepIdx) {
-    if (!storySoundOn) return;
+    if (!storySoundOn || hasStoryBgm()) return;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -4304,7 +4111,9 @@ const REPORT = /*__WRAPPED_DATA__*/;
     maskBtn.textContent = maskSensitive ? L("已脱敏", "Masked") : L("脱敏", "Mask");
     const soundBtn = document.getElementById("storySoundBtn");
     soundBtn.classList.toggle("active", storySoundOn);
-    soundBtn.textContent = storySoundOn ? L("音效开", "Sound") : L("静音", "Muted");
+    soundBtn.textContent = storySoundOn
+      ? (hasStoryBgm() ? L("配乐开", "Music On") : L("音效开", "Sound"))
+      : L("静音", "Muted");
     document.getElementById("storyPauseBtn").textContent = storyPaused ? L("继续", "Play") : L("暂停", "Pause");
     const sLangBtn = document.getElementById("storyLangBtn");
     if (sLangBtn) {
@@ -4610,7 +4419,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
     storyRaf = requestAnimationFrame(tickStory);
   }
 
-  function openStoryMode(startIdx) {
+  function openStoryMode(startIdx, opts) {
     if (document.body.classList.contains("poster-only")) return;
     const prog = document.getElementById("storyProgress");
     if (!prog.children.length) {
@@ -4623,8 +4432,21 @@ const REPORT = /*__WRAPPED_DATA__*/;
       }
     }
     const targetSlide = Number.isFinite(startIdx) ? Math.max(0, Math.min(STORY_SLIDE_COUNT - 1, startIdx)) : 0;
+    const autoSound = Boolean(opts && opts.autoSound);
     storyOpen = true;
     storyPaused = false;
+
+    if (storyBgm && hasStoryBgm()) {
+      if (autoSound && storySoundPref !== false) {
+        storySoundOn = true;
+        storyBgm.setMuted(false);
+        storyBgm.start();
+      } else if (storySoundOn) {
+        storyBgm.setMuted(false);
+        storyBgm.start();
+      }
+    }
+
     applyStoryPalette();
     const overlay = document.getElementById("storyOverlay");
     overlay.classList.remove("dissolving");
@@ -4649,6 +4471,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
     if (storyExitTimer) { clearTimeout(storyExitTimer); storyExitTimer = 0; }
     cancelAnimationFrame(storyRaf);
     if (story3DEngine) story3DEngine.stop();
+    if (storyBgm) storyBgm.stop(280);
     const overlay = document.getElementById("storyOverlay");
     overlay.classList.remove("open", "dissolving");
     overlay.setAttribute("aria-hidden", "true");
@@ -5215,11 +5038,17 @@ const REPORT = /*__WRAPPED_DATA__*/;
 
   function cancelVideoExport() {
     if (!videoExportState) return;
-    videoExportState.cancelled = true;
-    cancelAnimationFrame(videoExportState.raf);
+    const st = videoExportState;
+    st.cancelled = true;
+    cancelAnimationFrame(st.raf);
     try {
-      if (videoExportState.recorder && videoExportState.recorder.state !== "inactive") {
-        videoExportState.recorder.stop();
+      if (st.audioSession && typeof st.audioSession.stop === "function") {
+        st.audioSession.stop();
+      }
+    } catch (_) {}
+    try {
+      if (st.recorder && st.recorder.state !== "inactive") {
+        st.recorder.stop();
       }
     } catch (_) {}
     videoExportState = null;
@@ -5231,14 +5060,17 @@ const REPORT = /*__WRAPPED_DATA__*/;
 
   function startVideoExport() {
     if (videoExportState) return;
-    const picked = pickSupportedVideoMime();
+    const pickWithAudio = audioEngine && typeof audioEngine.pickVideoMimeWithAudio === "function"
+      ? (withAudio) => audioEngine.pickVideoMimeWithAudio(withAudio)
+      : () => pickSupportedVideoMime();
+    const initialPicked = pickWithAudio(true);
     const probeCanvas = document.createElement("canvas");
-    if (!picked || typeof probeCanvas.captureStream !== "function") {
+    if (!initialPicked || typeof probeCanvas.captureStream !== "function") {
       showToast(L(
         "当前浏览器不支持内置录像，可点「▶ 播放年度动画」配合系统录屏",
         "Built-in video recording is unavailable in this browser; opening Story Mode for screen recording"
       ));
-      openStoryMode();
+      openStoryMode(0, { autoSound: true });
       return;
     }
 
@@ -5248,15 +5080,21 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const prevCanvas = document.getElementById("videoPreviewCanvas");
     const prevCtx = prevCanvas.getContext("2d");
 
+    const state = { recorder: null, audioSession: null, raf: 0, cancelled: false };
+    videoExportState = state;
+
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
     fillEl.style.width = "0%";
-    statusEl.textContent = L("正在准备高清海报与 9:16 离屏画布…", "Preparing HD poster & 9:16 offscreen canvas…");
+    statusEl.textContent = hasStoryBgm()
+      ? L("正在准备高清海报、9:16 离屏画布与配乐…", "Preparing HD poster, 9:16 canvas & soundtrack…")
+      : L("正在准备高清海报与 9:16 离屏画布…", "Preparing HD poster & 9:16 offscreen canvas…");
 
     // 生成经典 3:4 紧凑海报图用于短视频结尾定格，保持画面比例不变形
     const posterUrl = renderPosterCanvas("3:4", currentTheme, { includeInsights: false });
     const posterImg = new Image();
-    posterImg.onload = () => {
+    posterImg.onload = async () => {
+      if (state.cancelled) return;
       const W = 1080, H = 1920;
       const offCanvas = document.createElement("canvas");
       offCanvas.width = W;
@@ -5266,30 +5104,78 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const d = getData();
       const totalMs = 17400;
 
-      const stream = offCanvas.captureStream(30);
+      let audioSession = { stream: null, audioTracks: [], hasAudio: false, start() {}, stop() {} };
+      if (audioEngine && typeof audioEngine.createVideoAudioSession === "function") {
+        try {
+          audioSession = await audioEngine.createVideoAudioSession(window.__AI_WRAPPED_BGM_URI__, totalMs);
+        } catch (_) {
+          audioSession = { stream: null, audioTracks: [], hasAudio: false, start() {}, stop() {} };
+        }
+      }
+      if (state.cancelled) {
+        try { audioSession.stop(); } catch (_) {}
+        return;
+      }
+      state.audioSession = audioSession;
+
+      const videoStream = offCanvas.captureStream(30);
+      let recordStream = videoStream;
+      let hasMuxedAudio = false;
+      let picked = pickWithAudio(Boolean(audioSession.hasAudio));
+
+      if (audioSession.hasAudio && Array.isArray(audioSession.audioTracks) && audioSession.audioTracks.length > 0) {
+        try {
+          recordStream = new MediaStream([
+            ...videoStream.getVideoTracks(),
+            ...audioSession.audioTracks
+          ]);
+          hasMuxedAudio = true;
+        } catch (_) {
+          hasMuxedAudio = false;
+          recordStream = videoStream;
+        }
+      }
+
       const chunks = [];
       let recorder;
       try {
-        recorder = picked.mime
-          ? new MediaRecorder(stream, { mimeType: picked.mime, videoBitsPerSecond: 4500000 })
-          : new MediaRecorder(stream);
+        recorder = picked && picked.mime
+          ? new MediaRecorder(
+              recordStream,
+              hasMuxedAudio
+                ? { mimeType: picked.mime, videoBitsPerSecond: 4500000, audioBitsPerSecond: 128000 }
+                : { mimeType: picked.mime, videoBitsPerSecond: 4500000 }
+            )
+          : new MediaRecorder(recordStream);
       } catch (_) {
-        recorder = new MediaRecorder(stream);
+        // 双轨构造失败时平滑回退纯视频轨，确保导出不崩溃
+        if (hasMuxedAudio) {
+          try { audioSession.stop(); } catch (__) {}
+          hasMuxedAudio = false;
+          recordStream = videoStream;
+          picked = pickWithAudio(false);
+        }
+        try {
+          recorder = picked && picked.mime
+            ? new MediaRecorder(recordStream, { mimeType: picked.mime, videoBitsPerSecond: 4500000 })
+            : new MediaRecorder(recordStream);
+        } catch (__) {
+          recorder = new MediaRecorder(recordStream);
+        }
       }
-
-      const state = { recorder, raf: 0, cancelled: false };
-      videoExportState = state;
+      state.recorder = recorder;
 
       recorder.ondataavailable = (ev) => {
         if (ev.data && ev.data.size > 0) chunks.push(ev.data);
       };
       recorder.onstop = () => {
-        stream.getTracks().forEach(t => t.stop());
+        videoStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+        try { audioSession.stop(); } catch (_) {}
         if (state.cancelled) return;
         videoExportState = null;
         modal.classList.remove("open");
         modal.setAttribute("aria-hidden", "true");
-        const blobType = picked.mime || (chunks[0] && chunks[0].type) || "video/webm";
+        const blobType = (picked && picked.mime) || (chunks[0] && chunks[0].type) || "video/webm";
         const ext = blobType.includes("mp4") ? "mp4" : "webm";
         const blob = new Blob(chunks, { type: blobType });
         const url = URL.createObjectURL(blob);
@@ -5298,13 +5184,18 @@ const REPORT = /*__WRAPPED_DATA__*/;
         a.href = url;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
+        const audioTagZh = hasMuxedAudio ? "（含配乐）" : "";
+        const audioTagEn = hasMuxedAudio ? " (with music)" : "";
         showToast(ext === "mp4"
-          ? L("已保存 9:16 高清 MP4 短视频", "Saved 9:16 HD MP4 video")
-          : L("已保存 9:16 高清 WebM 短视频", "Saved 9:16 HD WebM video"));
+          ? L(`已保存 9:16 高清 MP4 短视频${audioTagZh}`, `Saved 9:16 HD MP4 video${audioTagEn}`)
+          : L(`已保存 9:16 高清 WebM 短视频${audioTagZh}`, `Saved 9:16 HD WebM video${audioTagEn}`));
       };
 
       const startAt = performance.now();
       recorder.start(250);
+      if (hasMuxedAudio) {
+        try { audioSession.start(); } catch (_) {}
+      }
 
       function renderLoop(now) {
         if (state.cancelled) return;
@@ -5316,10 +5207,15 @@ const REPORT = /*__WRAPPED_DATA__*/;
         const pct = Math.min(100, Math.round((elapsed / totalMs) * 100));
         const secLeft = Math.max(0, Math.ceil((totalMs - elapsed) / 1000));
         fillEl.style.width = pct + "%";
-        statusEl.textContent = L(
-          `正在本地合成 9:16 竖屏短视频 ${pct}%（约 ${secLeft} 秒）· 100% 离线`,
-          `Rendering 9:16 vertical video ${pct}% (~${secLeft}s left) · 100% offline`
-        );
+        statusEl.textContent = hasMuxedAudio
+          ? L(
+              `正在本地合成 9:16 竖屏短视频（含配乐）${pct}%（约 ${secLeft} 秒）· 100% 离线`,
+              `Rendering 9:16 vertical video (with music) ${pct}% (~${secLeft}s left) · 100% offline`
+            )
+          : L(
+              `正在本地合成 9:16 竖屏短视频 ${pct}%（约 ${secLeft} 秒）· 100% 离线`,
+              `Rendering 9:16 vertical video ${pct}% (~${secLeft}s left) · 100% offline`
+            );
 
         if (elapsed >= totalMs) {
           try { recorder.stop(); } catch (_) {}
@@ -5379,7 +5275,11 @@ const REPORT = /*__WRAPPED_DATA__*/;
     });
 
     const videoTitle = document.getElementById("videoModalTitle");
-    if (videoTitle) videoTitle.textContent = L("本地离线合成 9:16 竖屏短视频", "Render 9:16 Vertical Video Locally");
+    if (videoTitle) {
+      videoTitle.textContent = hasStoryBgm()
+        ? L("本地离线合成 9:16 竖屏短视频（含配乐）", "Render 9:16 Vertical Video Locally (With Music)")
+        : L("本地离线合成 9:16 竖屏短视频", "Render 9:16 Vertical Video Locally");
+    }
     document.getElementById("cancelVideoBtn").textContent = L("取消", "Cancel");
   }
 
@@ -5443,7 +5343,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       showToast(isEn() ? "Switched to English UI & Poster" : "已切换为中文界面与海报");
     });
   }
-  document.getElementById("playStoryBtn").addEventListener("click", () => openStoryMode());
+  document.getElementById("playStoryBtn").addEventListener("click", () => openStoryMode(0, { autoSound: true }));
   document.getElementById("exportVideoBtn").addEventListener("click", () => startVideoExport());
   document.getElementById("copyShareBtn").addEventListener("click", () => openShareModal(isEn() ? "en" : "zh"));
 
@@ -5453,13 +5353,22 @@ const REPORT = /*__WRAPPED_DATA__*/;
     e.stopPropagation();
     storyPaused = !storyPaused;
     storyLastTick = performance.now();
+    syncStoryBgmPause();
     applyStoryPalette();
   });
   document.getElementById("storySoundBtn").addEventListener("click", (e) => {
     e.stopPropagation();
     storySoundOn = !storySoundOn;
+    storySoundPref = storySoundOn;
+    if (storyBgm && hasStoryBgm()) {
+      storyBgm.setMuted(!storySoundOn);
+      if (storySoundOn && !storyPaused && !storyBgm.isPlaying()) {
+        storyBgm.start();
+      }
+    } else if (storySoundOn) {
+      playStoryChime(storyIndex);
+    }
     applyStoryPalette();
-    if (storySoundOn) playStoryChime(storyIndex);
   });
   document.getElementById("storyMaskBtn").addEventListener("click", (e) => {
     e.stopPropagation();
@@ -5540,6 +5449,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       e.preventDefault();
       storyPaused = !storyPaused;
       storyLastTick = performance.now();
+      syncStoryBgmPause();
       applyStoryPalette();
     }
   });

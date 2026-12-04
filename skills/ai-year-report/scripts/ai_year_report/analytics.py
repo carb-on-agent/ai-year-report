@@ -70,40 +70,163 @@ _ZH_TECH_TERMS: Tuple[str, ...] = (
     "异步", "日志", "报错", "调试", "打包", "容器", "镜像", "代理", "网络", "数据",
     "统计", "可视化", "图表", "模板", "插件", "工具", "工作流", "自动化", "定时任务",
     "代码审查", "单元测试", "集成测试", "环境变量", "配置文件", "数据结构", "正则表达式",
+    "求解", "仿真", "调度", "路径规划", "机器学习", "深度学习", "神经网络", "强化学习",
+    "微调", "推理", "检索", "向量", "文献", "审稿", "公式", "矩阵", "回归", "聚类",
+    "预测", "渲染", "编译", "分布式", "微服务",
 )
 _ZH_TECH_PATTERN = re.compile("|".join(sorted(_ZH_TECH_TERMS, key=len, reverse=True)))
 
-# 常见英文高价值技术词正则
+# 常见英文高价值技术词正则与清洗规则
 _EN_WORD_PATTERN = re.compile(r"\b[A-Za-z][A-Za-z0-9_+#.-]{1,23}\b")
+_URL_STRIP_RE = re.compile(r"https?://\S+", re.IGNORECASE)
+_XML_TAG_STRIP_RE = re.compile(r"</?[A-Za-z_][A-Za-z0-9_.:-]{0,60}(?:\s+[^<>]{0,120})?>")
+_HEX_OR_ID_RE = re.compile(r"(?:[0-9a-f]{7,}|v?\d+(?:[._-]\d+)*|[a-z]\d{1,4})$")
 
-# 英文停用词（过滤无信息量高频词与代码/框架通用噪点词）
+# 英文停用词（过滤无信息量高频词、附件/文件路径、多智能体框架与代码通用噪点词）
 _EN_STOPWORDS = frozenset(
     {
+        # 常见英文虚词 / 代词 / 动词
         "the", "and", "for", "with", "that", "this", "from", "are", "was", "were",
-        "have", "has", "had", "not", "but", "you", "your", "can", "will", "just",
-        "use", "using", "used", "make", "into", "out", "all", "one", "two", "get",
-        "set", "add", "run", "try", "see", "let", "how", "what", "when", "where",
-        "why", "who", "which", "there", "their", "then", "than", "also", "more",
-        "some", "any", "each", "only", "very", "here", "should", "would", "could",
-        "please", "thanks", "thank", "help", "need", "want", "like", "know", "look",
-        "work", "does", "dont", "don", "true", "false", "none", "null", "undefined",
+        "have", "has", "had", "not", "but", "you", "your", "yours", "can", "will", "just",
+        "use", "uses", "using", "used", "make", "makes", "made", "making", "into", "onto",
+        "out", "all", "one", "two", "three", "four", "five", "get", "gets", "got",
+        "set", "sets", "add", "added", "run", "runs", "running", "try", "see", "let",
+        "how", "what", "when", "where", "why", "who", "which", "there", "their", "them",
+        "they", "these", "those", "then", "than", "also", "more", "most", "less", "much",
+        "many", "some", "any", "each", "every", "only", "very", "here", "should", "would",
+        "could", "must", "shall", "might", "may", "please", "thanks", "thank", "help",
+        "need", "needs", "want", "wants", "like", "know", "look", "work", "works",
+        "working", "does", "did", "doing", "been", "being", "dont", "don", "true", "false",
+        "none", "null", "undefined", "about", "above", "below", "under", "over", "between",
+        "through", "during", "without", "within", "across", "around", "before", "after",
+        "because", "since", "while", "though", "although", "unless", "until", "whether",
+        "either", "neither", "however", "therefore", "instead", "otherwise", "already",
+        "still", "again", "always", "never", "actually", "really", "maybe", "sure", "well",
+        "other", "others", "same", "different", "another", "both", "such", "own", "our",
+        "his", "her", "its", "him", "she", "yes", "okay", "hello", "sorry",
+        "following", "based", "include", "including", "included", "exclude", "ensure",
+        "verify", "confirm", "support", "supports", "supported", "handle", "keep", "show",
+        "give", "take", "find", "move", "copy", "paste", "edit", "modify", "replace",
+        "insert", "append", "clear", "reset", "skip", "wait", "retry", "follow", "provide",
+        "require", "requires", "required", "apply", "avoid", "return", "returns", "pass",
+        # 脱敏占位符 / 协议域词
         "redacted", "redacted_path", "redacted_key", "redacted_email", "redacted_ip",
-        "redacted_phone", "redacted_token", "redacted_jwt", "http", "https", "www", "com",
+        "redacted_phone", "redacted_token", "redacted_jwt", "redacted_private_key",
+        "http", "https", "www", "com", "org", "net", "localhost",
+        # 多智能体框架 / 附件 / 目录文档 / 媒体扩展名噪点词
+        "orca", "orca_session_id", "session_id", "task_id", "dispatch_id", "message_id",
+        "request_id", "conversation_id", "thread_id", "worktree", "worktrees",
+        "attachment", "attachments", "attached", "folder", "folders", "directory",
+        "directories", "dir", "dirs", "instruction", "instructions", "document",
+        "documents", "doc", "docs", "coordinator", "subagent", "subagents", "worker",
+        "workers", "swarm", "verifier", "monitor", "dispatch", "brief", "roster", "board",
+        "workspace", "workspaces", "project", "projects", "repo", "repos",
+        "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "mp4", "mp3", "wav", "mov",
+        "webm", "zip", "tar", "txt", "docx", "xlsx", "pptx", "pdf",
+        "image", "images", "img", "screenshot", "screenshots", "photo", "media",
+        "file", "files", "filename", "filepath", "path", "paths", "tmp", "temp", "tmpdir",
+        "temporary", "desktop", "downloads", "users", "home", "root", "readme",
+        # 任务 / 文档结构 / 通用英文提示词噪点
+        "task", "tasks", "number", "numbers", "num", "title", "titles", "order", "orders",
+        "step", "steps", "part", "parts", "section", "sections", "page", "pages",
+        "card", "cards", "note", "notes", "comment", "comments", "summary", "detail",
+        "details", "report", "reports", "issue", "issues", "problem", "problems",
+        "question", "questions", "answer", "answers", "example", "examples", "sample",
+        "samples", "case", "cases", "change", "changes", "diff", "patch", "draft",
+        "review", "feedback", "plan", "goal", "scope", "target", "rule", "rules", "spec",
+        "format", "version", "style", "theme", "color", "colors", "size", "width",
+        "height", "length", "left", "right", "top", "bottom", "center", "first", "second",
+        "third", "last", "next", "prev", "previous", "current", "latest", "final", "full",
+        "empty", "clean", "new", "old", "big", "small", "long", "short", "high", "low",
+        "good", "best", "better", "main", "base", "core", "raw", "safe", "real", "actual",
+        "exact", "direct", "global", "public", "private", "static", "valid", "invalid",
+        "missing", "found", "match", "matched", "matches", "done", "todo", "fix", "fixed",
+        "date", "year", "month", "day", "hour", "minute", "week", "today", "now", "turn",
+        "turns", "word", "words", "char", "chars", "label", "labels", "tag", "tags",
+        "field", "fields", "row", "rows", "col", "cols", "column", "columns", "table",
+        "tables", "flag", "flags", "key", "keys", "link", "links", "ref", "refs", "url",
+        "uri", "href", "view", "views", "display", "render", "auto", "manual", "custom",
+        "normal", "simple", "basic", "extra", "build", "built",
         # 通用代码 / 工具调用 / 框架噪点词
         "tool", "tools", "const", "var", "text", "output", "input", "await", "async",
         "time", "exec", "local", "user", "users", "type", "types", "result", "results",
-        "string", "call", "calls", "path", "paths", "action", "actions", "file", "files",
-        "line", "lines", "data", "json", "code", "return", "value", "values", "name",
-        "error", "status", "message", "messages", "content", "item", "items", "list",
-        "dict", "object", "index", "default", "check", "start", "stop", "read", "write",
-        "open", "close", "send", "load", "save", "update", "create", "delete", "remove",
-        "import", "export", "class", "function", "method", "param", "params", "args",
-        "kwargs", "self", "def", "print", "log", "logs", "info", "debug", "warn",
-        "warning", "command", "stdout", "stderr", "exit", "meta", "config", "option",
-        "options", "mode", "state", "context", "session", "sessions", "system",
-        "assistant", "role", "body", "header", "headers", "response", "request",
-        "seconds", "wall", "button", "script", "source", "src", "max_output_tokens",
-        "completed", "retained", "cmd", "elapsed", "total", "count",
+        "string", "call", "calls", "action", "actions", "line", "lines", "data", "json",
+        "code", "value", "values", "name", "names", "error", "errors", "status", "message",
+        "messages", "content", "item", "items", "list", "dict", "object", "index",
+        "default", "defaults", "check", "checks", "start", "started", "stop", "stopped",
+        "read", "write", "open", "close", "send", "load", "save", "update", "updates",
+        "create", "created", "delete", "deleted", "remove", "removed", "import", "export",
+        "class", "function", "method", "param", "params", "args", "kwargs", "self", "def",
+        "print", "log", "logs", "info", "debug", "warn", "warning", "command", "stdout",
+        "stderr", "stdin", "exit", "meta", "config", "option", "options", "mode", "state",
+        "context", "session", "sessions", "system", "assistant", "role", "body", "header",
+        "headers", "response", "request", "seconds", "wall", "button", "script", "scripts",
+        "source", "sources", "src", "max_output_tokens", "completed", "retained", "cmd",
+        "elapsed", "total", "count", "counts", "init", "setup", "enable", "enabled",
+        "disable", "disabled", "fail", "failed", "success", "utf8", "ascii", "base64",
+        "rgba", "rgb", "px",
+        # 多智能体编排 / 技能提示词模板 / 通用英文动词与副词噪点
+        "orchestration", "orchestrator", "orchestrate", "distinguish", "distinguished",
+        "mention", "mentioned", "mentions", "ask", "asks", "asked", "asking",
+        "helper", "helpers", "finish", "finished", "finishing", "editor", "editors",
+        "harness", "workflow", "workflows", "computed", "compute", "explicitly",
+        "implicitly", "prefer", "preferred", "separate", "separately", "specify",
+        "specified", "describe", "described", "explain", "explained", "tell", "told",
+        "delegate", "delegated", "delegation", "invoke", "invoked", "parallel",
+        "sequential", "background", "terminal", "terminals", "browser", "window",
+        "windows", "available", "existing", "remaining", "complete", "completing",
+        "completion", "ready", "waiting", "sleeping", "notify", "notified",
+        "notification", "posted", "reply", "replies", "replied", "answered",
+        "addressed", "choose", "chosen", "select", "selected", "decide", "decided",
+        "determine", "determined", "assume", "assumed", "consider", "considered",
+        "remember", "understand", "believe", "think", "thought", "expect", "expected",
+        "seem", "seems", "appear", "appears", "become", "becomes", "remain", "remains",
+        "stay", "keeps", "kept", "hold", "bring", "deliver", "delivered", "receive",
+        "received", "accept", "accepted", "reject", "rejected", "allow", "allows",
+        "allowed", "prevent", "trigger", "triggered", "manage", "managed", "control",
+        "process", "processed", "execute", "executed", "perform", "performed",
+        "produce", "produced", "generate", "generated", "creating", "building",
+        "updating", "modifying", "changing", "replacing", "removing", "deleting",
+        "inspect", "inspected", "validate", "validated", "compare", "compared",
+        "analyze", "analyzed", "search", "searched", "query", "fetch", "parse",
+        "parsed", "convert", "converted", "extract", "extracted", "collect", "collected",
+        "combine", "combined", "measure", "calculate", "calculated", "estimate",
+        "estimated", "evaluate", "evaluated", "writes", "writing", "written", "reads",
+        "reading", "loading", "saving", "sending", "sent", "share", "shared", "submit",
+        "submitted", "approve", "approved", "respond", "responded", "record", "recorded",
+        "track", "tracked", "ignore", "ignored", "solve", "solved", "resolve", "resolved",
+        "improve", "improved", "upgrade", "upgraded", "simplify", "extend", "reduce",
+        "limit", "limits", "protect", "cover", "touch", "affect", "depend", "depends",
+        "offer", "assign", "assigned", "claim", "claimed", "handoff", "handover",
+        "slice", "slices", "artifact", "artifacts", "snippet", "snippets", "quote",
+        "quoted", "reference", "references", "guide", "guides", "template", "templates",
+        "schema", "contract", "interface", "module", "modules", "package", "packages",
+        "library", "plugin", "plugins", "feature", "features", "setting", "settings",
+        "behavior", "pattern", "patterns", "logic", "reason", "reasons", "purpose",
+        "intent", "overview", "stage", "phase", "round", "attempt", "event", "events",
+        "notice", "bugs", "commit", "commits", "branch", "branches", "release", "test",
+        "tests", "testing", "suite", "mock", "entry", "entries", "element", "elements",
+        "block", "blocks", "token", "tokens", "byte", "bytes", "rate", "ratio",
+        "percent", "pct", "score", "scores", "rank", "level", "levels", "tier", "amount",
+        "range", "bound", "bounds", "margin", "padding", "gap", "space", "depth",
+        "angle", "radius", "scale", "offset", "point", "points", "pixel", "pixels",
+        "frame", "frames", "layer", "layers", "panel", "modal", "popup", "menu", "icon",
+        "icons", "badge", "badges", "pill", "pills", "chip", "chips", "tile", "tiles",
+        "grid", "chart", "charts", "bar", "bars", "box", "boxes", "border", "shadow",
+        "glow", "fill", "stroke", "font", "fonts", "bold", "align", "themes", "dark",
+        "light", "site", "web", "app", "apps", "client", "server", "host", "port",
+        "remote", "online", "offline", "sync", "native", "pure", "fast", "slow", "large",
+        "wide", "narrow", "soft", "hard", "bright", "plain", "minor", "major", "head",
+        "tail", "front", "side", "inner", "outer", "upper", "lower", "fresh", "early",
+        "late", "quick", "half", "blank", "zero", "single", "double", "multi", "equal",
+        "bad", "worst", "nice", "fine", "free", "busy", "active", "idle", "solid",
+        "flat", "sharp", "human", "owner", "author", "directly", "immediately",
+        "automatically", "manually", "exactly", "simply", "clearly", "briefly",
+        "strictly", "safely", "cleanly", "properly", "correctly", "fully", "completely",
+        "especially", "usually", "typically", "normally", "generally", "currently",
+        "recently", "previously", "finally", "initially", "locally", "globally",
+        "publicly", "whenever", "whatever", "beyond", "toward", "towards", "against",
+        "inside", "outside", "versus",
     }
 )
 
@@ -125,9 +248,14 @@ _CANONICAL_EN_CASE: Dict[str, str] = {
     "javascript": "JavaScript",
     "react": "React",
     "vue": "Vue",
+    "svelte": "Svelte",
     "nextjs": "Next.js",
+    "next.js": "Next.js",
     "node": "Node.js",
     "nodejs": "Node.js",
+    "node.js": "Node.js",
+    "vite": "Vite",
+    "tailwind": "Tailwind",
     "docker": "Docker",
     "kubernetes": "Kubernetes",
     "k8s": "K8s",
@@ -135,19 +263,31 @@ _CANONICAL_EN_CASE: Dict[str, str] = {
     "github": "GitHub",
     "sql": "SQL",
     "sqlite": "SQLite",
+    "mysql": "MySQL",
     "postgres": "Postgres",
     "postgresql": "PostgreSQL",
+    "mongodb": "MongoDB",
     "redis": "Redis",
+    "kafka": "Kafka",
+    "duckdb": "DuckDB",
     "api": "API",
     "rest": "REST",
     "graphql": "GraphQL",
+    "grpc": "gRPC",
     "html": "HTML",
     "css": "CSS",
     "svg": "SVG",
     "canvas": "Canvas",
+    "webgl": "WebGL",
+    "webaudio": "WebAudio",
+    "wasm": "WebAssembly",
     "json": "JSON",
     "yaml": "YAML",
     "markdown": "Markdown",
+    "latex": "LaTeX",
+    "bibtex": "BibTeX",
+    "overleaf": "Overleaf",
+    "zotero": "Zotero",
     "cli": "CLI",
     "llm": "LLM",
     "rag": "RAG",
@@ -160,17 +300,28 @@ _CANONICAL_EN_CASE: Dict[str, str] = {
     "gemini": "Gemini",
     "cursor": "Cursor",
     "openai": "OpenAI",
+    "anthropic": "Anthropic",
     "deepseek": "DeepSeek",
+    "qwen": "Qwen",
+    "vllm": "vLLM",
+    "ollama": "Ollama",
+    "langchain": "LangChain",
+    "huggingface": "HuggingFace",
+    "transformers": "Transformers",
     "rust": "Rust",
     "golang": "Go",
     "java": "Java",
+    "kotlin": "Kotlin",
     "swift": "Swift",
+    "julia": "Julia",
+    "matlab": "MATLAB",
     "bash": "Bash",
     "shell": "Shell",
     "linux": "Linux",
     "macos": "macOS",
     "pytest": "Pytest",
     "unittest": "Unittest",
+    "playwright": "Playwright",
     "regex": "Regex",
     "oauth": "OAuth",
     "ssh": "SSH",
@@ -179,8 +330,33 @@ _CANONICAL_EN_CASE: Dict[str, str] = {
     "flask": "Flask",
     "django": "Django",
     "pytorch": "PyTorch",
+    "tensorflow": "TensorFlow",
+    "cuda": "CUDA",
     "pandas": "Pandas",
+    "polars": "Polars",
     "numpy": "NumPy",
+    "scipy": "SciPy",
+    "sklearn": "sklearn",
+    "xgboost": "XGBoost",
+    "lightgbm": "LightGBM",
+    "matplotlib": "Matplotlib",
+    "plotly": "Plotly",
+    "echarts": "ECharts",
+    "gurobi": "Gurobi",
+    "cplex": "CPLEX",
+    "ortools": "OR-Tools",
+    "milp": "MILP",
+    "networkx": "NetworkX",
+    "geopandas": "GeoPandas",
+    "sumo": "SUMO",
+    "qgis": "QGIS",
+    "opencv": "OpenCV",
+    "ffmpeg": "FFmpeg",
+    "chrome": "Chrome",
+    "chromium": "Chromium",
+    "electron": "Electron",
+    "tauri": "Tauri",
+    "flutter": "Flutter",
 }
 
 _CJK_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf]")
@@ -360,7 +536,7 @@ def _extract_catchphrases(user_texts: Sequence[str], limit: int = 6) -> List[Dic
 
 
 def _extract_keywords(user_texts: Sequence[str], limit: int = 20) -> List[Dict[str, Any]]:
-    """仅从过滤后的真实用户消息中提取高价值中英文技术与主题关键词（已提前脱敏）。"""
+    """仅从过滤后的真实用户消息中提取高价值中英文技术与主题关键词（已提前脱敏并去除框架/文件噪点）。"""
     counter: Counter[str] = Counter()
     for raw in user_texts:
         if is_synthetic_user_message(raw):
@@ -371,17 +547,33 @@ def _extract_keywords(user_texts: Sequence[str], limit: int = 20) -> List[Dict[s
         # 1. 中文技术/主题词典匹配
         for zh_match in _ZH_TECH_PATTERN.findall(safe):
             counter[zh_match] += 1
-        # 2. 英文技术词匹配
-        for en_match in _EN_WORD_PATTERN.findall(safe):
+        # 2. 英文技术词匹配（先剥离 URL 与 XML/HTML 标签，避免框架标签与路径碎片混入）
+        en_source = _XML_TAG_STRIP_RE.sub(" ", _URL_STRIP_RE.sub(" ", safe))
+        for en_match in _EN_WORD_PATTERN.findall(en_source):
             lower = en_match.lower().strip("._-")
             if len(lower) < 2 or lower in _EN_STOPWORDS:
                 continue
-            if lower.isdigit() or lower.startswith("redacted"):
+            if lower.isdigit() or lower.startswith(("redacted", "orca", "tmp_")):
+                continue
+            if lower.endswith(
+                ("_id", "_ids", "_path", "_paths", "_file", "_files", "_dir", "_dirs", "_url", "_uri", "_tmp")
+            ):
                 continue
             canonical = _CANONICAL_EN_CASE.get(lower)
             if canonical:
                 counter[canonical] += 1
-            elif len(lower) >= 3 and re.search(r"[a-z]", lower):
+                continue
+            # 过滤带扩展名的文件名（如 image.png / app.py）与纯版本号/十六进制哈希
+            if "." in lower:
+                continue
+            if _HEX_OR_ID_RE.fullmatch(lower) and re.search(r"\d", lower):
+                continue
+            # 过滤框架风格蛇形/短横线标识符（如 orca_session_id、task_order、file-path）
+            if "_" in lower or "-" in lower:
+                parts = [p for p in re.split(r"[_-]+", lower) if p]
+                if not parts or lower.count("_") >= 2 or any(p in _EN_STOPWORDS for p in parts):
+                    continue
+            if len(lower) >= 3 and re.search(r"[a-z]", lower):
                 counter[en_match if en_match.isupper() and len(en_match) <= 6 else lower] += 1
 
     return [{"word": w, "count": c} for w, c in counter.most_common(limit)]

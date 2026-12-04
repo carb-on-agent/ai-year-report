@@ -2,14 +2,23 @@
 
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import json
 import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from ai_year_report.renderer import DATA_PLACEHOLDER, render_html
+from ai_year_report.renderer import (
+    BGM_AUDIO_PATH,
+    BGM_URI_PLACEHOLDER,
+    DATA_PLACEHOLDER,
+    INSIGHTS_VIZ_PLACEHOLDER,
+    STORY_AUDIO_PLACEHOLDER,
+    render_html,
+)
 from ai_year_report.schema import AICommentary, WrappedReport
 
 
@@ -155,7 +164,13 @@ class TestRenderer(unittest.TestCase):
 
         self.assertTrue(html.lstrip().startswith("<!DOCTYPE html>"))
         self.assertIn("</html>", html)
-        self.assertNotIn(DATA_PLACEHOLDER, html)
+        for placeholder in (
+            DATA_PLACEHOLDER,
+            INSIGHTS_VIZ_PLACEHOLDER,
+            STORY_AUDIO_PLACEHOLDER,
+            BGM_URI_PLACEHOLDER,
+        ):
+            self.assertNotIn(placeholder, html)
 
         # 确认核心数据已注入
         self.assertIn("深夜架构师", html)
@@ -186,6 +201,19 @@ class TestRenderer(unittest.TestCase):
             'data-share-tab="zh"',
             'data-share-tab="en"',
             "drawInsightsSection",
+            "drawRadarCard",
+            "drawWordCloudCard",
+            "drawMonthlyTrendCard",
+            "traceMonotonePath",
+            "高频技术词云",
+            "Tech Word Cloud",
+            "AIYearReportAudio",
+            "createVideoAudioSession",
+            "pickVideoMimeWithAudio",
+            "StoryBgmController",
+            "decodeBase64DataUri",
+            "window.__AI_WRAPPED_BGM_URI__",
+            "含配乐",
             "computeSegmentWidths",
             "ui_defaults",
             "drawStoryVideoFrame",
@@ -200,9 +228,33 @@ class TestRenderer(unittest.TestCase):
         # 确认已清理不存在的 #posterCanvas 死引用
         self.assertNotIn("posterCanvas", html)
 
-        # 确认零外部 CDN 依赖
+        # 确认零外部 CDN 依赖（含 script / link / audio）
         self.assertIsNone(re.search(r'<script[^>]+src=["\']https?://', html, re.IGNORECASE))
         self.assertIsNone(re.search(r'<link[^>]+href=["\']https?://', html, re.IGNORECASE))
+        self.assertIsNone(re.search(r'<audio[^>]+src=["\']https?://', html, re.IGNORECASE))
+
+    def test_bgm_data_uri_inline_and_missing_fallback(self) -> None:
+        report = _build_mock_report()
+        self.assertTrue(BGM_AUDIO_PATH.is_file(), "仓库内置默认配乐 bgm.m4a 缺失")
+
+        html = render_html(report)
+        match = re.search(r'window\.__AI_WRAPPED_BGM_URI__\s*=\s*(".*?");', html)
+        self.assertIsNotNone(match, "未在生成的 HTML 中找到内嵌 BGM Data URI")
+        bgm_uri = json.loads(match.group(1))
+        self.assertTrue(bgm_uri.startswith("data:audio/mp4;base64,"), "BGM Data URI MIME 前缀不匹配")
+
+        b64_payload = bgm_uri.split(",", 1)[1]
+        decoded = base64.b64decode(b64_payload)
+        self.assertEqual(decoded, BGM_AUDIO_PATH.read_bytes(), "内嵌 BGM 解码字节与 bgm.m4a 不一致")
+        self.assertGreater(len(decoded), 100_000, "内嵌 BGM 体积异常偏小")
+
+        # 当 bgm.m4a 缺失时，render_html 应优雅回落为空字符串，不抛异常
+        with tempfile.TemporaryDirectory() as tmpdir:
+            missing_bgm = Path(tmpdir) / "nonexistent.m4a"
+            with mock.patch("ai_year_report.renderer.BGM_AUDIO_PATH", missing_bgm):
+                html_fallback = render_html(report)
+            self.assertNotIn(BGM_URI_PLACEHOLDER, html_fallback)
+            self.assertIn('window.__AI_WRAPPED_BGM_URI__ = "";', html_fallback)
 
     def test_script_tag_xss_escaping_and_json_roundtrip(self) -> None:
         report = _build_mock_report()
