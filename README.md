@@ -4,7 +4,7 @@
 
 - **100% 本地离线**：统计与画图全部在本机完成，绝不上传原始对话。
 - **零第三方依赖**：仅需 Python 3.9+ 标准库；检测到 Chrome / Edge 时后台直出高清 PNG。
-- **自动多端去重**：自动扫描 **Claude Code、Codex CLI、Antigravity、Cursor**（含多账号 / 多 Profile），也支持直接拖入 **ChatGPT、Claude.ai、DeepSeek** 官方导出 `.zip`（免解压）。
+- **自动多端去重**：自动扫描本机 **Claude Code、Codex CLI、Antigravity、Cursor**（含同机多账号与多 Profile）。
 
 <table>
   <tr>
@@ -35,15 +35,12 @@ Agent 会自动统计本机日志、写一句专属年度评语，并把高清 `
 
 > 克隆 https://github.com/carb-on-agent/ai-year-report 到本机，按仓库里的 skills/ai-year-report/SKILL.md 生成我的 2026 AI 年度报告，把 PNG 和 HTML 给我。
 
-想把手机和网页版对话（ChatGPT / Claude.ai / DeepSeek）一起算进去？把官网导出的 `.zip` 路径一并发给 AI 即可，无需解压，多账号导出包会自动去重合并。
-
 ---
 
 ## 隐私与统计边界
 
 - 所有统计与渲染都在本机完成，默认不输出任何原始对话片段、API Key 或真实项目路径。
-- 本地 Coding 工具仅统计本机仍保留的历史日志；网页与 App 端数据通过各平台官方导出的 `.zip` / `.json` 补齐（一份官网导出包天然汇总你手机与多台电脑的云端对话）。
-- 账单栏按公开 API 价格与 Prompt Cache 折价换算为「API 等价账单」，仅供订阅回本参考。
+- 仅统计本机仍保留的本地会话日志；账单栏按公开 API 价格与 Prompt Cache 折价换算为「API 等价账单」，仅供订阅回本参考。
 
 ---
 
