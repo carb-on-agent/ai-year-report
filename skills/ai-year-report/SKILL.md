@@ -1,7 +1,7 @@
 ---
 name: ai-year-report
 description: >-
-  从 Claude Code、Codex、Cursor、Antigravity、OpenCode、Gemini CLI、Cline/Roo/Kilo Code、Kiro、DeepSeek Harness 的本机日志，以及 ChatGPT、Claude.ai、DeepSeek、Cherry Studio、Chatbox 的导出包（.zip/.json），生成本地 AI 年度报告（高清 PNG 海报、3D 粒子动画与 9:16 短视频）。
+  从 Claude Code、Codex、Cursor、Antigravity、OpenCode、Gemini CLI、Cline/Roo/Kilo Code、Kiro、DeepSeek Harness、GitHub Copilot、Copilot CLI、Continue、Goose、Qwen Code、Pi Agent、Amp、LM Studio、Zed AI、Aider、Trae 的本机日志，以及 ChatGPT、Claude.ai、DeepSeek、Cherry Studio、Chatbox、Gemini Takeout、Open WebUI、Copilot、Windsurf、Aider 的导出包（.zip/.json/.jsonl/.md），生成本地 AI 年度报告（高清 PNG 海报、3D 粒子动画与 9:16 短视频）。
   适用于“生成我的 AI 年度报告 / AI 年报 / Token 账单”、AI Wrapped、AI year in review 和 annual AI usage poster 等请求。
 license: MIT
 compatibility: Python 3.9+ standard library only (macOS, Linux, Windows)
@@ -31,7 +31,7 @@ compatibility: Python 3.9+ standard library only (macOS, Linux, Windows)
 python3 "<skill_dir>/scripts/run.py" --year <YYYY> --json-out ./.ai-year-report-tmp/report.json --digest-out ./.ai-year-report-tmp/digest.json --no-html
 ```
 
-若结果为 **0 次会话**，删除 `./.ai-year-report-tmp/`，告知用户可切换 `--year` 或通过 `--extra-file` 导入 ChatGPT / Claude.ai / DeepSeek / Cherry Studio / Chatbox 的 `.zip` / `.json` 导出包。
+若结果为 **0 次会话**，删除 `./.ai-year-report-tmp/`，告知用户可切换 `--year` 或通过 `--extra-file` 导入 ChatGPT、Claude.ai、DeepSeek、Cherry Studio、Chatbox、Gemini Takeout、Open WebUI、Copilot、Windsurf、Aider 的 `.zip` / `.json` / `.jsonl` / `.md` 导出包。
 
 ### 2. 读取 `digest.json` 并生成 `commentary.json`
 
@@ -73,8 +73,8 @@ python3 "<skill_dir>/scripts/run.py" --from-json ./.ai-year-report-tmp/report.js
 ## 可选参数（用户明确要求时追加）
 
 - **第 1 步**：
-  - `--sources`：逗号分隔来源名（`claude_code,codex,antigravity,cursor,opencode,gemini_cli,cline_family,cline,roo_code,kilo_code,kiro,deepseek_harness`）。
-  - `--extra-file`：外部 `.zip` / `.json` 导出包路径，可重复指定。
+  - `--sources`：逗号分隔来源名（`claude_code,codex,antigravity,cursor,opencode,gemini_cli,cline_family,cline,roo_code,kilo_code,kiro,deepseek_harness,copilot_chat,copilot_cli,continue_dev,goose,qwen_code,pi_agent,amp,lm_studio,zed,aider,trae`）。
+  - `--extra-file`：外部 `.zip` / `.json` / `.jsonl` / `.md` 导出包路径，可重复指定。
   - `--doctor`：仅打印本机各数据源扫描诊断表，排查日志路径与命中条数。
 - **第 3 步**：
   - `--merge <a.json> <b.json>`：替代 `--from-json`，合并多台设备导出的同一年份 `report.json` 并重算连续天数与综合分。

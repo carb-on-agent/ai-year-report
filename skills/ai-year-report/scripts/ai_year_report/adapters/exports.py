@@ -1,15 +1,21 @@
-"""外部导出文件适配器（支持 .zip 免解压，兼容 ChatGPT、Claude.ai、DeepSeek、Cherry Studio、Chatbox）。"""
+"""识别本地 JSON、JSONL 与 Markdown 聊天导出，支持直接读取 ZIP 成员。"""
 
 from __future__ import annotations
 
 import hashlib
+from datetime import datetime
+from html.parser import HTMLParser
+import re
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 import zipfile
+import zlib
 
-from ai_year_report.adapters import build_session_record, parse_timestamp
+from ai_year_report.adapters import _timestamp_sort_key, build_session_record, parse_timestamp
 from ai_year_report.schema import MessageRecord, SessionRecord
+from . import _local as log
+from . import aider, copilot_chat
 
 
 def _stable_fallback_id(prefix: str, seed: str) -> str:
@@ -381,10 +387,90 @@ def _is_chatgpt_list(data: Any) -> bool:
     )
 
 
+class _PlainText(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+
+    def handle_data(self, data):
+        self.parts.append(data)
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("br", "p", "div", "li"):
+            self.parts.append("\n")
+
+
+def _gemini_activity(rows, year):
+    groups = {}
+    for row in rows:
+        url = str(row.get("titleUrl") or "")
+        if row.get("header") != "Gemini Apps" and "gemini.google.com" not in url:
+            continue
+        ts = row.get("time")
+        iso, _ = parse_timestamp(ts)
+        match = re.search(r"/(?:app|chat)/([^/?#]+)", url)
+        if not match and not iso:
+            continue
+        sid = match[1] if match else iso[:10]
+        msgs = groups.setdefault(sid, [])
+        prompt = re.sub(r"^(?:Prompted(?:\s*[:：]|\s+)|已提示\s*[:：])\s*", "", str(row.get("title") or ""), flags=re.I)
+        msgs.append(log.message({"text": prompt}, role="user", timestamp=ts))
+        html = _PlainText()
+        for item in log.objects(row.get("safeHtmlItem")):
+            html.feed(str(item.get("html") or ""))
+        html.close()
+        msgs.append(log.message({"text": "".join(html.parts)}, role="assistant", timestamp=ts))
+    return [rec for sid, msgs in groups.items()
+            if (rec := log.record("gemini_takeout", "Gemini Web", sid, year,
+                                  sorted(filter(None, msgs), key=lambda m: m.timestamp or "")))]
+
+
+def _webui(item, year):
+    chat = item["chat"]
+    history = chat["history"]
+    tree = history["messages"]
+    current = history.get("current_id") or history.get("currentId") or chat.get("current_id")
+    if isinstance(current, str) and current in tree:
+        branch = []
+        seen = set()
+        while isinstance(current, str) and current in tree and current not in seen:
+            seen.add(current)
+            node = log.obj(tree[current])
+            branch.append(node)
+            current = node.get("parentId")
+        branch.reverse()
+    else:
+        branch = sorted(map(log.obj, tree.values()),
+                        key=lambda n: _timestamp_sort_key(parse_timestamp(n.get("timestamp"))[0] or ""))
+    models = chat.get("models")
+    model = models[0] if isinstance(models, list) and models else ""
+    sid = item.get("id") or chat.get("id") or _stable_fallback_id("tree", json.dumps(tree, sort_keys=True))
+    return log.record("open_webui", "Open WebUI", sid, year, (log.message(n, model=model) for n in branch),
+                      item.get("created_at"), item.get("updated_at"), chat.get("timestamp"))
+
+
 def _parse_export_payload(data: Any, *, year: int, display_name: str) -> Tuple[List[SessionRecord], List[str]]:
     """根据 JSON 结构自动分发给对应导出格式解析器。"""
     warnings: List[str] = []
     sessions: List[SessionRecord] = []
+
+    rows = log.objects(data) if isinstance(data, list) else [log.obj(data)]
+    if any(row.get("header") == "Gemini Apps" or "gemini.google.com" in str(row.get("titleUrl")) for row in rows):
+        return _gemini_activity(rows, year), warnings
+    recognized = False
+    for row in rows:
+        if isinstance(log.obj(log.obj(row.get("chat")).get("history")).get("messages"), dict):
+            rec = _webui(row, year)
+        elif isinstance(row.get("requests"), list):
+            sid = row.get("sessionId") or _stable_fallback_id("requests", json.dumps(row, sort_keys=True))
+            rec = copilot_chat.parse_copilot_chat_payload(row, year, session_id=sid, source="copilot_export")
+        else:
+            continue
+        recognized = True
+        if rec:
+            sessions.append(rec)
+    if recognized:
+        return sessions, warnings
 
     # 1) Claude.ai 官方导出（chat_messages）
     if _is_claude_list(data):
@@ -495,66 +581,89 @@ _SKIP_ZIP_JSON_NAMES = frozenset(
 )
 
 
-def _parse_export_zip(path: Path, year: int) -> Tuple[List[SessionRecord], List[str]]:
-    """免解压直接解析 ChatGPT / Claude.ai / DeepSeek 官方导出 .zip 压缩包。"""
-    sessions: List[SessionRecord] = []
-    warnings: List[str] = []
-    try:
-        with zipfile.ZipFile(path, "r") as zf:
-            json_members = [
-                info
-                for info in zf.infolist()
-                if not info.is_dir()
-                and info.filename.lower().endswith(".json")
-                and not Path(info.filename).name.startswith(".")
-                and Path(info.filename).name.lower() not in _SKIP_ZIP_JSON_NAMES
-            ]
-            # 优先直接解析 conversations.json（ChatGPT / Claude / DeepSeek 通用命名）
-            conv_members = [
-                info for info in json_members if Path(info.filename).name.lower() == "conversations.json"
-            ]
-            targets = conv_members or json_members
-            if not targets:
-                warnings.append(f"压缩包内未找到对话 JSON，已跳过: {path.name}")
-                return [], warnings
+_BLOCK = re.compile(r"^(?:#{1,6}\s+|\*\*)?(User(?: Input)?|Assistant(?: Response)?|Cascade(?: Response)?|Planner(?: Response)?|Tool(?: Call)?)(?:\*\*)?\s*[:：]?\s*(?:[-–( \[]*\s*(\d{4}-\d\d-\d\d[ T][\d:.+-]+Z?)[)\]]?)?\s*$", re.I)
 
-            recognized_any = False
-            for info in targets:
-                try:
-                    raw = zf.read(info).decode("utf-8", errors="replace")
-                    payload = json.loads(raw)
-                except (OSError, zipfile.BadZipFile, json.JSONDecodeError):
-                    continue
-                part_sessions, part_warns = _parse_export_payload(
-                    payload, year=year, display_name=f"{path.name}:{info.filename}"
-                )
-                if not part_warns:
-                    recognized_any = True
-                sessions.extend(part_sessions)
 
-            if not recognized_any and not sessions:
-                warnings.append(f"压缩包内未识别到支持的聊天导出格式，已跳过: {path.name}")
-    except (OSError, zipfile.BadZipFile) as exc:
-        warnings.append(f"读取导出压缩包失败 ({path.name}): {exc}")
-        return [], warnings
+def _markdown(text, name, year, mtime):
+    if aider.HEADER.search(text):
+        return aider.parse_aider_markdown(text, name, year, source="aider_export"), []
+    msgs = []
+    block = None
+    lines = []
+    fenced = False
+    timestamp = None
+    for line in text.splitlines() + [None]:
+        header = _BLOCK.match(line) if line is not None and not fenced else None
+        if header or line is None:
+            if block:
+                role, ts = block
+                msgs.append(log.message({"content": "\n".join(lines), "toolCalls": int(role == "tool")},
+                                        role=role, timestamp=ts))
+            lines = []
+            block = None
+            if header:
+                kind = header[1].lower()
+                role = "user" if kind.startswith("user") else ("tool" if kind.startswith("tool") else "assistant")
+                timestamp = header[2] or timestamp
+                block = role, timestamp
+        else:
+            lines.append(line)
+        if line is not None and line.lstrip().startswith(("\x60\x60\x60", "~~~")):
+            fenced = not fenced
+    sid = _stable_fallback_id("trajectory", text)
+    if not any(m and m.role == "user" for m in msgs):
+        return [], [f"未识别 Markdown 对话格式: {Path(name).name}"]
+    fallback = None if any(m.timestamp for m in msgs if m) else mtime
+    rec = log.record("windsurf_export", "Windsurf", sid, year, msgs, fallback)
+    return [rec] if rec else [], []
 
-    return sessions, warnings
+
+def _parse_content(raw, name, year, mtime):
+    if name.lower().endswith(".md"):
+        return _markdown(raw, name, year, mtime)
+    if name.lower().endswith(".jsonl"):
+        issues = []
+        payload = list(log.json_lines(raw.splitlines(), issues, Path(name).name))
+        records, warnings = _parse_export_payload(payload, year=year, display_name=name)
+        return records, issues + warnings
+    return _parse_export_payload(json.loads(raw), year=year, display_name=name)
+
+
+def _parse_export_zip(path, year):
+    records = []
+    warnings = []
+    recognized = False
+    with zipfile.ZipFile(path) as archive:
+        for info in archive.infolist():
+            name = info.filename
+            lower = name.lower()
+            if info.is_dir() or not lower.endswith((".json", ".jsonl", ".md")):
+                continue
+            if lower.startswith("takeout/") and "gemini" not in lower:
+                continue
+            if Path(lower).name in _SKIP_ZIP_JSON_NAMES or lower.startswith("__macosx/"):
+                continue
+            try:
+                raw = archive.read(info).decode("utf-8-sig")
+                part, issues = _parse_content(raw, name, year, datetime(*info.date_time).timestamp())
+                records.extend(part)
+                recognized |= bool(part) or not issues
+                if part:
+                    warnings.extend(issues)
+            except (OSError, ValueError, TypeError, OverflowError, RuntimeError, zipfile.BadZipFile, zlib.error):
+                warnings.append(f"无法解析压缩包成员 {Path(name).name}")
+    if not recognized:
+        warnings.append(f"压缩包内未识别到支持的聊天导出格式: {path.name}")
+    return records, warnings
 
 
 def parse_export_file(path: Path, year: int) -> Tuple[List[SessionRecord], List[str]]:
-    """自动识别并解析 ChatGPT / Claude.ai / DeepSeek / Cherry Studio / Chatbox 导出的 .zip 或 .json。"""
-    if not path.exists() or not path.is_file():
-        return [], [f"导出文件不存在，已跳过: {path}"]
-
-    if path.suffix.lower() == ".zip":
-        return _parse_export_zip(path, year=year)
-
     try:
-        data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
-    except (OSError, json.JSONDecodeError) as exc:
-        return [], [f"读取或解析导出 JSON 失败 ({path.name}): {exc}"]
-
-    return _parse_export_payload(data, year=year, display_name=path.name)
+        if path.suffix.lower() == ".zip":
+            return _parse_export_zip(path, year)
+        return _parse_content(path.read_text(encoding="utf-8-sig"), str(path), year, path.stat().st_mtime)
+    except (OSError, ValueError, TypeError, OverflowError, RuntimeError, zipfile.BadZipFile, zlib.error) as exc:
+        return [], [f"读取导出文件失败 {path.name} ({type(exc).__name__})"]
 
 
 def collect_sessions(

@@ -37,6 +37,8 @@ def normalize_model_family(model_name: str, source: str = "") -> str:
         return "Codex/GPT"
     if "antigravity" in src or "gemini" in src:
         return "Gemini"
+    if "qwen" in src:
+        return "Qwen"
     if "deepseek" in src:
         return "DeepSeek"
     return "Other"

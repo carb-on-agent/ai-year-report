@@ -7,7 +7,7 @@
 ## 1. 4 阶段本地优先架构与隐私边界
 
 ```text
-[1. 采集与去重]   11 款本地 AI 编程工具 + 可选 --extra-file (.zip/.json)  →  SessionRecord
+[1. 采集与去重]   22 款本地 AI 编程工具 + 可选 --extra-file (.zip/.json/.jsonl/.md)  →  SessionRecord
         ↓
 [2. 确定性硬统计] Token / API 价格 / 热力图 / 5 维 AI 协同分 / 雷达 / 勋章 / 节日彩蛋 → report.json
         ↓
@@ -123,7 +123,7 @@
 
 ## 3. 支持的数据源与 CLI 参数
 
-### 3.1 11 款本机 AI 编程工具（默认自动扫描并去重）
+### 3.1 22 款本机 AI 编程工具（默认自动扫描并去重）
 
 | `--sources` 名称 | `SessionRecord.source` | 默认路径 / 环境变量 |
 | :--- | :--- | :--- |
@@ -133,11 +133,22 @@
 | `cursor` | `cursor` | Cursor `User/globalStorage/state.vscdb` 与 `workspaceStorage/*/state.vscdb`（macOS / Linux / Windows） |
 | `opencode` | `opencode` | `$XDG_DATA_HOME/opencode`、`~/.local/share/opencode` 等下的 `opencode.db` 与旧版 JSON 存储 |
 | `gemini_cli` | `gemini_cli` | `$GEMINI_DATA_DIR` 或 `~/.gemini/tmp`（支持新版 `chats/session-*.json` 与旧版 `.json`） |
-| `cline_family`（或单独 `cline` / `roo_code` / `kilo_code`） | `cline` / `roo_code` / `kilo_code` | Code / Code - Insiders / Cursor / Windsurf / VSCodium 下对应扩展 `globalStorage/*/tasks/` |
+| `cline_family`（或单独 `cline` / `roo_code` / `kilo_code`） | `cline` / `roo_code` / `kilo_code` | Code / Code - Insiders / Cursor / Windsurf / VSCodium / Trae / Trae CN 下对应扩展 `globalStorage/*/tasks/` |
 | `kiro` | `kiro` | Kiro CLI `kiro-cli/data.sqlite3` 与 Kiro IDE `globalStorage/kiro.kiroagent/` |
 | `deepseek_harness` | `deepseek_harness` | `$DSH_HOME/sessions`（默认 `~/.dsh`，支持 `.jsonl.zstd` 与 `projcache`） |
+| `copilot_chat` | `copilot_chat` | Code、Code - Insiders、VSCodium 的 User 下 `workspaceStorage/*/{chatSessions,GitHub.copilot-chat/transcripts}` 与 `globalStorage/emptyWindowChatSessions` |
+| `copilot_cli` | `copilot_cli` | `$COPILOT_HOME/session-state` 或 `~/.copilot/session-state` |
+| `continue_dev` | `continue_dev` | `$CONTINUE_GLOBAL_DIR/sessions` 或 `~/.continue/sessions` |
+| `goose` | `goose` | `$GOOSE_SESSION_DIR`、`$XDG_DATA_HOME/goose/sessions`、`~/.local/share/goose/sessions`、`%APPDATA%/Block/goose/data/sessions` |
+| `qwen_code` | `qwen_code` | `$QWEN_DATA_DIR`、`~/.qwen/{tmp,projects}` |
+| `pi_agent` | `pi_agent` | `$PI_CODING_AGENT_SESSION_DIR`、`$PI_CODING_AGENT_DIR/sessions`、`~/.pi/agent/sessions` |
+| `amp` | `amp` | `$AMP_DATA_DIR/threads`、`$XDG_DATA_HOME/amp/threads`、`~/.local/share/amp/threads`、`%APPDATA%/amp/threads` |
+| `lm_studio` | `lm_studio` | `$LMSTUDIO_HOME/conversations`、`~/.lmstudio/conversations`、`~/.cache/lm-studio/conversations` |
+| `zed` | `zed` | `$ZED_THREADS_DB`，或 Zed 数据目录下 `threads/threads.db`（macOS Application Support、Linux XDG_DATA_HOME、Windows LOCALAPPDATA / APPDATA） |
+| `aider` | `aider` | `$AIDER_HISTORY_PATHS` 或常用开发目录下的 `.aider.chat.history.md`（深度 3，最多 1500 个目录） |
+| `trae` | `trae` | Trae、Trae CN 的 `User/{globalStorage,workspaceStorage/*}/state.vscdb` |
 
-### 3.2 5 种外部导出格式（通过 `--extra-file` 导入，支持 `.zip` 免解压与 `.json`）
+### 3.2 10 种外部导出格式（通过 `--extra-file` 导入，支持 `.zip` 免解压与 `.json` / `.jsonl` / `.md`）
 
 | 客户端 | `SessionRecord.source` | `source_label` |
 | :--- | :--- | :--- |
@@ -146,6 +157,11 @@
 | DeepSeek 官方导出 | `deepseek_export` | `DeepSeek` |
 | Cherry Studio 备份 | `cherry_studio` | `Cherry Studio` |
 | Chatbox 备份 | `chatbox` | `Chatbox` |
+| Google Takeout · Gemini Apps | `gemini_takeout` | `Gemini Web` |
+| Open WebUI | `open_webui` | `Open WebUI` |
+| VS Code Chat Export | `copilot_export` | `GitHub Copilot` |
+| Windsurf Cascade Markdown | `windsurf_export` | `Windsurf` |
+| Aider Markdown | `aider_export` | `Aider` |
 
 ### 3.3 完整 CLI 参数表（`run.py` / `ai-year-report`）
 
@@ -159,8 +175,8 @@
 | `--from-json` | `None` | 从已有 `report.json` 直接加载（配合 `--commentary` 秒级重渲染） |
 | `--merge` | `None` | 合并多台设备生成的同一年份 `report.json`（支持传入多个路径，与 `--from-json` 互斥） |
 | `--doctor` | `False` | 诊断模式：逐项检查本机各工具日志扫描状态并打印汇总，不生成报告 |
-| `--extra-file` | `None` | 额外导入外部 `.zip`/`.json` 聊天导出，可重复指定 |
-| `--sources` | 全部 11 款工具 | 逗号限定本地数据源（自动去重，已选 `cline_family` 时忽略子别名） |
+| `--extra-file` | `None` | 额外导入外部 `.zip`/`.json`/`.jsonl`/`.md` 聊天导出，可重复指定 |
+| `--sources` | 全部 22 款工具 | 逗号限定本地数据源（自动去重，已选 `cline_family` 时忽略子别名） |
 | `--ratio` | `3:4` | 海报画幅：`3:4` / `9:16` / `16:9` |
 | `--theme` | `cyber` | 海报皮肤：`cyber` / `obsidian` / `netease` / `light` / `terminal` |
 | `--mode` | `poster` | 默认打开视图：`poster`（海报工作台）或 `story`（6 幕 3D 动画） |

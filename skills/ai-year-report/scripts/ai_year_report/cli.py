@@ -75,7 +75,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--extra-file",
         action="append",
         default=None,
-        help="可选：额外导入 ChatGPT / Claude.ai / DeepSeek / Cherry Studio / Chatbox 的 .zip 或 .json 导出文件（可多次指定）",
+        help="导入 ChatGPT、Claude.ai、DeepSeek、Cherry Studio、Chatbox、Gemini Takeout、Open WebUI、Copilot、Windsurf 或 Aider 导出文件（.zip/.json/.jsonl/.md，可重复指定）",
     )
     parser.add_argument(
         "--sources",
@@ -83,7 +83,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help=(
             "可选：限定扫描的数据源，逗号分隔（可选 claude_code,codex,antigravity,cursor,"
-            "opencode,gemini_cli,cline_family,cline,roo_code,kilo_code,kiro,deepseek_harness）"
+            "opencode,gemini_cli,cline_family,cline,roo_code,kilo_code,kiro,deepseek_harness,"
+            "copilot_chat,copilot_cli,continue_dev,goose,qwen_code,pi_agent,amp,lm_studio,zed,aider,trae）"
         ),
     )
     parser.add_argument(

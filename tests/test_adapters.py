@@ -10,6 +10,7 @@ import unittest
 from unittest import mock
 
 from ai_year_report.adapters import (
+    aider, amp, continue_dev, copilot_chat, copilot_cli, goose, lm_studio, pi_agent, qwen_code, trae, zed,
     antigravity,
     claude_code,
     cline_family,
@@ -1349,6 +1350,270 @@ class TestAdapterBoundariesAndHelpers(unittest.TestCase):
             self.assertEqual(len(k1), 1)
             self.assertEqual(k1[0].session_id, k2[0].session_id)
             self.assertTrue(k1[0].session_id.startswith("kiro-legacy-"))
+
+
+class TestExpandedSources(unittest.TestCase):
+    ts = "2026-06-01T12:00:00Z"
+    history = "# aider chat started at 2026-06-01 12:00:00\n#### question\n#### continued\nanswer\n> Tokens: 1.2k sent, 3.5M received\n> Applied edit\n"
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+
+    def file(self, name, data):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf8")
+        return path
+
+    def lines(self, name, data):
+        return self.file(name, "\n".join(map(json.dumps, data)))
+
+    def check_local(self, module, name, broken, *, tokens=None, tools=None, project=None):
+        # 第二个根目录包含同一份会话副本与坏文件，模拟重复安装或备份。
+        import shutil
+        backup = self.root / "copy"
+        dest = backup / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(self.root / name, dest)
+        bad = backup / broken
+        bad.parent.mkdir(parents=True, exist_ok=True)
+        bad.write_bytes(b"\xff{")
+        roots = [self.root, backup]
+        records, _, warnings = module.collect_sessions(2026, roots)
+        self.assertTrue(warnings)
+        self.assertEqual(len(records), 1)
+        rec = records[0]
+        self.assertEqual(rec.source, module.__name__.split(".")[-1])
+        self.assertTrue(any(m.text.startswith("question") for m in rec.messages if m.role == "user"))
+        self.assertEqual(module.collect_sessions(2025, roots)[0], [])
+        if tokens is not None:
+            self.assertEqual((rec.input_tokens, rec.output_tokens), tokens)
+        if tools is not None:
+            self.assertEqual(rec.tool_calls, tools)
+        if project is not None:
+            self.assertEqual(rec.project_raw, project)
+        return rec
+
+    def test_copilot_chat(self):
+        name = "workspaceStorage/id/chatSessions/test.json"
+        self.file("workspaceStorage/id/workspace.json", {"folder": "file:///tmp/a%20b"})
+        self.file(name, self.snapshot())
+        self.check_local(copilot_chat, name, "workspaceStorage/b/chatSessions/broken.json",
+                         tokens=(2, 3), tools=1, project="a b")
+
+    def snapshot(self):
+        return {"sessionId": "s", "creationDate": self.ts, "requests": [
+            {"message": {"parts": [{"text": "question"}]}, "response": [{"value": "answer"},
+             {"kind": "toolInvocationSerialized"}], "modelId": "gpt-4", "result": {
+                 "metadata": {"usage": {"prompt_tokens": 2, "completion_tokens": 3}}}}]}
+
+    def test_copilot_cli(self):
+        name = "foo/events.jsonl"
+        self.file("foo/workspace.yaml", 'cwd: "/tmp/demo"')
+        self.lines(name, [{"type": "session.start", "timestamp": self.ts, "data": {"sessionId": "foo"}},
+                          {"type": "user.message", "data": {"content": "question"}},
+                          {"type": "assistant.message", "data": {"content": "answer", "toolRequests": [{"id": "r"}]}},
+                          {"type": "tool.execution_start", "data": {"toolCallId": "r"}},
+                          {"type": "assistant.usage", "data": {"inputTokens": 3, "outputTokens": 4}}])
+        self.check_local(copilot_cli, name, "broken.jsonl", project="demo", tokens=(3, 4), tools=1)
+
+    def test_continue_dev(self):
+        self.file("sessions.json", [{"sessionId": "s", "dateCreated": self.ts, "workspaceDirectory": "file:///tmp/demo"}])
+        self.file("s.json", {"sessionId": "s", "history": [{"message": {"role": "user", "content": [{"text": "question"}]}}]})
+        rec = self.check_local(continue_dev, "s.json", "broken.json", project="demo")
+        self.assertEqual(rec.started_at, self.ts)
+
+    def test_goose_database(self):
+        with sqlite3.connect(self.root / "sessions.db") as db:
+            db.execute("create table sessions(id, working_directory, updated_at, total_tokens, output_tokens)")
+            db.execute("insert into sessions values ('s','/tmp/demo',?,10,4)", (self.ts,))
+            db.execute("create table messages(session_id,role,content_json,created_timestamp)")
+            db.execute("insert into messages values ('s','user',?,?)", (json.dumps([{"text": "question"}]), self.ts))
+            db.execute("insert into messages values ('s','assistant',?,?)", (json.dumps([{"type": "tool_request"}]), self.ts))
+        self.check_local(goose, "sessions.db", "bad.jsonl", tokens=(6, 4), tools=1, project="demo")
+
+    def test_qwen_code(self):
+        name = "project/chats/session-s.json"
+        data = {"sessionId": "s", "startTime": self.ts, "messages": [{"type": "user", "content": "question"}]}
+        self.file(name, data)
+        self.file("checkpoints/demo/chats/session-no.json", {**data, "sessionId": "no"})
+        rec = self.check_local(qwen_code, name, "bad.jsonl")
+        self.assertEqual(rec.model_family, "Qwen")
+
+    def test_pi_agent(self):
+        name = "project/s.jsonl"
+        self.lines(name, [{"type": "session", "id": "s", "cwd": "/tmp/demo", "timestamp": self.ts},
+                          {"type": "model_change", "modelId": "claude-test"},
+                          {"type": "message", "message": {"role": "user", "content": "question"}},
+                          {"type": "message", "message": {"role": "assistant", "content": [{"type": "toolCall"}],
+                                                          "usage": {"input": 2, "output": 4, "cacheRead": 5}}}])
+        rec = self.check_local(pi_agent, name, "broken.jsonl", tools=1, tokens=(7, 4), project="demo")
+        self.assertEqual(rec.cached_input_tokens, 5)
+        self.assertEqual(rec.model_family, "Claude")
+
+    def test_amp(self):
+        self.file("t.json", {"id": "t", "created": self.ts, "env": {"trees": [{"uri": "file:///tmp/demo"}]},
+                             "messages": [{"role": "user", "content": "question"}, {"role": "assistant",
+                             "content": [{"type": "tool_use"}], "usage": {"input_tokens": 42}}]})
+        self.check_local(amp, "t.json", "bad.json", tokens=(42, 0), tools=1, project="demo")
+
+    def test_lm_studio(self):
+        name = "test.conversation.json"
+        self.file(name, {"createdAt": 1780315200000, "messages": [{"role": "user", "content": "question"},
+                  {"currentlySelected": 1, "versions": [{"role": "assistant", "content": "discard"},
+                   {"role": "assistant", "steps": [{"content": [{"text": "answer"}]}],
+                    "modelInfo": {"identifier": "qwen-test"}, "stats": {"promptTokensCount": 3, "predictedTokensCount": 8}}]}]})
+        rec = self.check_local(lm_studio, name, "bad.json", tokens=(3, 8))
+        self.assertEqual([m.text for m in rec.messages], ["question", "answer"])
+        self.assertEqual(rec.model_raw, "qwen-test")
+
+    def test_zed(self):
+        with sqlite3.connect(self.root / "threads.db") as db:
+            db.execute("create table threads(id,updated_at,data_type,data)")
+            db.execute("insert into threads values ('s',?,'json',?)", (self.ts, json.dumps({
+                "messages": [{"User": {"content": "question"}}, {"ToolUse": {}}]})))
+            db.execute("insert into threads values ('bad',?,'json','broken')", (self.ts,))
+        # Zed 发现固定文件名，因此把另一份损坏的库作为独立根传入。
+        with tempfile.TemporaryDirectory() as bad:
+            (Path(bad) / "threads.db").write_bytes(b"not sqlite")
+            recs, _, issues = zed.collect_sessions(2026, [self.root, Path(bad), self.root])
+            self.assertTrue(issues)
+            self.assertEqual([(r.tool_calls, r.messages[0].text) for r in recs], [(1, "question")])
+            self.assertEqual(zed.collect_sessions(2025, [self.root])[0], [])
+
+    def test_aider(self):
+        name = "demo/.aider.chat.history.md"
+        self.file(name, self.history)
+        self.file("node_modules/skip/.aider.chat.history.md", self.history.replace("question", "wrong"))
+        rec = self.check_local(aider, name, "bad/.aider.chat.history.md", tokens=(1200, 3500000), project="demo")
+        self.assertEqual([m.text for m in rec.messages], ["question\ncontinued", "answer"])
+
+    def test_trae(self):
+        name = "workspaceStorage/s/state.vscdb"
+        self.file("workspaceStorage/s/workspace.json", {"workspace": "file:///tmp/demo"})
+        with sqlite3.connect(self.root / name) as db:
+            db.execute("create table ItemTable(key,value)")
+            db.executemany("insert into ItemTable values (?,?)", [
+                ("icube.chat", json.dumps({"id": "s", "messages": [{"role": "user", "content": "question", "timestamp": self.ts}]})),
+                ("chat.encrypted", b"\xff"), ("other", json.dumps({"messages": []}))])
+        self.check_local(trae, name, "globalStorage/state.vscdb", project="demo")
+
+    def check_export(self, name, payload, source):
+        import zipfile
+        path = self.file(name, payload)
+        zip_path = self.root / "copy.zip"
+        with zipfile.ZipFile(zip_path, "w") as archive:
+            archive.write(path, name)
+            archive.writestr("broken.json", "{")
+        files = [str(path), str(zip_path)]
+        records, _, warnings = exports.collect_sessions(2026, files)
+        self.assertTrue(warnings)
+        self.assertEqual([r.source for r in records], [source])
+        self.assertEqual(records[0].messages[0].text, "question")
+        self.assertEqual(exports.collect_sessions(2025, files)[0], [])
+        return records[0]
+
+    def test_gemini_takeout(self):
+        activity = {"header": "Gemini Apps", "titleUrl": "https://gemini.google.com/app/x", "time": self.ts,
+                    "title": "已提示：question", "safeHtmlItem": [{"html": "<p>hello &amp; bye</p>"}]}
+        rec = self.check_export("Takeout/My Activity/Gemini Apps/MyActivity.json", [activity], "gemini_takeout")
+        self.assertEqual(rec.messages[-1].text, "hello & bye")
+
+    def test_open_webui(self):
+        tree = {"u": {"role": "user", "content": "question"}, "x": {"role": "assistant", "content": "discard"},
+                "a": {"parentId": "u", "role": "assistant", "content": "answer"}}
+        data = {"id": "demo", "created_at": self.ts, "chat": {"models": ["llama"], "history": {"messages": tree, "currentId": "a"}}}
+        rec = self.check_export("web.jsonl", json.dumps(data) + "\n{", "open_webui")
+        self.assertEqual([m.text for m in rec.messages], ["question", "answer"])
+
+    def test_copilot_export(self):
+        rec = self.check_export("chat.json", self.snapshot(), "copilot_export")
+        self.assertEqual(rec.tool_calls, 1)
+
+    def test_windsurf_export(self):
+        rec = self.check_export("trajectory.md", f"## User ({self.ts})\nquestion\n## Planner\nanswer\n## Tool\nsearch", "windsurf_export")
+        self.assertEqual(rec.tool_calls, 1)
+
+    def test_copilot_journal_and_transcript(self):
+        # 初始快照为空，后续数组截断和字段删除应当反映在最终会话里。
+        snap = self.snapshot()
+        req = snap["requests"][0]
+        self.lines("globalStorage/emptyWindowChatSessions/s.jsonl", [
+            {"kind": 0, "v": {**snap, "requests": []}}, {"kind": 2, "k": ["requests"], "v": [req, req]},
+            {"kind": 2, "k": ["requests"], "i": 1},
+            {"kind": 1, "k": ["requests", 0, "message"], "v": {"text": "correct"}},
+            {"kind": 3, "k": ["requests", 0, "result"]}])
+        self.lines("workspaceStorage/ws/GitHub.copilot-chat/transcripts/t.jsonl", [
+            {"type": "session.start", "data": {"sessionId": "t"}, "timestamp": self.ts},
+            {"type": "user.message", "data": {"content": "transcript"}}])
+        records, count, issues = copilot_chat.collect_sessions(2026, [self.root])
+        self.assertEqual((count, issues), (2, []))
+        self.assertEqual(sorted(m.text for r in records for m in r.messages if m.role == "user"), ["correct", "transcript"])
+        self.assertEqual(sum(r.input_tokens for r in records), 0)
+
+    def test_qwen_grouped_logs_and_jsonl(self):
+        row = {"type": "user", "message": "question", "timestamp": self.ts}
+        self.file("project/logs.json", [{**row, "sessionId": "s1"}, {**row, "sessionId": "s2"}])
+        self.lines("project/x.jsonl", [{"type": "assistant", "sessionId": "s3", "timestamp": self.ts,
+                                        "message": {"role": "model", "parts": [{"text": "answer"}]}}])
+        records, _, issues = qwen_code.collect_sessions(2026, [self.root])
+        self.assertEqual(issues, [])
+        self.assertEqual(sorted(m.text for r in records for m in r.messages), ["answer", "question", "question"])
+
+    def test_goose_legacy_survives_locked_db(self):
+        path = self.root / "sessions.db"
+        with sqlite3.connect(path) as db:
+            db.execute("begin exclusive")
+            self.lines("legacy.jsonl", [{"role": "user", "content": [{"text": "question"}], "created": self.ts}])
+            records, _, issues = goose.collect_sessions(2026, [self.root])
+        self.assertTrue(issues)
+        self.assertEqual([r.messages[0].text for r in records], ["question"])
+
+    def test_zed_zstd_and_missing_decoder(self):
+        import shutil
+        import subprocess
+        blob = b"\x28\xb5\x2f\xfd"
+        binary = shutil.which("zstd")
+        if binary:
+            blob = subprocess.run([binary, "-cq"], input=b'{"messages":[{"User":"question"}]}',
+                                  capture_output=True, check=True).stdout
+        with sqlite3.connect(self.root / "threads.db") as db:
+            db.execute("create table threads(id, updated_at, data)")
+            db.executemany("insert into threads values (?, ?, ?)", [(n, self.ts, blob) for n in ("a", "b")])
+        with mock.patch.dict("sys.modules", {"compression": None}), mock.patch.object(zed.shutil, "which", return_value=None):
+            records, _, issues = zed.collect_sessions(2026, [self.root])
+        self.assertEqual((len(records), len(issues)), (0, 1))
+        if binary:
+            records, _, issues = zed.collect_sessions(2026, [self.root])
+            self.assertEqual((len(records), issues), (2, []))
+
+    def test_aider_depth_cutoff(self):
+        self.file("a/b/c/.aider.chat.history.md", self.history)
+        self.file("a/b/c/d/.aider.chat.history.md", self.history.replace("question", "over depth"))
+        records, count, issues = aider.collect_sessions(2026, [self.root])
+        self.assertEqual((len(records), count, issues), (1, 1, []))
+
+    def test_windsurf_fallback_and_year_boundary(self):
+        import os
+        path = self.file("only.md", "# User Input\nquestion\n# Planner Response\nreply")
+        os.utime(path, (1780315200, 1780315200))
+        self.assertEqual(len(exports.parse_export_file(path, 2026)[0]), 1)
+        self.file("only.md", "# User 2025-01-05T12:00:00Z\nold\n# Assistant\nreply")
+        os.utime(path, (1780315200, 1780315200))
+        self.assertEqual(exports.parse_export_file(path, 2026)[0], [])
+
+    def test_same_session_from_disk_and_export(self):
+        path = self.file("demo/.aider.chat.history.md", self.history)
+        with mock.patch.dict("os.environ", {"AIDER_HISTORY_PATHS": str(path)}), mock.patch.object(Path, "home", return_value=self.root):
+            records, meta = collect_sessions(2026, sources=["aider"], extra_files=[str(path)])
+        self.assertEqual([r.source for r in records], ["aider"])
+        self.assertEqual(meta["warnings"], [])
+
+    def test_aider_export(self):
+        rec = self.check_export(".aider.chat.history.md", self.history.replace("#### continued\n", ""), "aider_export")
+        self.assertEqual(rec.output_tokens, 3500000)
 
 
 if __name__ == "__main__":

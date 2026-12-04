@@ -19,7 +19,7 @@ EXTENSION_SPECS: Tuple[Tuple[str, str, str], ...] = (
     ("kilocode.kilo-code", "kilo_code", "Kilo Code"),
 )
 
-_EDITOR_APP_NAMES = ("Code", "Code - Insiders", "Cursor", "Windsurf", "VSCodium")
+_EDITOR_APP_NAMES = ("Code", "Code - Insiders", "Cursor", "Windsurf", "VSCodium", "Trae", "Trae CN")
 _ENV_DETAILS_RE = re.compile(r"<environment_details>.*?</environment_details>", re.DOTALL)
 _TASK_TAG_RE = re.compile(r"</?task>", re.IGNORECASE)
 

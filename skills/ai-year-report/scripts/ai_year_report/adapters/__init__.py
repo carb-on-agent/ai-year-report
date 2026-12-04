@@ -20,6 +20,17 @@ BUILTIN_SOURCES = (
     "cline_family",
     "kiro",
     "deepseek_harness",
+    "copilot_chat",
+    "copilot_cli",
+    "continue_dev",
+    "goose",
+    "qwen_code",
+    "pi_agent",
+    "amp",
+    "lm_studio",
+    "zed",
+    "aider",
+    "trae",
 )
 
 _HOME_DIR_PATTERNS = (
@@ -271,6 +282,17 @@ def _build_collector_registry() -> Dict[str, Any]:
     """延迟加载并返回全部内置数据源采集器映射表。"""
     from ai_year_report.adapters import (
         antigravity,
+        copilot_chat,
+        copilot_cli,
+        continue_dev,
+        goose,
+        qwen_code,
+        pi_agent,
+        amp,
+        lm_studio,
+        zed,
+        aider,
+        trae,
         claude_code,
         cline_family,
         codex,
@@ -285,6 +307,17 @@ def _build_collector_registry() -> Dict[str, Any]:
         "claude_code": claude_code.collect_sessions,
         "codex": codex.collect_sessions,
         "antigravity": antigravity.collect_sessions,
+        "copilot_chat": copilot_chat.collect_sessions,
+        "copilot_cli": copilot_cli.collect_sessions,
+        "continue_dev": continue_dev.collect_sessions,
+        "goose": goose.collect_sessions,
+        "qwen_code": qwen_code.collect_sessions,
+        "pi_agent": pi_agent.collect_sessions,
+        "amp": amp.collect_sessions,
+        "lm_studio": lm_studio.collect_sessions,
+        "zed": zed.collect_sessions,
+        "aider": aider.collect_sessions,
+        "trae": trae.collect_sessions,
         "cursor": cursor.collect_sessions,
         "opencode": opencode.collect_sessions,
         "gemini_cli": gemini_cli.collect_sessions,
@@ -469,7 +502,11 @@ def collect_sessions(
 
     def _merge(records: Iterable[SessionRecord]) -> None:
         for rec in records:
+            # Copilot、Aider 的本机记录与显式导出共用原生 ID，按同一会话比较。
             key = (rec.source, rec.session_id)
+            if rec.source in ("copilot_export", "aider_export"):
+                origin = "copilot_chat" if rec.source == "copilot_export" else "aider"
+                key = (origin, origin + "-" + rec.session_id.removeprefix(rec.source + "-"))
             prev = by_key.get(key)
             if prev is None or (
                 rec.input_tokens + rec.output_tokens,

@@ -20,7 +20,7 @@ Generate a local year-in-review from your AI coding agent logs: HD PNG posters, 
 
 - **Offline & Local**: Log parsing, analytics, poster rendering, native WebGL 3D particle morphing (4,100 particles across 6 scenes), and video capture all run on your machine.
 - **Zero External Dependencies**: Pure Python 3.9+ standard library. Automatically exports crisp PNGs headlessly when Chrome or Edge is present.
-- **Multi-Tool Aggregation**: Discovers and deduplicates logs from 11 local AI coding tools (including multi-account and multi-profile setups), plus `.zip` / `.json` archive imports for 5 chat clients.
+- **Multi-Tool Aggregation**: Discovers and deduplicates logs from 22 local AI tools (including multi-account and multi-profile setups), plus `.zip` / `.json` / `.jsonl` / `.md` archive imports for 10 chat formats.
 - **Optional Agent Commentary**: Produces a redacted summary digest (`≤ 7.5 KB`) so your host agent can write tailored bilingual commentary and re-render in seconds.
 
 ---
@@ -59,8 +59,10 @@ This writes `ai-year-report-<year>.html` alongside an HD `.png`. Open the HTML i
 
 | Method | Tools / Formats |
 | :--- | :--- |
-| **Auto-Scan (11 Tools)** | Claude Code, Codex CLI, Cursor, Antigravity, OpenCode, Gemini CLI, Cline, Roo Code, Kilo Code, Kiro, DeepSeek Harness |
-| **Archive Import (5 Formats)** | ChatGPT, Claude.ai, DeepSeek, Cherry Studio, Chatbox (`.zip` / `.json` via `--extra-file`) |
+| **Auto-Scan (22 Tools)** | Claude Code, Codex CLI, Cursor, Antigravity, OpenCode, Gemini CLI, Cline, Roo Code, Kilo Code, Kiro, DeepSeek Harness, GitHub Copilot, Copilot CLI, Continue, Goose, Qwen Code, Pi Agent, Amp, LM Studio, Zed AI, Aider, Trae |
+| **Archive Import (10 Formats)** | ChatGPT, Claude.ai, DeepSeek, Cherry Studio, Chatbox, Gemini Takeout, Open WebUI, Copilot, Windsurf, Aider (`.zip` / `.json` / `.jsonl` / `.md` via `--extra-file`) |
+
+[Scan paths and environment variables](skills/ai-year-report/references/scoring-and-schema.md#31-22-款本机-ai-编程工具默认自动扫描并去重)
 
 ---
 
@@ -120,7 +122,7 @@ claude plugin install ai-year-report@ai-year-report
 | `--theme` | `cyber` | Theme: `cyber`, `obsidian`, `netease`, `light`, `terminal` |
 | `--mode` | `poster` | Default HTML view: `poster` or `story` |
 | `--sources` | All local tools | Comma-separated source filter, e.g. `claude_code,codex,antigravity,cursor,opencode,gemini_cli,cline_family,kiro,deepseek_harness` |
-| `--extra-file` | — | Import `.zip` / `.json` chat archives (repeatable) |
+| `--extra-file` | — | Import `.zip` / `.json` / `.jsonl` / `.md` chat archives (repeatable) |
 | `--merge` | — | Merge multiple same-year `report.json` files from different machines and recompute streaks/scores |
 | `--doctor` | `False` | Diagnostic mode: inspect local source detection and session counts without generating HTML |
 | `--signature` | — | Optional signature rendered on posters, Story Mode, and 9:16 video (max 32 chars) |

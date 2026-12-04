@@ -21,7 +21,7 @@
 
 - **本地离线运行**：日志扫描、统计聚合、海报绘制、WebGL 3D 粒子动画（4,100 粒子 / 6 幕形态）与短视频录制均在本机完成。
 - **零第三方依赖**：纯 Python 3.9+ 标准库实现；检测到本机 Chrome / Edge 时自动导出高清 PNG。
-- **多端聚合去重**：自动发现本机 11 款主流 AI 编程工具日志（含多账号 / 多 Profile），支持通过 `--extra-file` 导入 5 种常见客户端的 `.zip` / `.json` 导出包。
+- **多端聚合去重**：自动发现本机 22 款主流 AI 编程工具日志（含多账号 / 多 Profile），支持通过 `--extra-file` 导入 10 种常见客户端的 `.zip` / `.json` / `.jsonl` / `.md` 导出包。
 - **Agent 评语协作**：可将脱敏压缩后的指标摘要（`≤ 7.5 KB`）交由宿主 Agent 生成中英双语年度评语，再秒级回灌渲染。
 
 ---
@@ -60,8 +60,10 @@ python3 skills/ai-year-report/scripts/run.py --year 2026 --no-open
 
 | 方式 | 支持工具 / 格式 |
 | :--- | :--- |
-| **本机自动扫描（11 款）** | Claude Code、Codex CLI、Cursor、Antigravity、OpenCode、Gemini CLI、Cline、Roo Code、Kilo Code、Kiro、DeepSeek Harness |
-| **导出包导入（5 种）** | ChatGPT、Claude.ai、DeepSeek、Cherry Studio、Chatbox（`.zip` / `.json`，通过 `--extra-file` 指定） |
+| **本机自动扫描（22 款）** | Claude Code、Codex CLI、Cursor、Antigravity、OpenCode、Gemini CLI、Cline、Roo Code、Kilo Code、Kiro、DeepSeek Harness、GitHub Copilot、Copilot CLI、Continue、Goose、Qwen Code、Pi Agent、Amp、LM Studio、Zed AI、Aider、Trae |
+| **导出包导入（10 种）** | ChatGPT、Claude.ai、DeepSeek、Cherry Studio、Chatbox、Gemini Takeout、Open WebUI、Copilot、Windsurf、Aider（`.zip` / `.json` / `.jsonl` / `.md`，通过 `--extra-file` 指定） |
+
+[扫描路径与环境变量](skills/ai-year-report/references/scoring-and-schema.md#31-22-款本机-ai-编程工具默认自动扫描并去重)
 
 ---
 
@@ -121,7 +123,7 @@ claude plugin install ai-year-report@ai-year-report
 | `--mode` | `poster` | 默认打开视图：`poster` 或 `story` |
 | `--lang` | `zh` | 界面与海报语言：`zh` 或 `en` |
 | `--sources` | 全部本机工具 | 逗号分隔限定数据源，如 `claude_code,codex,antigravity,cursor,opencode,gemini_cli,cline_family,kiro,deepseek_harness` |
-| `--extra-file` | — | 导入 `.zip` / `.json` 聊天导出文件，可重复指定 |
+| `--extra-file` | — | 导入 `.zip` / `.json` / `.jsonl` / `.md` 聊天导出文件，可重复指定 |
 | `--merge` | — | 合并多台设备生成的同一年份 `report.json`（支持多个路径），无损重算热力图与连续天数 |
 | `--doctor` | `False` | 诊断模式：逐项检查本机各工具日志扫描状态并打印汇总，不生成文件 |
 | `--signature` | — | 可选海报与动画署名（如 `@yourname`，最多 32 字符） |
