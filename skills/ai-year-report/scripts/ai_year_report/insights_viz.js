@@ -1185,39 +1185,52 @@
       ctx.fillStyle = tile.accent;
       ctx.fill();
 
-      // 上方小号退灰标签
-      const labelY = ty + (isWide ? 30 : 34);
-      const labelFs = isWide ? 15 : 15;
+      // 上方小号退灰标签（保持单一清晰标签，绝不与副标签在窄卡里拥挤碰撞）
+      const labelY = ty + (isWide ? 30 : 33);
+      const labelFs = 15;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillStyle = P.muted;
       ctx.font = `700 ${labelFs}px ${font}`;
-      const lblMaxW = tile.tag ? tw - 28 : tw - 28;
-      ctx.fillText(truncateWithEllipsis(ctx, tile.label, lblMaxW), tx + 14, labelY);
+      ctx.fillText(truncateWithEllipsis(ctx, tile.label, tw - 28), tx + 14, labelY);
 
-      // 右上角轻量小标签（空间充足时显示，绝不与主标签碰撞）
-      if (tile.tag) {
+      // 右上角副标签：仅在宽屏且留白充裕时放右上，窄卡则移至大号数值右下角呼吸留白处
+      let tagPlacedTop = false;
+      if (tile.tag && isWide) {
         const lblW = ctx.measureText(tile.label).width;
-        ctx.font = `700 12.5px ${font}`;
+        ctx.font = `700 13px ${font}`;
         const tagW = ctx.measureText(tile.tag).width;
-        if (14 + lblW + 8 + tagW + 12 <= tw) {
+        if (14 + lblW + 18 + tagW + 14 <= tw) {
           ctx.textAlign = "right";
           ctx.fillStyle = colorWithAlpha(P.muted, 0.85);
-          ctx.fillText(tile.tag, tx + tw - 12, labelY);
+          ctx.fillText(tile.tag, tx + tw - 14, labelY);
           ctx.textAlign = "left";
+          tagPlacedTop = true;
         }
       }
 
       // 下方大号加粗高对比数值
       const valMaxW = Math.max(40, tw - 28);
-      const valMaxFs = isWide ? 30 : 32;
+      const valMaxFs = isWide ? 30 : 31;
       const valFs = fitFontSize(ctx, tile.value, valMaxW, valMaxFs, 17, font, 900);
-      const valY = ty + th - (isWide ? 22 : 28);
+      const valY = ty + th - (isWide ? 22 : 27);
       ctx.fillStyle = tile.valColor;
       ctx.font = `900 ${valFs}px ${font}`;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillText(tile.value, tx + 14, valY);
+
+      if (tile.tag && !tagPlacedTop) {
+        const valW = ctx.measureText(tile.value).width;
+        ctx.font = `700 12.5px ${font}`;
+        const tagW = ctx.measureText(tile.tag).width;
+        if (14 + valW + 10 + tagW + 12 <= tw) {
+          ctx.textAlign = "right";
+          ctx.fillStyle = colorWithAlpha(P.muted, 0.88);
+          ctx.fillText(tile.tag, tx + tw - 12, valY + 3);
+          ctx.textAlign = "left";
+        }
+      }
     });
     ctx.restore();
   }

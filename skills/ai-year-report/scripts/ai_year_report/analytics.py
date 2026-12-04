@@ -163,7 +163,8 @@ _EN_STOPWORDS = frozenset(
         "headers", "response", "request", "seconds", "wall", "button", "script", "scripts",
         "source", "sources", "src", "max_output_tokens", "completed", "retained", "cmd",
         "elapsed", "total", "count", "counts", "init", "setup", "enable", "enabled",
-        "disable", "disabled", "fail", "failed", "success", "utf8", "ascii", "base64",
+        "disable", "disabled", "fail", "failed", "success", "succeeded", "blocked",
+        "commands", "cannot", "subject", "outcome", "chat", "utf8", "ascii", "base64",
         "rgba", "rgb", "px",
         # 多智能体编排 / 技能提示词模板 / 通用英文动词与副词噪点
         "orchestration", "orchestrator", "orchestrate", "distinguish", "distinguished",

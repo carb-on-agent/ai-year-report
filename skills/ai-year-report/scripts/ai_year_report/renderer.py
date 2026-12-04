@@ -25,7 +25,7 @@ BGM_AUDIO_PATH = Path(__file__).with_name("bgm.m4a")
 
 POSTER_DIMENSIONS = {
     "3:4": (1500, 2680),
-    "9:16": (1440, 3240),
+    "9:16": (1440, 3100),
     "16:9": (2400, 1950),
 }
 VALID_THEMES = ("cyber", "obsidian", "netease", "light", "terminal")

@@ -107,7 +107,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         choices=("cyber", "obsidian", "netease", "light", "terminal"),
         default="cyber",
-        help="海报皮肤：cyber（暗黑霓虹）、obsidian（黑曜黑金）、netease（网易红黑）、light（极简杂志白）、terminal（复古终端）",
+        help="海报皮肤：cyber（暗黑霓虹）、obsidian（黑曜黑金）、netease（绯红暗夜）、light（极简杂志白）、terminal（复古终端）",
     )
     parser.add_argument(
         "--mode",

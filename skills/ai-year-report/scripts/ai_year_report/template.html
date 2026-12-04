@@ -716,7 +716,7 @@
       <div class="btn-group">
         <button type="button" data-theme-btn="cyber" class="active">暗黑霓虹</button>
         <button type="button" data-theme-btn="obsidian">黑曜黑金</button>
-        <button type="button" data-theme-btn="netease">网易红黑</button>
+        <button type="button" data-theme-btn="netease">绯红暗夜</button>
         <button type="button" data-theme-btn="light">极简杂志白</button>
         <button type="button" data-theme-btn="terminal">复古终端</button>
       </div>
@@ -1434,7 +1434,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     });
 
     if (isTrimmed) {
-      const midDivX = ox + gridAreaW + 22;
+      const actualGridW = cols * step - cellGap;
+      const splitOffset = Math.min(gridAreaW, Math.max(actualGridW + 28, Math.floor(gridAreaW * 0.62)));
+      const midDivX = ox + splitOffset + 16;
       ctx.beginPath();
       ctx.moveTo(midDivX, y + 74); ctx.lineTo(midDivX, y + h - 26);
       ctx.strokeStyle = P.divider; ctx.lineWidth = 1.6; ctx.stroke();
@@ -1528,7 +1530,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   function renderPosterCanvas(ratio, theme, opts) {
     const withInsights = !(opts && opts.includeInsights === false);
     const dims = withInsights
-      ? (ratio === "9:16" ? [1440, 3240] : (ratio === "16:9" ? [2400, 1950] : [1500, 2680]))
+      ? (ratio === "9:16" ? [1440, 3100] : (ratio === "16:9" ? [2400, 1950] : [1500, 2680]))
       : (ratio === "9:16" ? [1440, 2560] : (ratio === "16:9" ? [2400, 1350] : [1500, 2000]));
     const [W, H] = dims;
     const canvas = document.createElement("canvas");
@@ -1701,16 +1703,23 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.textAlign = "left";
 
       if (quoteText) {
-        const maxQW = w - 68;
-        ctx.font = `800 25px ${font}`;
-        const qLines = wrapLines(ctx, quoteText, maxQW, 2);
-        const lineH = 34;
-        const areaTop = py + pillH + 12;
+        const maxQW = w - 76;
+        const singleFs = fitFontSize(ctx, quoteText, maxQW, 26, 22, font, 800);
+        ctx.font = `800 ${singleFs}px ${font}`;
+        let qLines = ctx.measureText(quoteText).width <= maxQW ? [quoteText] : [];
+        let drawFs = singleFs;
+        if (!qLines.length) {
+          drawFs = 23;
+          ctx.font = `800 ${drawFs}px ${font}`;
+          qLines = wrapLines(ctx, quoteText, maxQW, 2);
+        }
+        const lineH = drawFs + 9;
+        const areaTop = py + pillH + 10;
         const areaH = (y + h - 14) - areaTop;
         const textBlockH = qLines.length * lineH;
-        const baseY = areaTop + Math.max(24, Math.floor((areaH - textBlockH) / 2) + 24);
+        const baseY = areaTop + Math.max(22, Math.floor((areaH - textBlockH) / 2) + Math.round(drawFs * 0.88));
         ctx.fillStyle = P.text;
-        ctx.font = `800 ${qLines.length === 1 ? 26 : 24}px ${font}`;
+        ctx.font = `800 ${drawFs}px ${font}`;
         qLines.forEach((ln, idx) => ctx.fillText(ln, px, baseY + idx * lineH));
       }
     }
@@ -1820,28 +1829,80 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.fillStyle = P.sub; ctx.font = `700 23px ${font}`;
       ctx.fillText(L(`最常用工具  ${d.topSource.label} ${Number(d.topSource.pct || 0).toFixed(1)}%`, `Top Tool  ${d.topSource.label} ${Number(d.topSource.pct || 0).toFixed(1)}%`), x2 + 34, my + 176);
 
-      // 右侧跨两行：星期分布 + 4 项硬核指标
+      // 右侧跨两行：星期分布 + 2×2 精致硬核指标卡（消除底部留白、补齐辅助信息）
       const x3 = x2 + c2W + gap;
       const rightFullH = rH + gap + bH;
       box(x3, topY, c3W, rightFullH, P.card);
-      drawWeekdayChart(ctx, x3, topY, c3W, 360, P, font);
+      const wdH16 = 352;
+      drawWeekdayChart(ctx, x3, topY, c3W, wdH16, P, font);
 
-      const qy0 = topY + 402;
-      const qPairs = [
-        [L("单次最长对话", "Longest Session"), L(`${fmtNum(d.longest.turns || 0)} 轮`, `${fmtNum(d.longest.turns || 0)} turns`), P.a1],
-        [L("最高频短句", "Top Catchphrase"), isEn() ? `"${d.topPhrase.phrase}"` : `「${d.topPhrase.phrase}」`, P.a2],
-        [L("AI 总输出", "AI Output"), fmtCharsZh(d.aiOutChars), P.text],
-        [L("礼貌用语占比", "Polite Rate"), `${d.politePct}%`, P.text]
+      const sepY16 = topY + wdH16 + 10;
+      ctx.beginPath();
+      ctx.moveTo(x3 + 30, sepY16); ctx.lineTo(x3 + c3W - 30, sepY16);
+      ctx.strokeStyle = P.divider; ctx.lineWidth = 1.5; ctx.stroke();
+
+      const qGridY = sepY16 + 22;
+      const qGridH = (topY + rightFullH - 26) - qGridY;
+      const qGap16 = 16;
+      const cellW16 = Math.floor((c3W - 60 - qGap16) / 2);
+      const cellH16 = Math.floor((qGridH - qGap16) / 2);
+      const qCards16 = [
+        {
+          lead: L("单次最长对话", "Longest Session"),
+          val: L(`${fmtNum(d.longest.turns || 0)} 轮`, `${fmtNum(d.longest.turns || 0)} turns`),
+          col: P.a1,
+          left: d.longest.source || "AI",
+          right: fmtDateShort(d.longest.date),
+          leftCol: P.sub,
+          rightCol: P.muted
+        },
+        {
+          lead: L("最高频短句", "Top Catchphrase"),
+          val: isEn() ? `"${d.topPhrase.phrase}"` : `「${d.topPhrase.phrase}」`,
+          col: P.a2,
+          left: L("全年出现", "Used"),
+          right: L(`${fmtNum(d.topPhrase.count)} 次`, `${fmtNum(d.topPhrase.count)}×`),
+          leftCol: P.muted,
+          rightCol: P.text
+        },
+        {
+          lead: L("AI 总输出", "AI Output"),
+          val: fmtCharsZh(d.aiOutChars),
+          col: P.text,
+          left: L("输出 / 输入", "Out / In"),
+          right: L(`${Number(fun.ai_reply_ratio || 0).toFixed(1)} 倍`, `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`),
+          leftCol: P.muted,
+          rightCol: P.a1
+        },
+        {
+          lead: L("礼貌用语占比", "Polite Rate"),
+          val: `${d.politePct}%`,
+          col: P.text,
+          left: isEn() ? `"${d.topPolite.word}" ${fmtNum(d.topPolite.count)}` : `「${d.topPolite.word}」${fmtNum(d.topPolite.count)}`,
+          right: isEn() ? `"${d.topImp.word}" ${fmtNum(d.topImp.count)}` : `「${d.topImp.word}」${fmtNum(d.topImp.count)}`,
+          leftCol: P.polite,
+          rightCol: P.impatient
+        }
       ];
-      const cellW16 = (c3W - 84) / 2;
-      qPairs.forEach((qp, qi) => {
-        const qx = x3 + 34 + (qi % 2) * (cellW16 + 16);
-        const qy = qy0 + Math.floor(qi / 2) * 140;
-        ctx.fillStyle = P.sub; ctx.font = `800 24px ${font}`;
-        ctx.fillText(qp[0], qx, qy);
-        const sz16 = fitFontSize(ctx, qp[1], cellW16, 44, 28, font, 900);
-        ctx.fillStyle = qp[2]; ctx.font = `900 ${sz16}px ${font}`;
-        ctx.fillText(qp[1], qx, qy + 56);
+      qCards16.forEach((qc, qi) => {
+        const qx = x3 + 30 + (qi % 2) * (cellW16 + qGap16);
+        const qy = qGridY + Math.floor(qi / 2) * (cellH16 + qGap16);
+        rr(ctx, qx, qy, cellW16, cellH16, 20);
+        ctx.fillStyle = P.subCard; ctx.fill();
+        ctx.lineWidth = 1.2; ctx.strokeStyle = P.border; ctx.stroke();
+
+        ctx.fillStyle = P.sub; ctx.font = `800 22px ${font}`;
+        ctx.fillText(qc.lead, qx + 22, qy + 38);
+        const sz16 = fitFontSize(ctx, qc.val, cellW16 - 44, 46, 26, font, 900);
+        ctx.fillStyle = qc.col; ctx.font = `900 ${sz16}px ${font}`;
+        ctx.fillText(qc.val, qx + 22, qy + Math.round(cellH16 * 0.57));
+
+        ctx.fillStyle = qc.leftCol; ctx.font = `800 19px ${font}`;
+        ctx.fillText(qc.left, qx + 22, qy + cellH16 - 20);
+        ctx.textAlign = "right";
+        ctx.fillStyle = qc.rightCol; ctx.font = `800 19px ${font}`;
+        ctx.fillText(qc.right, qx + cellW16 - 22, qy + cellH16 - 20);
+        ctx.textAlign = "left";
       });
 
       const yBot = topY + rH + gap;
@@ -5235,7 +5296,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   function applyUiLocale() {
     const themeLabels = isEn()
       ? { cyber: "Cyber Neon", obsidian: "Obsidian Gold", netease: "Crimson Night", light: "Editorial Light", terminal: "Retro Terminal" }
-      : { cyber: "暗黑霓虹", obsidian: "黑曜黑金", netease: "网易红黑", light: "极简杂志白", terminal: "复古终端" };
+      : { cyber: "暗黑霓虹", obsidian: "黑曜黑金", netease: "绯红暗夜", light: "极简杂志白", terminal: "复古终端" };
     document.querySelectorAll("[data-theme-btn]").forEach(btn => {
       const k = btn.getAttribute("data-theme-btn");
       if (themeLabels[k]) btn.textContent = themeLabels[k];
