@@ -1872,11 +1872,6 @@ const REPORT = /*__WRAPPED_DATA__*/;
     ctx.fillStyle = P.sub;
     ctx.font = `700 22px ${font}`;
     ctx.fillText(L(`GitHub: carb-on-agent/ai-year-report  ·  生成你的 ${year} AI 年度报告`, `GitHub: carb-on-agent/ai-year-report  ·  Get your ${year} AI Wrapped`), pad, H - 28);
-    ctx.textAlign = "right";
-    ctx.fillStyle = P.muted;
-    ctx.font = `600 22px ${font}`;
-    ctx.fillText(L("100% 本地离线统计 · 不上传原始对话", "100% Local-first · Zero log uploads"), W - pad, H - 28);
-    ctx.textAlign = "left";
 
     return canvas.toDataURL("image/png");
   }
@@ -4183,7 +4178,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       drawCard(pad, 1554, innerW, 178, P.hero1Border);
       ctx.textAlign = "center";
       ctx.fillStyle = P.text; ctx.font = `900 ${isEn() ? 34 : 36}px ${font}`;
-      ctx.fillText(L("GitHub 搜 ai-year-report · 100% 本地离线生成", "Search ai-year-report on GitHub · 100% Local-first"), W / 2, 1630);
+      ctx.fillText(L("GitHub 搜 ai-year-report · 生成你的年度报告", "Search ai-year-report on GitHub · Get your AI Wrapped"), W / 2, 1630);
       ctx.fillStyle = P.a1; ctx.font = `800 28px ${font}`;
       ctx.fillText("npx skills add carb-on-agent/ai-year-report", W / 2, 1690);
       ctx.textAlign = "left";
@@ -4194,9 +4189,6 @@ const REPORT = /*__WRAPPED_DATA__*/;
     ctx.fillStyle = P.muted;
     ctx.font = `700 26px ${font}`;
     ctx.fillText("GitHub: carb-on-agent/ai-year-report", pad, H - 52);
-    ctx.textAlign = "right";
-    ctx.fillText(L("100% 本地离线生成", "100% Local-first"), W - pad, H - 52);
-    ctx.textAlign = "left";
   }
 
   function cancelVideoExport() {
