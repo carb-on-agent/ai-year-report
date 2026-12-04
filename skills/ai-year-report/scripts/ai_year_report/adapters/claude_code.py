@@ -19,12 +19,18 @@ SOURCE_LABEL = "Claude Code"
 
 
 def default_base_dirs() -> List[Path]:
-    """返回 Claude Code 在 macOS / Linux / Windows 下的默认项目日志目录。"""
+    """返回 Claude Code 在 macOS / Linux / Windows 下的默认项目日志目录（含多配置与 XDG 路径）。"""
     candidates: List[Path] = []
     env_dir = os.environ.get("CLAUDE_CONFIG_DIR")
     if env_dir:
-        candidates.append(Path(env_dir).expanduser() / "projects")
+        for part in env_dir.split(os.pathsep):
+            if part.strip():
+                candidates.append(Path(part.strip()).expanduser() / "projects")
     candidates.append(Path.home() / ".claude" / "projects")
+    xdg_config = os.environ.get("XDG_CONFIG_HOME")
+    if xdg_config:
+        candidates.append(Path(xdg_config).expanduser() / "claude" / "projects")
+    candidates.append(Path.home() / ".config" / "claude" / "projects")
 
     unique: List[Path] = []
     seen = set()
@@ -213,6 +219,10 @@ def parse_file(path: Path, year: int) -> Tuple[Optional[SessionRecord], List[str
 
     project_raw = extract_project_name(cwd) if cwd else _decode_project_from_dirname(path.parent.name)
 
+    # subagents 子代理日志与主会话共享 sessionId，拆分为独立子 ID 以保留其真实算力消耗
+    if path.parent.name == "subagents":
+        session_id = f"{session_id}::subagent::{path.stem}"
+
     record = build_session_record(
         session_id=session_id,
         source=SOURCE,
@@ -232,7 +242,7 @@ def collect_sessions(
 ) -> Tuple[List[SessionRecord], int, List[str]]:
     """扫描 Claude Code 日志目录并收集目标年份的会话记录。"""
     dirs = list(base_dirs) if base_dirs is not None else default_base_dirs()
-    sessions: List[SessionRecord] = []
+    by_session_id: Dict[str, SessionRecord] = {}
     warnings: List[str] = []
     files_scanned = 0
     seen_files = set()
@@ -255,6 +265,12 @@ def collect_sessions(
             record, file_warnings = parse_file(path, year=year)
             warnings.extend(file_warnings)
             if record is not None:
-                sessions.append(record)
+                prev = by_session_id.get(record.session_id)
+                if prev is None or (
+                    record.input_tokens + record.output_tokens,
+                    len(record.messages),
+                ) > (prev.input_tokens + prev.output_tokens, len(prev.messages)):
+                    by_session_id[record.session_id] = record
 
+    sessions = sorted(by_session_id.values(), key=lambda s: (s.started_at or "", s.session_id))
     return sessions, files_scanned, warnings

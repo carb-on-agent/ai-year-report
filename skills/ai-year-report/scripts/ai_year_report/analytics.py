@@ -191,7 +191,9 @@ _SOURCE_LABELS: Dict[str, str] = {
     "antigravity": "Antigravity",
     "cursor": "Cursor",
     "cherry_studio": "Cherry Studio",
-    "chatgpt_export": "ChatGPT Export",
+    "chatgpt_export": "ChatGPT",
+    "claude_export": "Claude Web",
+    "deepseek_export": "DeepSeek",
 }
 
 
@@ -728,10 +730,15 @@ def analyze_sessions(
         src_label = s.source_label or _SOURCE_LABELS.get(src_key, src_key)
 
         s_user_msgs = [m for m in s.messages if m.role == "user"]
+        s_real_user_msgs = [
+            m for m in s_user_msgs if not is_synthetic_user_message((m.text or "").strip())
+        ]
         s_asst_msgs = [m for m in s.messages if m.role == "assistant"]
-        s_turns = len(s_user_msgs) if s_user_msgs else len(s.messages)
+        # 优先仅统计真实用户发言，避免系统/多智能体心跳消息虚增对话轮数与凌晨活跃度
+        counted_user_msgs = s_real_user_msgs if s_real_user_msgs else s_user_msgs
+        s_turns = len(counted_user_msgs) if counted_user_msgs else len(s.messages)
 
-        user_messages += len(s_user_msgs)
+        user_messages += len(counted_user_msgs)
         assistant_messages += len(s_asst_msgs)
         total_turns += s_turns
 
@@ -802,7 +809,7 @@ def analyze_sessions(
                 session_is_late = True
 
         dated_user_msgs = 0
-        for m in s_user_msgs:
+        for m in counted_user_msgs:
             text_raw = (m.text or "").strip()
             is_real_user_msg = not is_synthetic_user_message(text_raw)
             if is_real_user_msg:

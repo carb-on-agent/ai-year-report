@@ -134,6 +134,45 @@ class TestClaudeCodeAdapter(unittest.TestCase):
             self.assertEqual(s.started_at, "2026-06-15T10:00:00Z")
             self.assertEqual(s.ended_at, "2026-06-15T10:00:10Z")
 
+    def test_dedup_duplicate_sessions_and_preserve_subagent(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "projects"
+            proj = root / "-Users-dev-proj"
+            sub = proj / "subagents"
+            sub.mkdir(parents=True)
+
+            base_line = json.dumps(
+                {
+                    "type": "user",
+                    "sessionId": "dup-1",
+                    "timestamp": "2026-07-01T10:00:00Z",
+                    "message": {"role": "user", "content": "主会话提问"},
+                }
+            )
+            asst_line = json.dumps(
+                {
+                    "type": "assistant",
+                    "sessionId": "dup-1",
+                    "timestamp": "2026-07-01T10:00:05Z",
+                    "message": {
+                        "id": "m1",
+                        "model": "claude-sonnet-4-5",
+                        "content": [{"type": "text", "text": "完成"}],
+                        "usage": {"input_tokens": 500, "output_tokens": 100},
+                    },
+                }
+            )
+            (proj / "copy_a.jsonl").write_text(base_line + "\n", encoding="utf-8")
+            (proj / "copy_b.jsonl").write_text(base_line + "\n" + asst_line + "\n", encoding="utf-8")
+            (sub / "agent-1.jsonl").write_text(base_line + "\n" + asst_line + "\n", encoding="utf-8")
+
+            sessions, _, _ = claude_code.collect_sessions(year=2026, base_dirs=[root])
+            by_id = {s.session_id: s for s in sessions}
+            # 主会话两份副本去重保留更完整的一份，同时保留子代理会话
+            self.assertEqual(len(sessions), 2)
+            self.assertEqual(by_id["dup-1"].input_tokens, 500)
+            self.assertIn("dup-1::subagent::agent-1", by_id)
+
 
 class TestCodexAdapter(unittest.TestCase):
     def test_parse_codex_session_and_token_dedup(self) -> None:
@@ -504,6 +543,37 @@ class TestCursorAdapter(unittest.TestCase):
             self.assertEqual(by_id["cursor-comp-1"].output_tokens, 150)
             self.assertIn("cursor-comp-2", by_id)
 
+    def test_prompts_not_double_counted_when_composer_exists(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "state.vscdb"
+            conn = sqlite3.connect(str(db_path))
+            conn.execute("CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT)")
+            composer_payload = {
+                "allComposers": [
+                    {
+                        "composerId": "c1",
+                        "createdAt": "2026-04-01T10:00:00Z",
+                        "conversation": [
+                            {"type": 1, "text": "写单测", "createdAt": "2026-04-01T10:00:00Z"}
+                        ],
+                    }
+                ]
+            }
+            conn.execute(
+                "INSERT INTO ItemTable (key, value) VALUES (?, ?)",
+                ("composer.composerData", json.dumps(composer_payload)),
+            )
+            conn.execute(
+                "INSERT INTO ItemTable (key, value) VALUES (?, ?)",
+                ("aiService.prompts", json.dumps([{"text": "写单测", "timestamp": "2026-04-01T10:00:00Z"}])),
+            )
+            conn.commit()
+            conn.close()
+
+            sessions, _, _ = cursor.collect_sessions(year=2026, db_paths=[db_path])
+            self.assertEqual(len(sessions), 1)
+            self.assertEqual(sessions[0].session_id, "cursor-c1")
+
 
 class TestExportsAndUnifiedCollector(unittest.TestCase):
     def test_chatgpt_cherry_chatbox_and_collect_sessions(self) -> None:
@@ -639,6 +709,63 @@ class TestExportsAndUnifiedCollector(unittest.TestCase):
             self.assertEqual(meta["sources_found"], ["chatgpt_export"])
             self.assertEqual(meta["total_files_scanned"], 1)
             self.assertTrue(any("unknown_client" in w for w in meta["warnings"]))
+
+    def test_zip_claude_deepseek_and_cross_file_dedup(self) -> None:
+        import zipfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            # 1) Claude.ai 官方导出打包为 .zip
+            claude_zip = Path(tmp) / "claude-export.zip"
+            claude_data = [
+                {
+                    "uuid": "cl-1",
+                    "name": "架构评审",
+                    "created_at": "2026-06-01T11:00:00Z",
+                    "chat_messages": [
+                        {"sender": "human", "text": "帮我检查并发边界", "created_at": "2026-06-01T11:00:00Z"},
+                        {"sender": "assistant", "text": "建议加锁保护共享状态。", "created_at": "2026-06-01T11:00:05Z"},
+                    ],
+                }
+            ]
+            with zipfile.ZipFile(claude_zip, "w") as zf:
+                zf.writestr("users.json", json.dumps([{"uuid": "u1"}]))
+                zf.writestr("conversations.json", json.dumps(claude_data))
+
+            # 2) DeepSeek 官方导出（含 mapping.fragments）
+            deepseek_file = Path(tmp) / "deepseek.json"
+            deepseek_data = [
+                {
+                    "id": "ds-1",
+                    "inserted_at": "2026-07-10T15:00:00Z",
+                    "mapping": {
+                        "1": {
+                            "message": {
+                                "inserted_at": "2026-07-10T15:00:00Z",
+                                "model": "deepseek-reasoner",
+                                "fragments": [
+                                    {"type": "REQUEST", "content": "推导一下复杂度"},
+                                    {"type": "RESPONSE", "content": "时间复杂度为 O(n log n)。"},
+                                ],
+                            }
+                        }
+                    },
+                }
+            ]
+            deepseek_file.write_text(json.dumps(deepseek_data), encoding="utf-8")
+
+            # 传入两遍 claude_zip 验证跨文件 session_id 自动去重
+            sessions, scanned, warnings = exports.collect_sessions(
+                year=2026,
+                extra_files=[str(claude_zip), str(claude_zip), str(deepseek_file)],
+            )
+            self.assertEqual(scanned, 3)
+            self.assertEqual(warnings, [])
+            self.assertEqual(len(sessions), 2)
+            by_id = {s.session_id: s for s in sessions}
+            self.assertEqual(by_id["claude-web-cl-1"].model_family, "Claude")
+            self.assertEqual(by_id["claude-web-cl-1"].source_label, "Claude Web")
+            self.assertEqual(by_id["deepseek-ds-1"].model_family, "DeepSeek")
+            self.assertEqual(by_id["deepseek-ds-1"].source_label, "DeepSeek")
 
 
 if __name__ == "__main__":

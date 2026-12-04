@@ -167,6 +167,10 @@ class TestSanitizer(unittest.TestCase):
         report = analyze_sessions(sessions, year=2026)
         digest = build_llm_digest(sessions, report)
 
+        # 伪用户消息不应污染真实对话轮数与小时统计
+        self.assertEqual(report.overview["total_turns"], 1)
+        self.assertEqual(sum(report.hourly), 1)
+
         # 口头禅、最晚互动、月度抽样、攻关片段均不应出现伪用户消息
         catchphrases = [c["phrase"] for c in report.tone["catchphrases"]]
         for bad in ("[Orca] task update", "<SYSTEM_MESSAGE>", "Look around:"):

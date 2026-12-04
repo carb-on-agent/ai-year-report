@@ -19,7 +19,7 @@ compatibility: Python 3.9+ standard library only (macOS, Linux, Windows)
 python3 "<skill_dir>/scripts/run.py" --year <YYYY> --json-out ./.ai-year-report-tmp/report.json --digest-out ./.ai-year-report-tmp/digest.json --output ./.ai-year-report-tmp/preview.html --no-png --no-open
 ```
 
-若输出显示 **0 次会话**，清理 `./.ai-year-report-tmp/`，直接提示用户更换 `--year`，或通过 `--extra-file` 提供 ChatGPT 或 Cherry Studio 的导出文件。
+若输出显示 **0 次会话**，清理 `./.ai-year-report-tmp/`，直接提示用户更换 `--year`，或通过 `--extra-file` 提供 ChatGPT、Claude.ai、DeepSeek 或 Cherry Studio 的导出文件（支持 `.zip` 免解压和 `.json`）。
 
 2. **撰写定制年度评语**：读取 `./.ai-year-report-tmp/digest.json`（已严格脱敏），将 JSON 写入 `./.ai-year-report-tmp/commentary.json`：
 
@@ -46,6 +46,6 @@ python3 "<skill_dir>/scripts/run.py" --from-json ./.ai-year-report-tmp/report.js
 - `--ratio` 可选 `3:4`、`9:16` 或 `16:9`（加在第 3 步）。
 - `--theme` 可选 `cyber`、`netease`、`light` 或 `terminal`（加在第 3 步）。
 - `--sources` 接受逗号分隔的来源名，如 `claude_code,codex,antigravity,cursor`（加在第 1 步）。
-- `--extra-file` 导入用户指定的聊天导出文件，可重复传入（加在第 1 步）。
+- `--extra-file` 导入用户指定的聊天导出 `.zip` 或 `.json` 文件，可重复传入（加在第 1 步）。
 
 所有日志仅在本机处理。绝不上传原始日志，绝不在回复中粘贴原始对话或真实项目路径。

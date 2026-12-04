@@ -44,6 +44,10 @@ def default_db_paths() -> List[Path]:
         if not root.exists() or not root.is_dir():
             continue
         candidates = [root / "globalStorage" / "state.vscdb"]
+        # 兼容 Cursor 多账号 / 多 Profile 目录
+        profiles_root = root / "profiles"
+        if profiles_root.exists() and profiles_root.is_dir():
+            candidates.extend(sorted(profiles_root.glob("*/globalStorage/state.vscdb")))
         ws_root = root / "workspaceStorage"
         if ws_root.exists() and ws_root.is_dir():
             candidates.extend(sorted(ws_root.glob("*/state.vscdb")))
@@ -253,6 +257,8 @@ def parse_db(db_path: Path, year: int) -> Tuple[List[SessionRecord], List[str]]:
             if existing is None or len(rec.messages) > len(existing.messages):
                 sessions_by_id[rec.session_id] = rec
 
+        prompts_fallback_rows: Dict[str, Any] = {}
+
         # 1) 读取 ItemTable 常见键
         if "ItemTable" in tables:
             item_keys = (
@@ -268,6 +274,7 @@ def parse_db(db_path: Path, year: int) -> Tuple[List[SessionRecord], List[str]]:
                     item_keys,
                 ).fetchall()
             )
+            prompts_fallback_rows = rows
 
             # composer.composerData
             comp_data = _safe_json_loads(rows.get("composer.composerData"))
@@ -311,9 +318,40 @@ def parse_db(db_path: Path, year: int) -> Tuple[List[SessionRecord], List[str]]:
                         )
                     )
 
-            # aiService.prompts + aiService.generations（仅在尚未提取到会话时作为补充）
-            prompts = _safe_json_loads(rows.get("aiService.prompts"))
-            generations = _safe_json_loads(rows.get("aiService.generations"))
+        # 2) 读取 cursorDiskKV（新版 Cursor Composer 存储）
+        if "cursorDiskKV" in tables:
+            bubbles_by_composer: Dict[str, List[Dict[str, Any]]] = {}
+            for key, value in cur.execute(
+                "SELECT key, value FROM cursorDiskKV WHERE key LIKE 'bubbleId:%'"
+            ):
+                parts = str(key).split(":")
+                if len(parts) >= 2:
+                    cid = parts[1]
+                    bobj = _safe_json_loads(value)
+                    if isinstance(bobj, dict):
+                        bubbles_by_composer.setdefault(cid, []).append(bobj)
+
+            for key, value in cur.execute(
+                "SELECT key, value FROM cursorDiskKV WHERE key LIKE 'composerData:%'"
+            ):
+                cobj = _safe_json_loads(value)
+                if not isinstance(cobj, dict):
+                    continue
+                cid = str(cobj.get("composerId") or str(key).split(":", 1)[-1])
+                cobj.setdefault("composerId", cid)
+                _store(
+                    _parse_composer_obj(
+                        cobj,
+                        year=year,
+                        project_raw=project_raw,
+                        external_bubbles=bubbles_by_composer.get(cid),
+                    )
+                )
+
+        # 3) aiService.prompts + aiService.generations 仅在未提取到结构化会话时作为兜底，防止双倍计数
+        if not sessions_by_id and prompts_fallback_rows:
+            prompts = _safe_json_loads(prompts_fallback_rows.get("aiService.prompts"))
+            generations = _safe_json_loads(prompts_fallback_rows.get("aiService.generations"))
             if isinstance(prompts, list) and prompts:
                 gen_timestamps: List[Optional[str]] = []
                 if isinstance(generations, list):
@@ -350,36 +388,6 @@ def parse_db(db_path: Path, year: int) -> Tuple[List[SessionRecord], List[str]]:
                             project_raw=project_raw,
                         )
                     )
-
-        # 2) 读取 cursorDiskKV（新版 Cursor Composer 存储）
-        if "cursorDiskKV" in tables:
-            bubbles_by_composer: Dict[str, List[Dict[str, Any]]] = {}
-            for key, value in cur.execute(
-                "SELECT key, value FROM cursorDiskKV WHERE key LIKE 'bubbleId:%'"
-            ):
-                parts = str(key).split(":")
-                if len(parts) >= 2:
-                    cid = parts[1]
-                    bobj = _safe_json_loads(value)
-                    if isinstance(bobj, dict):
-                        bubbles_by_composer.setdefault(cid, []).append(bobj)
-
-            for key, value in cur.execute(
-                "SELECT key, value FROM cursorDiskKV WHERE key LIKE 'composerData:%'"
-            ):
-                cobj = _safe_json_loads(value)
-                if not isinstance(cobj, dict):
-                    continue
-                cid = str(cobj.get("composerId") or str(key).split(":", 1)[-1])
-                cobj.setdefault("composerId", cid)
-                _store(
-                    _parse_composer_obj(
-                        cobj,
-                        year=year,
-                        project_raw=project_raw,
-                        external_bubbles=bubbles_by_composer.get(cid),
-                    )
-                )
 
     except sqlite3.Error as exc:
         warnings.append(f"读取 Cursor SQLite 失败 ({db_path.name}): {exc}")

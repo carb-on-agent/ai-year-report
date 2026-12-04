@@ -41,11 +41,12 @@ def _clean_user_input(raw: str) -> str:
 
 
 def default_base_dirs() -> List[Path]:
-    """返回 Antigravity 在 macOS / Linux / Windows 下的默认 brain 目录。"""
+    """返回 Antigravity 在 macOS / Linux / Windows 下的默认 brain 目录（覆盖 CLI / App / IDE）。"""
     home = Path.home()
     return [
         home / ".gemini" / "antigravity-cli" / "brain",
         home / ".gemini" / "antigravity" / "brain",
+        home / ".gemini" / "antigravity-ide" / "brain",
     ]
 
 
@@ -162,7 +163,7 @@ def collect_sessions(
 ) -> Tuple[List[SessionRecord], int, List[str]]:
     """扫描 Antigravity brain 目录并收集目标年份的会话记录。"""
     dirs = list(base_dirs) if base_dirs is not None else default_base_dirs()
-    sessions: List[SessionRecord] = []
+    by_session_id: dict[str, SessionRecord] = {}
     warnings: List[str] = []
     files_scanned = 0
     seen_files = set()
@@ -182,6 +183,12 @@ def collect_sessions(
             record, file_warnings = parse_file(path, year=year)
             warnings.extend(file_warnings)
             if record is not None:
-                sessions.append(record)
+                prev = by_session_id.get(record.session_id)
+                if prev is None or (
+                    record.input_tokens + record.output_tokens,
+                    len(record.messages),
+                ) > (prev.input_tokens + prev.output_tokens, len(prev.messages)):
+                    by_session_id[record.session_id] = record
 
+    sessions = sorted(by_session_id.values(), key=lambda s: (s.started_at or "", s.session_id))
     return sessions, files_scanned, warnings

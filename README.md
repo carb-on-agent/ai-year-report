@@ -1,42 +1,70 @@
-# AI Year Report（AI 年度报告 / AI Wrapped）
+# AI Year Report · 你的 2026 AI 年度报告
 
-AI Year Report 把本机的年度 AI 使用记录汇成一张高清 PNG 海报。它自动读取 Claude Code、Codex、Antigravity 和 Cursor 的本地记录，也支持手动导入聊天备份。统计、绘图与导出在本机运行。
+把本机的年度 AI 对话记录做成一张高清海报，并让你的 AI 结合数据给你写一句年度评语。
 
-需要 Python 3.9 或更高版本。引擎仅用标准库。直接导出 PNG 需要本机有可用的 Chromium 系浏览器，如 Chrome 或 Edge。未检测到浏览器时，命令会保留离线 HTML，打开后点「保存高清 PNG」即可。
+- **100% 本地离线**：统计与画图全部在本机完成，绝不上传原始对话。
+- **零第三方依赖**：仅需 Python 3.9+ 标准库；检测到 Chrome / Edge 时后台直出高清 PNG。
+- **自动多端去重**：自动扫描 **Claude Code、Codex CLI、Antigravity、Cursor**（含多账号 / 多 Profile），也支持直接拖入 **ChatGPT、Claude.ai、DeepSeek** 官方导出 `.zip`（免解压）。
 
-## 快速开始
+<table>
+  <tr>
+    <td><img src="assets/demo-3x4-cyber.png" alt="暗黑霓虹 3:4 示范海报" /></td>
+    <td><img src="assets/demo-3x4-light.png" alt="极简杂志白 3:4 示范海报" /></td>
+  </tr>
+</table>
 
-以下示例以 `carb-on-agent/ai-year-report` 为 GitHub 发布地址。远程安装需要可访问的仓库，已有本地仓库时可直接使用各节的本地命令。
+> 以上为合成数据示范图。打开生成的离线 HTML 可一键切换 **4 套皮肤**（暗黑霓虹 / 网易红黑 / 极简杂志白 / 复古终端）、**3 种画幅**（小红书 `3:4` / 朋友圈 `9:16` / 横图 `16:9`），并支持一键**「隐去金额与日期」**方便发工作群。
 
-### 1. 用 npx 安装 Agent Skill
+---
+
+## 怎么用（最简单的方式）
+
+### 方式一：装成 Skill，之后一句话出图（推荐）
 
 ```sh
 npx skills add carb-on-agent/ai-year-report --skill ai-year-report
 ```
 
-选择 Claude Code、Codex、Cursor、Antigravity 或 GitHub Copilot 等目标 Agent。安装后对它说「生成我的 2026 AI 年度报告」。在本地仓库根目录安装时使用 `npx skills add . --skill ai-year-report`。
+安装时勾选你的 AI 工具（Claude Code、Codex、Cursor、Antigravity 等）。装好后直接对它说：
 
-### 2. 用 uvx 直接出图
+> 生成我的 2026 AI 年度报告
+
+Agent 会自动统计本机日志、写一句专属年度评语，并把高清 `PNG` 和离线 `HTML` 直接交给你。
+
+### 方式二：不想装任何东西，直接复制一句话给 AI
+
+> 克隆 https://github.com/carb-on-agent/ai-year-report 到本机，按仓库里的 skills/ai-year-report/SKILL.md 生成我的 2026 AI 年度报告，把 PNG 和 HTML 给我。
+
+想把手机和网页版对话（ChatGPT / Claude.ai / DeepSeek）一起算进去？把官网导出的 `.zip` 路径一并发给 AI 即可，无需解压，多账号导出包会自动去重合并。
+
+---
+
+## 隐私与统计边界
+
+- 所有统计与渲染都在本机完成，默认不输出任何原始对话片段、API Key 或真实项目路径。
+- 本地 Coding 工具仅统计本机仍保留的历史日志；网页与 App 端数据通过各平台官方导出的 `.zip` / `.json` 补齐（一份官网导出包天然汇总你手机与多台电脑的云端对话）。
+- 账单栏按公开 API 价格与 Prompt Cache 折价换算为「API 等价账单」，仅供订阅回本参考。
+
+---
+
+<details>
+<summary>命令行直接运行、参数表与本地安装（进阶）</summary>
+
+### 1. 用 `uvx` 一行直出（无需手动克隆）
 
 ```sh
 uvx --from git+https://github.com/carb-on-agent/ai-year-report.git ai-year-report --year 2026 --output ./ai-year-report-2026.html --no-open
 ```
 
-在本地仓库根目录，把 `--from git+https://github.com/carb-on-agent/ai-year-report.git` 换成 `--from .` 即可。也可以在 Python 虚拟环境中运行 `python -m pip install .`，然后使用同一个 `ai-year-report` 命令。
-
-### 3. 复制一句话给 AI
-
-> 克隆 https://github.com/carb-on-agent/ai-year-report 到本机，用 Python 运行仓库里的 skills/ai-year-report/scripts/run.py，传入 --year 2026 --output ./ai-year-report-2026.html --no-open，把生成的 PNG 和 HTML 给我。
-
-已克隆时可以直接运行下面的命令。Windows PowerShell 和 CMD 使用 `python` 代替 `python3`。
+本地仓库目录运行时，把 `--from git+...` 换成 `--from .` 即可。也可以直接用 Python 运行：
 
 ```sh
 python3 skills/ai-year-report/scripts/run.py --year 2026 --output ./ai-year-report-2026.html --no-open
 ```
 
-### 4. 用 install.sh 安装本地 Skill
+Windows PowerShell / CMD 将 `python3` 换为 `python`。
 
-在 macOS、Linux 或已安装 Bash 的环境中执行。
+### 2. 用 `install.sh` 或 Claude Code Marketplace 本地安装
 
 ```sh
 git clone https://github.com/carb-on-agent/ai-year-report.git
@@ -44,36 +72,35 @@ cd ai-year-report
 ./install.sh
 ```
 
-默认在已检测到的 Agent 中创建软链。支持的 Skill 父目录为 `~/.agents/skills`、`~/.claude/skills`、`~/.codex/skills`、`~/.gemini/config/skills` 和 `~/.cursor/skills`。用 `--copy` 安装独立副本，`--all` 安装到全部五处，`--target <父目录>` 追加安装位置，`--force` 覆盖已有目标，`--uninstall` 卸载。自定义位置卸载时传入同一个 `--target`。
+`install.sh` 默认在已检测到的 `~/.agents/skills`、`~/.claude/skills`、`~/.codex/skills`、`~/.gemini/config/skills`、`~/.cursor/skills` 创建软链（支持 `--copy`、`--all`、`--target <目录>`、`--force`、`--uninstall`）。
 
-Claude Code 的原生 marketplace 也可以从本地仓库注册。运行 `claude plugin marketplace add .`，再运行 `claude plugin install ai-year-report@ai-year-report`。
+Claude Code 原生插件市场也可在仓库根目录注册：
 
-## 海报和数据
+```sh
+claude plugin marketplace add .
+claude plugin install ai-year-report@ai-year-report
+```
 
-上述 2026 年示例在输出目录生成 `ai-year-report-2026.png` 和 `ai-year-report-2026.html`。海报展示年度人格与 AI 年度评语、Token 用量（含缓存命中率与 API 等价账单）、按 Token 占比的模型分布、按轮数占比的工具分布、最晚使用时间、单次最长对话和活跃日历。使用 Agent Skill 运行时，Agent 会自动基于脱敏摘要写入一句定制年度评语；离线直跑也会自动生成默认评语。HTML 支持切换 4 套皮肤、3 种画幅、一键「隐去金额与日期」脱敏模式并保存高清 PNG。
+### 3. 常用参数
 
-| 选项 | 可用值 |
-| --- | --- |
-| `--ratio` | `3:4` 小红书／评论区（默认）、`9:16` 朋友圈、`16:9` 横图 |
+| 选项 | 说明 |
+| :--- | :--- |
+| `--year` | 统计年份，默认当年 |
+| `--ratio` | `3:4` 小红书/评论区（默认）、`9:16` 朋友圈、`16:9` 横图 |
 | `--theme` | `cyber` 暗黑霓虹（默认）、`netease` 网易红黑、`light` 极简杂志白、`terminal` 复古终端 |
-| `--year` | 统计年份，默认为当年 |
-| `--sources` | 用逗号限定自动扫描的来源，如 `claude_code,codex` |
-| `--extra-file` | 导入 ChatGPT 的 `conversations.json` 或 Cherry Studio／Chatbox 的 JSON 备份，可重复使用 |
+| `--sources` | 逗号限定扫描来源，如 `claude_code,codex,antigravity,cursor` |
+| `--extra-file` | 导入 ChatGPT、Claude.ai、DeepSeek、Cherry Studio 或 Chatbox 的 `.zip` / `.json` 导出文件，可重复指定 |
 | `--output` | HTML 输出路径，PNG 默认存为同目录同名文件 |
-| `--no-open` | 后台生成文件，完成后不打开浏览器 |
+| `--no-open` | 后台静默生成，完成后不自动打开浏览器 |
 
-统计范围是本机仍保留的日志及手动导入的文件。Token 优先取日志计数，缺失时按文本估算。若结果为 0 次会话，可更换年份或导入聊天备份。
-
-## 源码与测试
-
-Skill 位于 [skills/ai-year-report](skills/ai-year-report)。Skill、CLI 和 Python 包共用其 `scripts/ai_year_report/` 下的源码与海报模板。在仓库根目录执行以下测试命令。
+### 4. 运行单元测试
 
 ```sh
 PYTHONPATH=skills/ai-year-report/scripts python3 -m unittest discover -s tests -v
 ```
 
-Windows 也可先在虚拟环境中执行 `python -m pip install .`，再运行 `python -m unittest discover -s tests -v`。
+</details>
 
-## 许可证
+## License
 
 MIT
