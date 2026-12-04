@@ -6,7 +6,8 @@
 
 <table>
   <tr>
-    <td><img src="assets/demo-3x4-cyber.png" alt="暗黑霓虹 3:4 示例海报" /></td>
+    <td><img src="assets/demo-3x4-cyber.png" alt="暗黑霓虹 3:4 主海报示例" /></td>
+    <td><img src="assets/demo-3x4-cyber-p2.png" alt="暗黑霓虹 3:4 使用明细示例" /></td>
     <td><img src="assets/demo-3x4-light.png" alt="极简杂志白 3:4 示例海报" /></td>
     <td><img src="assets/demo-story-cyber.png" alt="6 幕 3D 粒子动画示例" /></td>
   </tr>
@@ -68,22 +69,22 @@ python3 skills/ai-year-report/scripts/run.py --year 2026 --no-open
 
 ```text
 1. 采集去重   本地日志 / 外部导出包  →  统一 SessionRecord
-2. 本地统计   Token / API 估算费用 / 热力图 / 勋章 / 5 维协同分  →  report.json
+2. 本地统计   Token / API 估算费用 / 热力图 / 年度记录 / 5 维综合分  →  report.json
 3. 脱敏摘要   剥离路径、项目名与常见凭据生成 digest.json  →  可选 Agent commentary.json
 4. 离线渲染   合并输出高清 PNG + 单文件离线 HTML（海报 + 3D 动画 + 短视频导出）
 ```
 
-### AI 协同分（0–99）
+### 年度综合分（0–99）
 
 由 5 项本地客观指标按饱和函数 `score = 100 × x / (x + 半饱和基准)` 加权得出，不涉及跨用户排名：
 
 | 维度 | 权重 | 指标 | 50 分基准 |
 | :--- | :---: | :--- | :---: |
-| 活跃度 | 25% | 全年活跃天数 | 90 天 |
-| 算力规模 | 25% | 估算总 Token | 5,000 万 |
-| 协作深度 | 20% | 单次最长轮数 | 40 轮 |
-| 工具调度 | 15% | 轮均工具调用 | 2.0 次 / 轮 |
-| 习惯耐力 | 15% | 最长连续天数 | 14 天 |
+| 活跃天数 | 25% | 全年活跃天数 | 90 天 |
+| 总用量 | 25% | 估算总 Token | 5,000 万 |
+| 对话深度 | 20% | 单次最长轮数 | 40 轮 |
+| 工具调用 | 15% | 轮均工具调用 | 2.0 次 / 轮 |
+| 连续打卡 | 15% | 最长连续天数 | 14 天 |
 
 - **数据边界**：统计仅覆盖本机现存日志，按本机时区归属年份；「API 价格」按各模型家族公开阶梯价与 Prompt Cache 10% 折价估算；渲染 HTML 时默认剥离原始路径、项目名与对话原文（可通过 `--include-raw` 保留）。
 - **详细规范**：评分公式、勋章阈值、数据源路径与 JSON Schema 见 [references/scoring-and-schema.md](skills/ai-year-report/references/scoring-and-schema.md)；Agent 工作流定义见 [SKILL.md](skills/ai-year-report/SKILL.md)。

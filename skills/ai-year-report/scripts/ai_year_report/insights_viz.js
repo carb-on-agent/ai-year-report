@@ -155,18 +155,18 @@
     if (!raw || !isEn) return raw;
     let m;
     if ((m = raw.match(/最晚\s*(\d{2}:\d{2})/))) return `Latest at ${m[1]}`;
-    if ((m = raw.match(/([\d.]+)%\s*极高礼貌率/))) return `${m[1]}% polite rate`;
-    if ((m = raw.match(/纠偏\s*AI\s*([\d,]+)\s*次/))) return `${m[1]} course corrections`;
+    if ((m = raw.match(/礼貌用语占\s*([\d.]+)%/)) || (m = raw.match(/([\d.]+)%\s*极高礼貌率/))) return `${m[1]}% polite rate`;
+    if ((m = raw.match(/指出问题\s*([\d,]+)\s*次/)) || (m = raw.match(/纠偏\s*AI\s*([\d,]+)\s*次/))) return `${m[1]} direct corrections`;
     if ((m = raw.match(/消耗\s*([\d.]+)\s*亿\s*Token/i))) {
       const yi = Number(m[1]);
       return yi >= 10 ? `${(yi / 10).toFixed(2)}B tokens` : `${Math.round(yi * 100)}M+ tokens`;
     }
     if ((m = raw.match(/消耗\s*([\d.]+M)\s*Token/i))) return `${m[1]} tokens`;
-    if ((m = raw.match(/调度工具\s*([\d,]+)\s*次/))) return `${m[1]} tool calls`;
-    if ((m = raw.match(/单次连战\s*([\d,]+)\s*轮/))) return `${m[1]}-turn streak`;
+    if ((m = raw.match(/(?:调用|调度)工具\s*([\d,]+)\s*次/))) return `${m[1]} tool calls`;
+    if ((m = raw.match(/单次(?:连续|连战)\s*([\d,]+)\s*轮/))) return `${m[1]}-turn session`;
     if ((m = raw.match(/^(.+?)\s*\+\s*(.+?)\s*双修$/))) return `${m[1]} + ${m[2]}`;
     if ((m = raw.match(/最长连续\s*([\d,]+)\s*天/))) return `${m[1]}-day streak`;
-    if ((m = raw.match(/([\d.]+)%\s*互动献给周末/))) return `${m[1]}% on weekends`;
+    if ((m = raw.match(/周末对话占\s*([\d.]+)%/)) || (m = raw.match(/([\d.]+)%\s*互动献给周末/))) return `${m[1]}% on weekends`;
     return raw;
   }
 

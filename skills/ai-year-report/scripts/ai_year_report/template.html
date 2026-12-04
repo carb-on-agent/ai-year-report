@@ -177,7 +177,8 @@
   @media (max-width: 520px) {
     .story-overlay { padding: 0; }
     .story-shell {
-      width: 100vw;
+      width: 100%;
+      max-width: 100%;
       height: 100dvh;
       max-height: none;
       border-radius: 0;
@@ -313,12 +314,12 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
   }
   .story-brand {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 800;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
     white-space: nowrap;
     color: var(--story-muted, #94a3b8);
@@ -326,12 +327,12 @@
   .story-actions {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     flex-shrink: 0;
   }
   .story-icon-btn {
-    padding: 5px 8px;
-    font-size: 11px;
+    padding: 4px 7px;
+    font-size: 10.5px;
     border-radius: 999px;
     background: var(--story-pill, rgba(255,255,255,0.10));
     border: 1px solid var(--story-glass-border, rgba(148,163,184,0.22));
@@ -390,6 +391,14 @@
     opacity: 0 !important;
     transform: translateY(8px);
     transition: opacity 180ms ease-out, transform 180ms ease-out;
+  }
+  .story-body.settled .s-anim,
+  .story-body.settled .s-pop {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
   }
   .s-reveal-cue {
     position: relative;
@@ -4630,6 +4639,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     }
 
     applyStoryPalette();
+    document.body.style.overflow = "hidden";
     const overlay = document.getElementById("storyOverlay");
     overlay.classList.remove("dissolving");
     overlay.classList.add("open");
@@ -4654,6 +4664,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     cancelAnimationFrame(storyRaf);
     if (story3DEngine) story3DEngine.stop();
     if (storyBgm) storyBgm.stop(280);
+    document.body.style.overflow = "";
     const overlay = document.getElementById("storyOverlay");
     overlay.classList.remove("open", "dissolving");
     overlay.setAttribute("aria-hidden", "true");
@@ -6380,6 +6391,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     openStoryMode(Number.isFinite(startSlide) ? startSlide : 0);
     if (params.get("pause") === "1") {
       storyPaused = true;
+      const sb = document.getElementById("storyBody");
+      if (sb) sb.classList.add("settled");
+      if (story3DEngine) story3DEngine.setPaused(true);
       applyStoryPalette();
     }
   } else if (!document.body.classList.contains("poster-only") && modePref === "video-frame") {

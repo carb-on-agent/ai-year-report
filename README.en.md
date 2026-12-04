@@ -7,6 +7,7 @@ Generate a local year-in-review from your AI coding agent logs: HD PNG posters, 
 <table>
   <tr>
     <td><img src="assets/demo-3x4-cyber-en.png" alt="Cyber Neon 3:4 English Poster Demo" /></td>
+    <td><img src="assets/demo-3x4-cyber-en-p2.png" alt="Cyber Neon 3:4 English Usage Breakdown Demo" /></td>
     <td><img src="assets/demo-story-cyber-en.png" alt="Interactive 6-Chapter Story Animation Demo" /></td>
   </tr>
 </table>
