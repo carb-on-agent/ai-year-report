@@ -224,6 +224,14 @@ class TestRenderer(unittest.TestCase):
             "drawRoastBanner",
             "API 等价账单",
             "maskSensitive",
+            "drawSynergyHeroStrip",
+            "selectFeaturedMilestones",
+            "drawPairFooter",
+            "drawHeroTokenBadge",
+            "drawTokenSplitBar",
+            "drawVideoCallout",
+            "extractModelPhases",
+            "resolveCacheMetrics",
             'id="customizeBtn"',
             'id="customizeModal"',
             'id="customSignatureInput"',
@@ -392,7 +400,7 @@ class TestRenderer(unittest.TestCase):
         for tag in ("首次记录", "最多工具调用", "单日最高峰", "最晚使用记录", "单次最长会话"):
             self.assertIn(tag, en_ms_tag)
         for ach in (
-            "最晚记录", "习惯客气", "频繁纠偏", "亿级用量", "千万用量",
+            "最晚记录", "缓存省钱", "习惯客气", "频繁纠偏", "亿级用量", "千万用量",
             "重度工具", "高频工具", "超长对话", "多模型并用", "连续打卡", "周末常用",
         ):
             self.assertIn(ach, en_ach)

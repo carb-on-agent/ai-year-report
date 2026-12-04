@@ -400,6 +400,72 @@
     -webkit-mask-image: none !important;
     mask-image: none !important;
   }
+  .story-body.settled .s-bar-fill {
+    animation: none !important;
+    transform: scaleX(1) !important;
+  }
+  .story-body.settled .s-spec-bar {
+    animation: none !important;
+    transform: scaleY(1) !important;
+  }
+  .s-callout {
+    margin-top: 16px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    background: var(--story-glass, rgba(15, 23, 42, 0.52));
+    border: 1px solid var(--story-glass-border, rgba(148, 163, 184, 0.28));
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--story-text, #ffffff);
+    text-shadow: var(--story-text-shadow, 0 2px 14px rgba(3, 6, 18, 0.85));
+  }
+  .s-callout-val {
+    color: var(--story-a1, #38bdf8);
+    font-weight: 900;
+    white-space: nowrap;
+  }
+  .s-callout-val.a2 { color: var(--story-a2, #fb7185); }
+  .s-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 14px;
+  }
+  .s-chip {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 800;
+    background: var(--story-pill, rgba(15, 23, 42, 0.44));
+    border: 1px solid var(--story-glass-border, rgba(148, 163, 184, 0.24));
+    color: var(--story-sub, #e2e8f0);
+    white-space: nowrap;
+  }
+  .s-journey {
+    margin-top: 12px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--story-sub, #e2e8f0);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    text-shadow: var(--story-text-shadow, 0 2px 14px rgba(3, 6, 18, 0.85));
+  }
+  .s-j-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
   .s-reveal-cue {
     position: relative;
     z-index: 8;
@@ -1137,6 +1203,8 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   };
   const EN_ACH_MAP = {
     "最晚记录": "Night Owl",
+    "缓存省钱": "Cache Saver",
+    "缓存高手": "Cache Saver",
     "习惯客气": "Polite User",
     "频繁纠偏": "Direct Critic",
     "亿级用量": "100M+ Tokens",
@@ -1370,17 +1438,50 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const roastLine = isEn() ? roastLineEn : roastZhRaw;
     const inTok = Number(ov.input_tokens || 0);
     const cachedTok = Number(ov.cached_input_tokens || 0);
-    const cacheHitPct = (inTok > 0 && cachedTok > 0) ? Math.min(99.9, Math.round((cachedTok / inTok) * 1000) / 10) : 0;
-    const heroTokenBadge = cacheHitPct >= 10
-      ? L(`缓存命中 ${cacheHitPct.toFixed(1)}%`, `Cache Hit ${cacheHitPct.toFixed(1)}%`)
-      : (Number(ov.books_equivalent || 0) >= 0.5
-        ? L(`≈ ${Number(ov.books_equivalent).toFixed(1)} 套《三体》`, `≈ ${Number(ov.books_equivalent).toFixed(1)}× Three-Body`)
-        : "");
+    const rawCacheHit = Number(fun.cache_hit_pct);
+    const cacheHitPct = Number.isFinite(rawCacheHit) && rawCacheHit > 0
+      ? Math.min(99.9, rawCacheHit)
+      : ((inTok > 0 && cachedTok > 0) ? Math.min(99.9, Math.round((cachedTok / inTok) * 1000) / 10) : 0);
+    const cacheSavedUsd = Math.max(0, Number(fun.cache_saved_usd || 0));
+    const hasCacheSavings = cacheHitPct >= 10 && cacheSavedUsd >= 1;
+    const cacheSavedDisplay = maskSensitive
+      ? L("已隐藏", "Hidden")
+      : `$${Math.round(cacheSavedUsd).toLocaleString("en-US")}`;
+    const heroTokenBadgeHighlight = hasCacheSavings && !maskSensitive;
+    const heroTokenBadge = hasCacheSavings
+      ? (maskSensitive
+        ? L(`缓存命中 ${cacheHitPct.toFixed(1)}%`, `Cache ${cacheHitPct.toFixed(1)}%`)
+        : L(`缓存省了 ${cacheSavedDisplay}`, `Saved ${cacheSavedDisplay}`))
+      : (cacheHitPct >= 10
+        ? L(`缓存命中 ${cacheHitPct.toFixed(1)}%`, `Cache ${cacheHitPct.toFixed(1)}%`)
+        : (Number(ov.books_equivalent || 0) >= 0.5
+          ? L(`≈ ${Number(ov.books_equivalent).toFixed(1)} 套《三体》`, `≈ ${Number(ov.books_equivalent).toFixed(1)}× Three-Body`)
+          : ""));
     const costUsdNum = Number(ov.estimated_cost_usd || 0);
     const coffeeCups = Number(fun.coffee_cups || (costUsdNum > 0 ? Math.max(1, Math.round(costUsdNum * 7.2 / 15)) : 0));
     const costDisplay = maskSensitive
       ? L("已隐藏", "Hidden")
       : `$${Math.round(costUsdNum).toLocaleString("en-US")}`;
+    const a4Pages = Math.max(0, Math.round(Number(fun.a4_pages || (Number(ov.total_chars || 0) / 1500))));
+    const avgDailyTurns = Number(
+      fun.avg_daily_turns || (Number(ov.active_days || 0) > 0 ? Number(ov.total_turns || 0) / Number(ov.active_days) : 0)
+    );
+    // 年度主力模型演变阶段（优先后端 model_journey，兼容旧 JSON 按 monthly 回算）
+    let modelJourney = Array.isArray(fun.model_journey) ? fun.model_journey.filter(p => p && p.model) : [];
+    if (!modelJourney.length && Array.isArray(REPORT.monthly)) {
+      REPORT.monthly.forEach(mo => {
+        if (!mo || (Number(mo.turns || 0) <= 0 && Number(mo.sessions || 0) <= 0)) return;
+        const mFam = String(mo.top_model || "").trim();
+        const mStr = String(mo.month || "").trim();
+        if (!mFam || !mStr) return;
+        if (modelJourney.length && modelJourney[modelJourney.length - 1].model === mFam) {
+          modelJourney[modelJourney.length - 1].to = mStr;
+          modelJourney[modelJourney.length - 1].months += 1;
+        } else {
+          modelJourney.push({ from: mStr, to: mStr, model: mFam, months: 1 });
+        }
+      });
+    }
 
     // 公开透明的 5 维正向「AI 协同分」（优先后端结果，兼容旧 JSON 客户端按同一公式回算）
     const synSat = (v, half) => (v > 0 ? Math.min(99, Math.max(1, Math.round(100 * (v / (v + half))))) : 0);
@@ -1419,12 +1520,16 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const shareCopy = maskSensitive
       ? rawShareCopy
           .replace(/（API\s*等价约?\s*[$¥￥][\d,.]+）/g, "")
+          .replace(/[，,]?\s*(?:Prompt Cache|缓存)\s*命中\s*[\d.]+%\s*省[下了]约?\s*[$¥￥][\d,.]+/g, "")
           .replace(/[$¥￥][\d,.]+/g, "***")
       : rawShareCopy;
     return {
       latest, longest, modelView, topModel, topSource, topPolite, topImp, topPhrase,
       politePct, aiOutChars, personaTitle, personaTitleEn: personaTitleEnCand, styleLabel, tierLabel,
-      roastLine, roastLineEn, heroTokenBadge, costDisplay, coffeeCups, synergyScore,
+      roastLine, roastLineEn, heroTokenBadge, heroTokenBadgeHighlight,
+      cacheHitPct, cacheSavedUsd, hasCacheSavings, cacheSavedDisplay,
+      a4Pages, avgDailyTurns, modelJourney,
+      costDisplay, coffeeCups, synergyScore,
       holidayEgg, busiestDay, topBadges, shareCopy
     };
   }
@@ -1446,18 +1551,76 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
   const NO_LINE_START = new Set(["。", "，", "！", "？", "、", "；", "：", "」", "』", "）", ")", ".", ",", "!", "?"]);
   function wrapLines(ctx, text, maxW, maxLines) {
-    const chars = Array.from(String(text || ""));
+    // 将连续英文单词/数字（如 2,644 / Claude / $593）视为原子分词，避免从数字或英文词中间硬拆行
+    const raw = String(text || "");
+    const tokens = raw.match(/[$¥￥]?[A-Za-z0-9]+(?:[.,:/_-][A-Za-z0-9]+)*%?|[\s]+|./gu) || [];
     const lines = [];
     let cur = "";
-    for (const ch of chars) {
-      if (ctx.measureText(cur + ch).width > maxW && cur) {
-        if (NO_LINE_START.has(ch)) { cur += ch; continue; }
-        lines.push(cur); cur = ch;
-        if (lines.length >= maxLines) break;
-      } else cur += ch;
+    for (const tok of tokens) {
+      if (lines.length >= maxLines) break;
+      const trimmedTok = (!cur && /^\s+$/.test(tok)) ? "" : tok;
+      if (!trimmedTok) continue;
+      if (ctx.measureText(cur + trimmedTok).width <= maxW) {
+        cur += trimmedTok;
+        continue;
+      }
+      if (cur && trimmedTok.length === 1 && NO_LINE_START.has(trimmedTok)) {
+        cur += trimmedTok;
+        continue;
+      }
+      if (cur) {
+        lines.push(cur.trimEnd());
+        if (lines.length >= maxLines) { cur = ""; break; }
+        cur = /^\s+$/.test(trimmedTok) ? "" : trimmedTok;
+      } else {
+        // 单个超长词超出整行宽度时才逐字符回退切分
+        for (const ch of Array.from(trimmedTok)) {
+          if (ctx.measureText(cur + ch).width > maxW && cur) {
+            lines.push(cur);
+            if (lines.length >= maxLines) { cur = ""; break; }
+            cur = ch;
+          } else {
+            cur += ch;
+          }
+        }
+      }
     }
-    if (cur && lines.length < maxLines) lines.push(cur);
+    if (cur && lines.length < maxLines) lines.push(cur.trimEnd());
     return lines;
+  }
+
+  // 优选最具谈资的 3 个年度节点（确保节日彩蛋、最晚时刻、高峰/最长会话不被固定前 3 切片埋没）
+  function selectFeaturedMilestones(list, maxCount) {
+    const items = Array.isArray(list) ? list.filter(Boolean) : [];
+    const limit = maxCount || 3;
+    if (items.length <= limit) return items;
+    const picked = [];
+    const addUnique = (item) => {
+      if (item && !picked.includes(item) && picked.length < limit) picked.push(item);
+    };
+    const isHoliday = (m) => String(m.tag || "").endsWith("彩蛋");
+    // 隐私模式关闭时优先保留节日彩蛋；然后依次优选最晚使用、单日高峰/最多工具、单次最长、首次记录
+    if (!maskSensitive) {
+      addUnique(items.find(isHoliday));
+    }
+    ["最晚使用记录", "单日最高峰", "最多工具调用", "单次最长会话", "首次记录"].forEach(tag => {
+      addUnique(items.find(m => m.tag === tag));
+    });
+    items.forEach(addUnique);
+    picked.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+    return picked;
+  }
+
+  function fmtMonthRangeShort(fromIso, toIso) {
+    const m1 = Number(String(fromIso || "").slice(5, 7));
+    const m2 = Number(String(toIso || "").slice(5, 7));
+    if (!m1) return "";
+    if (isEn()) {
+      const s1 = EN_MONTHS[m1] || `M${m1}`;
+      const s2 = EN_MONTHS[m2] || `M${m2}`;
+      return m1 === m2 ? s1 : `${s1}–${s2}`;
+    }
+    return m1 === m2 ? `${m1}月` : `${m1}–${m2}月`;
   }
 
   // 右上角 24 小时真实使用频率时钟
@@ -1549,32 +1712,41 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     });
   }
 
-  // 智能双视角热力图（右上角改宽间距亮数+灰标，右栏标题改左右两端对齐，彻底消灭 · 拼接）
+  // 节点短标签口语化展示映射（不改动底层数据键）
+  const PLAIN_MS_TAG_ZH = {
+    "首次记录": "第一次用",
+    "最多工具调用": "工具最多",
+    "单日最高峰": "最忙一天",
+    "最晚使用记录": "最晚一晚",
+    "单次最长会话": "聊得最长"
+  };
+
+  // 智能双视角热力图（右上角大号亮数 + 清晰标签，零冗余拼接）
   function drawSmartHeatmap(ctx, x, y, w, h, P, font) {
     const { cells, rangeLabel, isTrimmed } = getHeatmapSlice();
     rr(ctx, x + 32, y + 25, 6, 26, 3);
     ctx.fillStyle = P.a1; ctx.fill();
-    ctx.fillStyle = P.text; ctx.font = `900 26px ${font}`;
-    ctx.fillText(L(`${rangeLabel} 活跃轨迹`, `${rangeLabel} Activity`), x + 48, y + 47);
+    ctx.fillStyle = P.text; ctx.font = `900 28px ${font}`;
+    ctx.fillText(L(`${rangeLabel} 活跃日历`, `${rangeLabel} Activity`), x + 48, y + 48);
 
-    // 右上角：两段宽间距亮数 + 灰标签，与封面总账风格完全统一
+    // 右上角：两段宽间距亮数 + 清晰标签
     const streakNum = fmtNum(ov.longest_streak);
     const activeNum = fmtNum(ov.active_days);
     ctx.textAlign = "right";
     let rxCursor = x + w - 32;
-    ctx.fillStyle = P.muted; ctx.font = `700 21px ${font}`;
+    ctx.fillStyle = P.sub; ctx.font = `700 21px ${font}`;
     const streakUnit = L(" 天连续", "d streak");
-    ctx.fillText(streakUnit, rxCursor, y + 47);
+    ctx.fillText(streakUnit, rxCursor, y + 48);
     rxCursor -= ctx.measureText(streakUnit).width;
-    ctx.fillStyle = P.text; ctx.font = `900 25px ${font}`;
-    ctx.fillText(streakNum, rxCursor, y + 47);
-    rxCursor -= ctx.measureText(streakNum).width + 26;
-    ctx.fillStyle = P.muted; ctx.font = `700 21px ${font}`;
+    ctx.fillStyle = P.text; ctx.font = `900 28px ${font}`;
+    ctx.fillText(streakNum, rxCursor, y + 48);
+    rxCursor -= ctx.measureText(streakNum).width + 28;
+    ctx.fillStyle = P.sub; ctx.font = `700 21px ${font}`;
     const activeUnit = L(" 天活跃", "d active");
-    ctx.fillText(activeUnit, rxCursor, y + 47);
+    ctx.fillText(activeUnit, rxCursor, y + 48);
     rxCursor -= ctx.measureText(activeUnit).width;
-    ctx.fillStyle = P.a1; ctx.font = `900 25px ${font}`;
-    ctx.fillText(activeNum, rxCursor, y + 47);
+    ctx.fillStyle = P.a1; ctx.font = `900 28px ${font}`;
+    ctx.fillText(activeNum, rxCursor, y + 48);
     ctx.textAlign = "left";
 
     if (!cells.length) return;
@@ -1697,6 +1869,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         fitFontSize,
         fmtNum,
         SOURCE_COLORS,
+        MODEL_COLORS,
         EN_ACH_MAP,
         hiddenKeywords
       }, extra || {}));
@@ -1842,6 +2015,79 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.fillText(title, x + 16, y);
     }
 
+    // 自适应左右双栏底行：自动收缩字号确保 5 套皮肤（含等宽 terminal）与 3 种比例绝对零重叠
+    function drawPairFooter(lx, rx, baselineY, leftTxt, rightTxt, leftCol, rightCol, baseFs) {
+      const lStr = String(leftTxt || "");
+      const rStr = String(rightTxt || "");
+      const availW = Math.max(40, rx - lx);
+      let fs = baseFs || 21;
+      const minGap = 12;
+      while (fs > 14) {
+        ctx.font = `800 ${fs}px ${font}`;
+        if (ctx.measureText(lStr).width + minGap + ctx.measureText(rStr).width <= availW) break;
+        fs -= 1;
+      }
+      ctx.font = `800 ${fs}px ${font}`;
+      ctx.textAlign = "left";
+      ctx.fillStyle = leftCol;
+      ctx.fillText(lStr, lx, baselineY);
+      ctx.textAlign = "right";
+      ctx.fillStyle = rightCol;
+      ctx.fillText(rStr, rx, baselineY);
+      ctx.textAlign = "left";
+    }
+
+    // Token 巨卡右上角高光胶囊（突出 Prompt Cache 省下的估算费用，隐私模式下自动降级为纯命中率）
+    function drawHeroTokenBadge(rightX, baselineY, maxW) {
+      if (!d.heroTokenBadge) return;
+      if (d.heroTokenBadgeHighlight) {
+        const fs = fitFontSize(ctx, d.heroTokenBadge, Math.max(120, maxW - 26), 21, 15, font, 800);
+        ctx.font = `800 ${fs}px ${font}`;
+        const bw = Math.min(maxW, Math.ceil(ctx.measureText(d.heroTokenBadge).width) + 26);
+        const bh = 32;
+        const bx = rightX - bw;
+        const by = baselineY - 23;
+        rr(ctx, bx, by, bw, bh, 16);
+        ctx.fillStyle = P.subCard;
+        ctx.fill();
+        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = P.hero1Border || P.border;
+        ctx.stroke();
+        ctx.textAlign = "center";
+        ctx.fillStyle = P.a1;
+        ctx.fillText(d.heroTokenBadge, bx + bw / 2, baselineY - 1);
+        ctx.textAlign = "left";
+        return;
+      }
+      const fs = fitFontSize(ctx, d.heroTokenBadge, maxW, 22, 16, font, 700);
+      ctx.textAlign = "right";
+      ctx.fillStyle = P.muted;
+      ctx.font = `700 ${fs}px ${font}`;
+      ctx.fillText(d.heroTokenBadge, rightX, baselineY);
+      ctx.textAlign = "left";
+    }
+
+    // Token 构成微条（缓存命中输入 / 新增输入 / 输出），直观呈现算力结构
+    function drawTokenSplitBar(bx, by, bw, bh) {
+      const inT = Math.max(0, Number(ov.input_tokens || 0));
+      const cachedT = Math.min(inT, Math.max(0, Number(ov.cached_input_tokens || 0)));
+      const freshIn = Math.max(0, inT - cachedT);
+      const outT = Math.max(0, Number(ov.output_tokens || 0));
+      const total = cachedT + freshIn + outT;
+      if (total <= 0) return;
+      const segs = [];
+      if (cachedT > 0) segs.push([cachedT / total * 100, P.a1]);
+      if (freshIn > 0) segs.push([freshIn / total * 100, P.eveC || P.sub]);
+      if (outT > 0) segs.push([outT / total * 100, P.a2]);
+      let cx = bx;
+      computeSegmentWidths(segs, it => it[0], bw, 10, 4).forEach(seg => {
+        rr(ctx, cx, by, seg.w, bh, bh / 2);
+        ctx.fillStyle = seg.item[1];
+        ctx.fill();
+        cx += seg.w + 4;
+      });
+    }
+
     function drawRoastBanner(x, y, w, h, isWide) {
       rr(ctx, x, y, w, h, 24);
       const bg = ctx.createLinearGradient(x, y, x + w, y + h);
@@ -1904,26 +2150,26 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         ctx.lineWidth = 1.6;
         ctx.stroke();
 
-        const qx = divX + 28;
+        // 删掉多余的「年度小结」小灰字，把核心金句放大居中
+        const qx = divX + 30;
         const qw = x + w - 34 - qx;
-        ctx.fillStyle = P.muted;
-        ctx.font = `700 19px ${font}`;
-        ctx.fillText(L("年度小结", "YEAR SUMMARY"), qx, y + 32);
-
         if (quoteText) {
-          const qSz = fitFontSize(ctx, quoteText, qw, 27, 22, font, 800);
-          ctx.font = `800 ${qSz}px ${font}`;
+          const qSz = fitFontSize(ctx, quoteText, qw, 32, 23, font, 900);
+          ctx.font = `900 ${qSz}px ${font}`;
           const qLines = wrapLines(ctx, quoteText, qw, 2);
           ctx.fillStyle = P.text;
-          const startY = qLines.length === 1 ? y + 76 : y + 64;
-          qLines.forEach((ln, idx) => ctx.fillText(ln, qx, startY + idx * 30));
+          const lineH = qSz + 10;
+          const startY = qLines.length === 1
+            ? (y + Math.round(h / 2) + Math.round(qSz * 0.34))
+            : (y + Math.round((h - qLines.length * lineH) / 2) + qSz);
+          qLines.forEach((ln, idx) => ctx.fillText(ln, qx, startY + idx * lineH));
         }
         return;
       }
 
-      // 竖版（3:4 与 9:16）：上排人格与段位徽章，下排 1~2 行居中评语
+      // 竖版（3:4 与 9:16）：上排人格与段位徽章（删掉右上角「年度小结」小灰字），下排大字金句
       const px = x + 38;
-      const py = y + 20;
+      const py = y + 18;
       rr(ctx, px, py, pTagW, pillH, pillH / 2);
       ctx.fillStyle = P.a1;
       ctx.fill();
@@ -1945,30 +2191,24 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         ctx.fillText(d.tierLabel, tx + 13, py + 25);
       }
 
-      ctx.textAlign = "right";
-      ctx.fillStyle = P.muted;
-      ctx.font = `700 20px ${font}`;
-      ctx.fillText(L("年度小结", "YEAR SUMMARY"), x + w - 30, py + 25);
-      ctx.textAlign = "left";
-
       if (quoteText) {
         const maxQW = w - 76;
-        const singleFs = fitFontSize(ctx, quoteText, maxQW, 26, 22, font, 800);
-        ctx.font = `800 ${singleFs}px ${font}`;
+        const singleFs = fitFontSize(ctx, quoteText, maxQW, 31, 24, font, 900);
+        ctx.font = `900 ${singleFs}px ${font}`;
         let qLines = ctx.measureText(quoteText).width <= maxQW ? [quoteText] : [];
         let drawFs = singleFs;
         if (!qLines.length) {
-          drawFs = 23;
-          ctx.font = `800 ${drawFs}px ${font}`;
+          drawFs = 25;
+          ctx.font = `900 ${drawFs}px ${font}`;
           qLines = wrapLines(ctx, quoteText, maxQW, 2);
         }
         const lineH = drawFs + 9;
-        const areaTop = py + pillH + 10;
-        const areaH = (y + h - 14) - areaTop;
+        const areaTop = py + pillH + 8;
+        const areaH = (y + h - 12) - areaTop;
         const textBlockH = qLines.length * lineH;
-        const baseY = areaTop + Math.max(22, Math.floor((areaH - textBlockH) / 2) + Math.round(drawFs * 0.88));
+        const baseY = areaTop + Math.max(24, Math.floor((areaH - textBlockH) / 2) + Math.round(drawFs * 0.86));
         ctx.fillStyle = P.text;
-        ctx.font = `800 ${drawFs}px ${font}`;
+        ctx.font = `900 ${drawFs}px ${font}`;
         qLines.forEach((ln, idx) => ctx.fillText(ln, px, baseY + idx * lineH));
       }
     }
@@ -1978,27 +2218,27 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     drawClock(ctx, W - pad - clockR - 6, pad + clockR + 2, clockR, P, font);
 
     ctx.fillStyle = P.text;
-    ctx.font = `900 ${ratio === "16:9" ? 76 : (isEn() ? 74 : 82)}px ${font}`;
-    const mainTitleText = L(`${year} AI 使用年度报告`, `${year} AI Year in Review`);
-    ctx.fillText(mainTitleText, pad, pad + 78);
+    ctx.font = `900 ${ratio === "16:9" ? 80 : (isEn() ? 76 : 86)}px ${font}`;
+    const mainTitleText = L(`${year} AI 年度报告`, `${year} AI Year in Review`);
+    ctx.fillText(mainTitleText, pad, pad + 80);
     const titleRightX = pad + ctx.measureText(mainTitleText).width;
     const clockSafeLeftX = W - pad - clockR * 2 - 26;
 
-    // 第二行：3 组大号亮白数字 + 退灰小单位，宽间距呼吸感
+    // 第二行：3 组大号核心数字 + 简洁单位，清晰醒目
     const kpis = [
-      [fmtNum(ov.total_sessions), L("次会话", "sessions")],
+      [fmtNum(ov.total_sessions), L("次聊天", "chats")],
       [fmtNum(ov.total_turns), L("轮对话", "turns")],
-      [fmtNum(ov.tool_calls), L("次工具调用", "tool calls")]
+      [fmtNum(ov.tool_calls), L("次工具", "tools")]
     ];
     let kx = pad;
-    const ky = pad + 150;
+    const ky = pad + 154;
     kpis.forEach(([numStr, unitStr]) => {
-      ctx.fillStyle = P.a1; ctx.font = `900 40px ${font}`;
+      ctx.fillStyle = P.a1; ctx.font = `900 46px ${font}`;
       ctx.fillText(numStr, kx, ky);
       kx += ctx.measureText(numStr).width + 8;
-      ctx.fillStyle = P.sub; ctx.font = `700 23px ${font}`;
+      ctx.fillStyle = P.sub; ctx.font = `700 24px ${font}`;
       ctx.fillText(unitStr, kx, ky - 2);
-      kx += ctx.measureText(unitStr).width + 40;
+      kx += ctx.measureText(unitStr).width + 42;
     });
 
     // 若设置了自定义署名，优先放置在主标题右侧，空间不足时顺移至 KPI 行右侧，严格避开时钟区域
@@ -2048,69 +2288,98 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       const insightsGap16 = withInsights ? gap : 0;
       const bH = H - topY - rH - gap - pad - insightsH16 - insightsGap16;
 
-      // 左上：Token 巨卡
+      // 左上：Token 巨卡（超大核心数字 + 缓存省钱高光胶囊 + 构成色条，零冗余小灰字）
       heroBox(pad, topY, c1W, rH, P.hero1A, P.hero1B, P.hero1Border, P.a1);
       ctx.fillStyle = P.sub; ctx.font = `800 32px ${font}`;
-      ctx.fillText(L("全年总消耗 Token", "Total Tokens"), pad + 36, topY + 60);
-      if (d.heroTokenBadge) {
-        ctx.textAlign = "right";
-        ctx.fillStyle = P.muted; ctx.font = `700 22px ${font}`;
-        ctx.fillText(d.heroTokenBadge, pad + c1W - 36, topY + 60);
-        ctx.textAlign = "left";
-      }
-      ctx.fillStyle = P.a1; ctx.font = `900 104px ${font}`;
-      ctx.fillText(fmtTokensZh(ov.estimated_tokens), pad + 36, topY + 186);
+      ctx.fillText(L("全年 Token", "Total Tokens"), pad + 36, topY + 60);
+      drawHeroTokenBadge(pad + c1W - 36, topY + 58, Math.round(c1W * 0.54));
+      const tokMain16 = fmtTokensZh(ov.estimated_tokens);
+      const tokFs16 = fitFontSize(ctx, tokMain16, c1W - 190, 116, 74, font, 900);
+      ctx.fillStyle = P.a1; ctx.font = `900 ${tokFs16}px ${font}`;
+      ctx.fillText(tokMain16, pad + 36, topY + 194);
+      const tokW16 = ctx.measureText(tokMain16).width;
       ctx.fillStyle = P.sub; ctx.font = `800 32px ${font}`;
-      ctx.fillText(L("Token", "Tokens"), pad + 36, topY + 236);
+      ctx.fillText(L("Token", "Tokens"), pad + 48 + tokW16, topY + 194);
+
+      drawTokenSplitBar(pad + 36, topY + 244, c1W - 72, 12);
+
       const tCols16 = [
         [L("输入", "Input"), fmtTokensZh(ov.input_tokens)],
         [L("输出", "Output"), fmtTokensZh(ov.output_tokens)],
-        [L("API 等价账单", "Est. API Value"), d.costDisplay]
+        [L("API 等价账单", "API Value"), d.costDisplay]
       ];
       const tcW16 = Math.floor((c1W - 72) / 3);
       tCols16.forEach(([lbl, val], ci) => {
         const cx = pad + 36 + ci * tcW16;
-        ctx.fillStyle = P.muted; ctx.font = `700 22px ${font}`;
-        ctx.fillText(lbl, cx, topY + 322);
-        ctx.fillStyle = P.text; ctx.font = `900 31px ${font}`;
+        ctx.fillStyle = P.sub; ctx.font = `700 22px ${font}`;
+        ctx.fillText(lbl, cx, topY + 314);
+        ctx.fillStyle = P.text; ctx.font = `900 36px ${font}`;
         ctx.fillText(val, cx, topY + 364);
       });
 
-      // 中上：最晚使用时间 + 最常用模型
+      // 中上：最晚一晚 + 最常用模型
       const x2 = pad + c1W + gap;
       heroBox(x2, topY, c2W, 202, P.hero2A, P.hero2B, P.hero2Border, P.a2);
       ctx.fillStyle = P.sub; ctx.font = `800 28px ${font}`;
-      ctx.fillText(L("最晚使用时间", "Latest Active Time"), x2 + 34, topY + 48);
+      ctx.fillText(L("最晚一晚", "Latest Night"), x2 + 34, topY + 48);
       ctx.textAlign = "right";
-      ctx.fillStyle = P.muted; ctx.font = `700 24px ${font}`;
+      ctx.fillStyle = P.sub; ctx.font = `700 24px ${font}`;
       ctx.fillText(fmtDateShort(d.latest.date), x2 + c2W - 34, topY + 48);
       ctx.textAlign = "left";
-      ctx.fillStyle = P.a2; ctx.font = `900 84px ${font}`;
-      ctx.fillText(d.latest.time || "--:--", x2 + 34, topY + 140);
-      ctx.fillStyle = P.sub; ctx.font = `700 23px ${font}`;
-      ctx.fillText(L(`凌晨 00–06 点占比 ${dp.late}%`, `00–06h late-night share ${dp.late}%`), x2 + 34, topY + 180);
+      ctx.fillStyle = P.a2; ctx.font = `900 96px ${font}`;
+      ctx.fillText(d.latest.time || "--:--", x2 + 34, topY + 146);
+      // 右侧干净三色作息条 + 凌晨占比大数字（删掉碎小文字）
+      const dpRightX = x2 + 344;
+      const dpRightW = Math.max(120, x2 + c2W - 34 - dpRightX);
+      if (dpRightW >= 160) {
+        let dpx16 = dpRightX;
+        computeSegmentWidths(
+          [[dp.day, P.dayC], [dp.evening, P.eveC], [dp.late, P.lateC]],
+          it => it[0], dpRightW, 10, 4
+        ).forEach(seg => {
+          rr(ctx, dpx16, topY + 96, seg.w, 10, 5);
+          ctx.fillStyle = seg.item[1]; ctx.fill();
+          dpx16 += seg.w + 4;
+        });
+        ctx.fillStyle = P.sub; ctx.font = `700 21px ${font}`;
+        ctx.fillText(L("凌晨占比", "Late Night"), dpRightX, topY + 138);
+        ctx.textAlign = "right";
+        ctx.fillStyle = P.text; ctx.font = `900 28px ${font}`;
+        ctx.fillText(`${Number(dp.late || 0).toFixed(1)}%`, x2 + c2W - 34, topY + 140);
+        ctx.textAlign = "left";
+      }
 
       const my = topY + 202 + gap;
       box(x2, my, c2W, rH - 202 - gap, P.card);
       ctx.fillStyle = P.sub; ctx.font = `800 26px ${font}`;
-      ctx.fillText(L("最常用的模型", "Top Model"), x2 + 34, my + 44);
+      ctx.fillText(L("最常用模型", "Top Model"), x2 + 34, my + 42);
       ctx.textAlign = "right";
-      ctx.fillStyle = P.muted; ctx.font = `700 20px ${font}`;
-      ctx.fillText(modelView.byToken ? L("按 Token 占比", "By Tokens") : L("按对话轮数", "By Turns"), x2 + c2W - 34, my + 44);
+      ctx.fillStyle = P.sub; ctx.font = `700 21px ${font}`;
+      ctx.fillText(`${d.topSource.label} ${Number(d.topSource.pct || 0).toFixed(1)}%`, x2 + c2W - 34, my + 42);
       ctx.textAlign = "left";
-      ctx.fillStyle = P.text; ctx.font = `900 44px ${font}`;
-      ctx.fillText(d.topModel.family, x2 + 34, my + 102);
+      ctx.fillStyle = P.text; ctx.font = `900 48px ${font}`;
+      ctx.fillText(d.topModel.family, x2 + 34, my + 98);
       const tmW16 = ctx.measureText(d.topModel.family).width;
-      ctx.fillStyle = P.a1; ctx.font = `900 38px ${font}`;
-      ctx.fillText(`${Number(d.topModel.displayPct || 0).toFixed(1)}%`, x2 + 50 + tmW16, my + 102);
+      ctx.fillStyle = P.a1; ctx.font = `900 42px ${font}`;
+      ctx.fillText(`${Number(d.topModel.displayPct || 0).toFixed(1)}%`, x2 + 50 + tmW16, my + 98);
       let bx = x2 + 34; const bw = c2W - 68;
-      computeSegmentWidths(modelView.list, m => m.displayPct, bw, 12, 3).forEach(seg => {
+      computeSegmentWidths(modelView.list, m => m.displayPct, bw, 12, 4).forEach(seg => {
         ctx.fillStyle = MODEL_COLORS[seg.item.family] || MODEL_COLORS.Other;
-        rr(ctx, bx, my + 124, seg.w, 14, 7); ctx.fill();
-        bx += seg.w + 3;
+        rr(ctx, bx, my + 116, seg.w, 13, 6.5); ctx.fill();
+        bx += seg.w + 4;
       });
-      ctx.fillStyle = P.sub; ctx.font = `700 23px ${font}`;
-      ctx.fillText(L(`最常用工具  ${d.topSource.label} ${Number(d.topSource.pct || 0).toFixed(1)}%`, `Top Tool  ${d.topSource.label} ${Number(d.topSource.pct || 0).toFixed(1)}%`), x2 + 34, my + 176);
+      const mShow16 = modelView.list.slice(0, 3);
+      const mcW16 = Math.floor(bw / Math.max(1, mShow16.length));
+      mShow16.forEach((m, mi) => {
+        const cx = x2 + 34 + mi * mcW16;
+        const col = MODEL_COLORS[m.family] || MODEL_COLORS.Other;
+        ctx.beginPath(); ctx.arc(cx + 5, my + 149, 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+        ctx.fillStyle = P.sub; ctx.font = `700 20px ${font}`;
+        ctx.fillText(m.family.replace("/GPT", ""), cx + 16, my + 155);
+        ctx.fillStyle = P.text; ctx.font = `900 26px ${font}`;
+        const mSub = modelView.byToken ? fmtTokensZh(m.tokens) : `${Number(m.displayPct || 0).toFixed(1)}%`;
+        ctx.fillText(mSub, cx, my + 186);
+      });
 
       // 右侧跨两行：星期分布 + 2×2 精致硬核指标卡（消除底部留白、补齐辅助信息）
       const x3 = x2 + c2W + gap;
@@ -2131,7 +2400,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       const cellH16 = Math.floor((qGridH - qGap16) / 2);
       const qCards16 = [
         {
-          lead: L("单次最长对话", "Longest Session"),
+          lead: L("单次最长", "Longest Run"),
           val: L(`${fmtNum(d.longest.turns || 0)} 轮`, `${fmtNum(d.longest.turns || 0)} turns`),
           col: P.a1,
           left: d.longest.source || "AI",
@@ -2140,25 +2409,25 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
           rightCol: P.muted
         },
         {
-          lead: L("最高频短句", "Top Catchphrase"),
+          lead: L("口头禅", "Catchphrase"),
           val: isEn() ? `"${d.topPhrase.phrase}"` : `「${d.topPhrase.phrase}」`,
           col: P.a2,
-          left: L("全年出现", "Used"),
+          left: "",
           right: L(`${fmtNum(d.topPhrase.count)} 次`, `${fmtNum(d.topPhrase.count)}×`),
           leftCol: P.muted,
           rightCol: P.text
         },
         {
-          lead: L("AI 总输出", "AI Output"),
+          lead: L("AI 共写了", "AI Wrote"),
           val: fmtCharsZh(d.aiOutChars),
           col: P.text,
-          left: L("输出 / 输入", "Out / In"),
+          left: L("是你的", "vs. You"),
           right: L(`${Number(fun.ai_reply_ratio || 0).toFixed(1)} 倍`, `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`),
-          leftCol: P.muted,
+          leftCol: P.sub,
           rightCol: P.a1
         },
         {
-          lead: L("礼貌用语占比", "Polite Rate"),
+          lead: L("有多客气", "Polite Rate"),
           val: `${d.politePct}%`,
           col: P.text,
           left: isEn() ? `"${d.topPolite.word}" ${fmtNum(d.topPolite.count)}` : `「${d.topPolite.word}」${fmtNum(d.topPolite.count)}`,
@@ -2174,18 +2443,13 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         ctx.fillStyle = P.subCard; ctx.fill();
         ctx.lineWidth = 1.2; ctx.strokeStyle = P.border; ctx.stroke();
 
-        ctx.fillStyle = P.sub; ctx.font = `800 22px ${font}`;
+        ctx.fillStyle = P.sub; ctx.font = `800 23px ${font}`;
         ctx.fillText(qc.lead, qx + 22, qy + 38);
-        const sz16 = fitFontSize(ctx, qc.val, cellW16 - 44, 54, 28, font, 900);
+        const sz16 = fitFontSize(ctx, qc.val, cellW16 - 44, 60, 28, font, 900);
         ctx.fillStyle = qc.col; ctx.font = `900 ${sz16}px ${font}`;
-        ctx.fillText(qc.val, qx + 22, qy + Math.round(cellH16 * 0.58));
+        ctx.fillText(qc.val, qx + 22, qy + Math.round(cellH16 * 0.59));
 
-        ctx.fillStyle = qc.leftCol; ctx.font = `800 19px ${font}`;
-        ctx.fillText(qc.left, qx + 22, qy + cellH16 - 20);
-        ctx.textAlign = "right";
-        ctx.fillStyle = qc.rightCol; ctx.font = `800 19px ${font}`;
-        ctx.fillText(qc.right, qx + cellW16 - 22, qy + cellH16 - 20);
-        ctx.textAlign = "left";
+        drawPairFooter(qx + 22, qx + cellW16 - 22, qy + cellH16 - 20, qc.left, qc.right, qc.leftCol, qc.rightCol, 20);
       });
 
       const yBot = topY + rH + gap;
@@ -2205,51 +2469,50 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       drawRoastBanner(pad, bannerY, innerW, hBanner, false);
       const topY = bannerY + hBanner + gap;
 
-      // Row 1：双绝对主角巨卡
+      // Row 1：双绝对主角巨卡（超大核心数字 + 简洁人话）
       const hHero = isTall ? 314 : 268;
       heroBox(pad, topY, halfW, hHero, P.hero1A, P.hero1B, P.hero1Border, P.a1);
       ctx.fillStyle = P.sub; ctx.font = `800 30px ${font}`;
-      ctx.fillText(L("全年总消耗 Token", "Total Tokens"), pad + 34, topY + 54);
-      if (d.heroTokenBadge) {
-        ctx.textAlign = "right";
-        ctx.fillStyle = P.muted; ctx.font = `700 22px ${font}`;
-        ctx.fillText(d.heroTokenBadge, pad + halfW - 34, topY + 54);
-        ctx.textAlign = "left";
-      }
-      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 100 : 90}px ${font}`;
-      ctx.fillText(fmtTokensZh(ov.estimated_tokens), pad + 34, topY + (isTall ? 156 : 142));
-      const tokW = ctx.measureText(fmtTokensZh(ov.estimated_tokens)).width;
+      ctx.fillText(L("全年 Token", "Total Tokens"), pad + 34, topY + 54);
+      drawHeroTokenBadge(pad + halfW - 34, topY + 52, Math.round(halfW * 0.54));
+      const tokMainV = fmtTokensZh(ov.estimated_tokens);
+      const tokFsV = fitFontSize(ctx, tokMainV, halfW - 180, isTall ? 110 : 102, 66, font, 900);
+      ctx.fillStyle = P.a1; ctx.font = `900 ${tokFsV}px ${font}`;
+      ctx.fillText(tokMainV, pad + 34, topY + (isTall ? 162 : 148));
+      const tokW = ctx.measureText(tokMainV).width;
       ctx.fillStyle = P.sub; ctx.font = `800 28px ${font}`;
-      ctx.fillText(L("Token", "Tokens"), pad + 44 + tokW, topY + (isTall ? 156 : 142));
+      ctx.fillText(L("Token", "Tokens"), pad + 44 + tokW, topY + (isTall ? 162 : 148));
 
-      // Token 卡底部：3 等分结构列
+      // Token 卡底部：构成微条 + 3 等分大号结构列
+      const splitBarY = topY + hHero - (isTall ? 98 : 84);
+      drawTokenSplitBar(pad + 34, splitBarY, halfW - 68, 10);
       const tCols = [
         [L("输入", "Input"), fmtTokensZh(ov.input_tokens)],
         [L("输出", "Output"), fmtTokensZh(ov.output_tokens)],
         [L("API 等价账单", "API Value"), d.costDisplay]
       ];
       const tcW = Math.floor((halfW - 68) / 3);
-      const tcY = topY + hHero - (isTall ? 74 : 62);
+      const tcY = splitBarY + 34;
       tCols.forEach(([lbl, val], ci) => {
         const cx = pad + 34 + ci * tcW;
-        ctx.fillStyle = P.muted; ctx.font = `700 21px ${font}`;
+        ctx.fillStyle = P.sub; ctx.font = `700 20px ${font}`;
         ctx.fillText(lbl, cx, tcY);
-        ctx.fillStyle = P.text; ctx.font = `900 29px ${font}`;
-        ctx.fillText(val, cx, tcY + 36);
+        ctx.fillStyle = P.text; ctx.font = `900 31px ${font}`;
+        ctx.fillText(val, cx, tcY + 35);
       });
 
       const rx = pad + halfW + gap;
       heroBox(rx, topY, halfW, hHero, P.hero2A, P.hero2B, P.hero2Border, P.a2);
       ctx.fillStyle = P.sub; ctx.font = `800 30px ${font}`;
-      ctx.fillText(L("最晚使用时间", "Latest Active"), rx + 34, topY + 54);
+      ctx.fillText(L("最晚一晚", "Latest Night"), rx + 34, topY + 54);
       ctx.textAlign = "right";
-      ctx.fillStyle = P.muted; ctx.font = `700 23px ${font}`;
+      ctx.fillStyle = P.sub; ctx.font = `700 23px ${font}`;
       ctx.fillText(fmtDateShort(d.latest.date), rx + halfW - 34, topY + 54);
       ctx.textAlign = "left";
-      ctx.fillStyle = P.a2; ctx.font = `900 ${isTall ? 104 : 94}px ${font}`;
-      ctx.fillText(d.latest.time || "--:--", rx + 34, topY + (isTall ? 158 : 144));
+      ctx.fillStyle = P.a2; ctx.font = `900 ${isTall ? 114 : 106}px ${font}`;
+      ctx.fillText(d.latest.time || "--:--", rx + 34, topY + (isTall ? 164 : 150));
 
-      // 彩色分段条 + 对应 3 等分时段列
+      // 彩色分段条 + 3 等分大号昼夜占比（说人话：白天 / 晚上 / 凌晨）
       const dpx = rx + 34, dpy = topY + hHero - (isTall ? 98 : 84), dpw = halfW - 68;
       let dx = dpx;
       computeSegmentWidths(
@@ -2261,21 +2524,21 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         dx += seg.w + 4;
       });
       const dpCols = [
-        [L("06–18点", "06–18h"), `${dp.day}%`, P.dayC],
-        [L("18–24点", "18–24h"), `${dp.evening}%`, P.eveC],
-        [L("00–06点", "00–06h"), `${dp.late}%`, P.lateC]
+        [L("白天", "Day"), `${Number(dp.day || 0).toFixed(1)}%`, P.dayC],
+        [L("晚上", "Evening"), `${Number(dp.evening || 0).toFixed(1)}%`, P.eveC],
+        [L("凌晨", "Late"), `${Number(dp.late || 0).toFixed(1)}%`, P.lateC]
       ];
       const dcW = Math.floor(dpw / 3);
       dpCols.forEach(([lbl, val, col], ci) => {
         const cx = dpx + ci * dcW;
-        ctx.beginPath(); ctx.arc(cx + 6, dpy + 28, 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
-        ctx.fillStyle = P.muted; ctx.font = `700 21px ${font}`;
-        ctx.fillText(lbl, cx + 18, dpy + 35);
-        ctx.fillStyle = P.text; ctx.font = `900 27px ${font}`;
-        ctx.fillText(val, cx, dpy + 68);
+        ctx.beginPath(); ctx.arc(cx + 6, dpy + 27, 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+        ctx.fillStyle = P.sub; ctx.font = `700 21px ${font}`;
+        ctx.fillText(lbl, cx + 18, dpy + 34);
+        ctx.fillStyle = P.text; ctx.font = `900 31px ${font}`;
+        ctx.fillText(val, cx, dpy + 69);
       });
 
-      // Row 2：最常用模型（按 Token 消耗）+ 最常用工具（按对话轮数），拉开信息维度
+      // Row 2：最常用模型 + 最常用工具（删掉右上角冗余小灰解释字，放大核心名称与数字）
       const y2 = topY + hHero + gap;
       const hMid = isTall ? 236 : 206;
       const mW1 = Math.floor((innerW - gap) / 2);
@@ -2283,21 +2546,17 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
       box(pad, y2, mW1, hMid, P.card);
       ctx.fillStyle = P.sub; ctx.font = `800 28px ${font}`;
-      ctx.fillText(L("最常用的模型", "Top Model"), pad + 32, y2 + 46);
-      ctx.textAlign = "right";
-      ctx.fillStyle = P.muted; ctx.font = `700 20px ${font}`;
-      ctx.fillText(modelView.byToken ? L("按 Token 占比", "By Tokens") : L("按对话轮数", "By Turns"), pad + mW1 - 32, y2 + 46);
-      ctx.textAlign = "left";
-      ctx.fillStyle = P.text; ctx.font = `900 ${isTall ? 54 : 50}px ${font}`;
-      ctx.fillText(d.topModel.family, pad + 32, y2 + (isTall ? 108 : 98));
+      ctx.fillText(L("最常用模型", "Top Model"), pad + 32, y2 + 44);
+      ctx.fillStyle = P.text; ctx.font = `900 ${isTall ? 58 : 54}px ${font}`;
+      ctx.fillText(d.topModel.family, pad + 32, y2 + (isTall ? 110 : 98));
       const tmW = ctx.measureText(d.topModel.family).width;
-      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 46 : 44}px ${font}`;
-      ctx.fillText(`${Number(d.topModel.displayPct || 0).toFixed(1)}%`, pad + 46 + tmW, y2 + (isTall ? 108 : 98));
+      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 50 : 48}px ${font}`;
+      ctx.fillText(`${Number(d.topModel.displayPct || 0).toFixed(1)}%`, pad + 46 + tmW, y2 + (isTall ? 110 : 98));
 
       let mbx = pad + 32; const mbw = mW1 - 64;
       const mbY = y2 + (isTall ? 128 : 114);
       computeSegmentWidths(modelView.list, m => m.displayPct, mbw, 12, 4).forEach(seg => {
-        rr(ctx, mbx, mbY, seg.w, 12, 6);
+        rr(ctx, mbx, mbY, seg.w, 14, 7);
         ctx.fillStyle = MODEL_COLORS[seg.item.family] || MODEL_COLORS.Other; ctx.fill();
         mbx += seg.w + 4;
       });
@@ -2306,35 +2565,31 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       mShow.forEach((m, mi) => {
         const cx = pad + 32 + mi * mcW;
         const col = MODEL_COLORS[m.family] || MODEL_COLORS.Other;
-        ctx.beginPath(); ctx.arc(cx + 6, mbY + 32, 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
-        ctx.fillStyle = P.muted; ctx.font = `700 21px ${font}`;
-        ctx.fillText(m.family.replace("/GPT", ""), cx + 18, mbY + 39);
-        ctx.fillStyle = P.text; ctx.font = `900 24px ${font}`;
+        ctx.beginPath(); ctx.arc(cx + 6, mbY + 34, 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+        ctx.fillStyle = P.sub; ctx.font = `700 21px ${font}`;
+        ctx.fillText(m.family.replace("/GPT", ""), cx + 18, mbY + 41);
+        ctx.fillStyle = P.text; ctx.font = `900 27px ${font}`;
         const mSub = modelView.byToken ? fmtTokensZh(m.tokens) : `${Number(m.displayPct || 0).toFixed(1)}%`;
-        ctx.fillText(mSub, cx, mbY + 70);
+        ctx.fillText(mSub, cx, mbY + 74);
       });
 
       const mx2 = pad + mW1 + gap;
       box(mx2, y2, mW2, hMid, P.card);
       ctx.fillStyle = P.sub; ctx.font = `800 28px ${font}`;
-      ctx.fillText(L("最常用的工具", "Top Tool"), mx2 + 32, y2 + 46);
-      ctx.textAlign = "right";
-      ctx.fillStyle = P.muted; ctx.font = `700 20px ${font}`;
-      ctx.fillText(L("按对话轮数", "By Turns"), mx2 + mW2 - 32, y2 + 46);
-      ctx.textAlign = "left";
+      ctx.fillText(L("最常用工具", "Top Tool"), mx2 + 32, y2 + 44);
       const tsLabel = d.topSource.label;
       const tsPctStr = `${Number(d.topSource.pct || 0).toFixed(1)}%`;
-      const tsMaxW = mW2 - 64 - 160;
-      const tsSz = fitFontSize(ctx, tsLabel, tsMaxW, isTall ? 52 : 48, 28, font, 900);
+      const tsMaxW = mW2 - 64 - 165;
+      const tsSz = fitFontSize(ctx, tsLabel, tsMaxW, isTall ? 56 : 52, 28, font, 900);
       ctx.fillStyle = P.text; ctx.font = `900 ${tsSz}px ${font}`;
-      ctx.fillText(tsLabel, mx2 + 32, y2 + (isTall ? 108 : 98));
+      ctx.fillText(tsLabel, mx2 + 32, y2 + (isTall ? 110 : 98));
       const tsW = ctx.measureText(tsLabel).width;
-      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 46 : 44}px ${font}`;
-      ctx.fillText(tsPctStr, mx2 + 46 + tsW, y2 + (isTall ? 108 : 98));
+      ctx.fillStyle = P.a1; ctx.font = `900 ${isTall ? 50 : 48}px ${font}`;
+      ctx.fillText(tsPctStr, mx2 + 46 + tsW, y2 + (isTall ? 110 : 98));
 
       let sbx = mx2 + 32; const sbw = mW2 - 64;
       computeSegmentWidths(sources, s => s.pct, sbw, 12, 4).forEach(seg => {
-        rr(ctx, sbx, mbY, seg.w, 12, 6);
+        rr(ctx, sbx, mbY, seg.w, 14, 7);
         ctx.fillStyle = SOURCE_COLORS[seg.item.source] || ["#38bdf8", "#10b981", "#f97316", "#a855f7"][seg.idx % 4];
         ctx.fill();
         sbx += seg.w + 4;
@@ -2345,14 +2600,14 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         const cx = mx2 + 32 + si * scW;
         const col = SOURCE_COLORS[s.source] || ["#38bdf8", "#10b981", "#f97316", "#a855f7"][si % 4];
         const shortName = s.label.replace(" CLI", "").replace(" Code", "").replace(" Harness", "");
-        ctx.beginPath(); ctx.arc(cx + 6, mbY + 32, 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
-        ctx.fillStyle = P.muted; ctx.font = `700 21px ${font}`;
-        ctx.fillText(shortName, cx + 18, mbY + 39);
-        ctx.fillStyle = P.text; ctx.font = `900 24px ${font}`;
-        ctx.fillText(L(`${fmtNum(s.turns)} 轮`, `${fmtNum(s.turns)} turns`), cx, mbY + 70);
+        ctx.beginPath(); ctx.arc(cx + 6, mbY + 34, 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+        ctx.fillStyle = P.sub; ctx.font = `700 21px ${font}`;
+        ctx.fillText(shortName, cx + 18, mbY + 41);
+        ctx.fillStyle = P.text; ctx.font = `900 27px ${font}`;
+        ctx.fillText(L(`${fmtNum(s.turns)} 轮`, `${fmtNum(s.turns)} turns`), cx, mbY + 74);
       });
 
-      // Row 3：左真实星期分布 + 右 2×2 纯净单焦点大卡
+      // Row 3：左真实星期分布 + 右 2×2 大号人话单焦点卡
       const y3 = y2 + hMid + gap;
       const hSpread = isTall ? 404 : 352;
       const leftW = Math.floor(innerW * 0.45);
@@ -2365,27 +2620,22 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       const qcw = Math.floor((qw - qGap) / 2);
       const qch = Math.floor((hSpread - qGap) / 2);
       const rItems = [
-        { lead: L("单次最长对话", "Longest Session"), val: L(`${fmtNum(d.longest.turns || 0)} 轮`, `${fmtNum(d.longest.turns || 0)} turns`), col: P.a1, left: d.longest.source || "AI", right: fmtDateShort(d.longest.date), leftCol: P.sub, rightCol: P.muted },
-        { lead: L("最高频短句", "Top Catchphrase"), val: isEn() ? `"${d.topPhrase.phrase}"` : `「${d.topPhrase.phrase}」`, col: P.a2, left: L("全年出现", "Used"), right: L(`${fmtNum(d.topPhrase.count)} 次`, `${fmtNum(d.topPhrase.count)}×`), leftCol: P.muted, rightCol: P.text },
-        { lead: L("AI 总输出", "AI Output"), val: fmtCharsZh(d.aiOutChars), col: P.text, left: L("输出 / 输入", "Out / In"), right: L(`${Number(fun.ai_reply_ratio || 0).toFixed(1)} 倍`, `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`), leftCol: P.muted, rightCol: P.a1 },
-        { lead: L("礼貌用语占比", "Polite Rate"), val: `${d.politePct}%`, col: P.text, left: isEn() ? `"${d.topPolite.word}" ${fmtNum(d.topPolite.count)}` : `「${d.topPolite.word}」${fmtNum(d.topPolite.count)}`, right: isEn() ? `"${d.topImp.word}" ${fmtNum(d.topImp.count)}` : `「${d.topImp.word}」${fmtNum(d.topImp.count)}`, leftCol: P.polite, rightCol: P.impatient }
+        { lead: L("单次最长", "Longest Run"), val: L(`${fmtNum(d.longest.turns || 0)} 轮`, `${fmtNum(d.longest.turns || 0)} turns`), col: P.a1, left: d.longest.source || "AI", right: fmtDateShort(d.longest.date), leftCol: P.sub, rightCol: P.muted },
+        { lead: L("口头禅", "Catchphrase"), val: isEn() ? `"${d.topPhrase.phrase}"` : `「${d.topPhrase.phrase}」`, col: P.a2, left: "", right: L(`${fmtNum(d.topPhrase.count)} 次`, `${fmtNum(d.topPhrase.count)}×`), leftCol: P.muted, rightCol: P.text },
+        { lead: L("AI 共写了", "AI Wrote"), val: fmtCharsZh(d.aiOutChars), col: P.text, left: L("是你的", "vs. You"), right: L(`${Number(fun.ai_reply_ratio || 0).toFixed(1)} 倍`, `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`), leftCol: P.sub, rightCol: P.a1 },
+        { lead: L("有多客气", "Polite Rate"), val: `${d.politePct}%`, col: P.text, left: isEn() ? `"${d.topPolite.word}" ${fmtNum(d.topPolite.count)}` : `「${d.topPolite.word}」${fmtNum(d.topPolite.count)}`, right: isEn() ? `"${d.topImp.word}" ${fmtNum(d.topImp.count)}` : `「${d.topImp.word}」${fmtNum(d.topImp.count)}`, leftCol: P.polite, rightCol: P.impatient }
       ];
       rItems.forEach((it, i) => {
         const ix = qx0 + (i % 2) * (qcw + qGap);
         const iy = y3 + Math.floor(i / 2) * (qch + qGap);
         box(ix, iy, qcw, qch, P.card);
-        ctx.fillStyle = P.sub; ctx.font = `800 ${isTall ? 25 : 23}px ${font}`;
+        ctx.fillStyle = P.sub; ctx.font = `800 ${isTall ? 26 : 24}px ${font}`;
         ctx.fillText(it.lead, ix + 26, iy + (isTall ? 44 : 38));
-        const valMaxSz = i === 1 ? (isTall ? 60 : 56) : (isTall ? 58 : 54);
+        const valMaxSz = i === 1 ? (isTall ? 64 : 60) : (isTall ? 64 : 60);
         const valSz = fitFontSize(ctx, it.val, qcw - 52, valMaxSz, 28, font, 900);
         ctx.fillStyle = it.col; ctx.font = `900 ${valSz}px ${font}`;
-        ctx.fillText(it.val, ix + 26, iy + (isTall ? 118 : 104));
-        ctx.fillStyle = it.leftCol; ctx.font = `800 21px ${font}`;
-        ctx.fillText(it.left, ix + 26, iy + qch - 20);
-        ctx.textAlign = "right";
-        ctx.fillStyle = it.rightCol; ctx.font = `800 21px ${font}`;
-        ctx.fillText(it.right, ix + qcw - 26, iy + qch - 20);
-        ctx.textAlign = "left";
+        ctx.fillText(it.val, ix + 26, iy + (isTall ? 122 : 108));
+        drawPairFooter(ix + 26, ix + qcw - 26, iy + qch - 20, it.left, it.right, it.leftCol, it.rightCol, 22);
       });
 
       let nextY = y3 + hSpread + gap;
@@ -2468,38 +2718,67 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         nextY += h24 + gap;
       }
 
-      // Row 5：2026 关键数据节点
+      // Row 5：2026 高光时刻（优先包含节日彩蛋，放大主结论、砍掉啰嗦小灰字）
       if (milestones.length > 0) {
         const hMs = isTall ? 242 : 204;
-        const showMs = milestones.slice(0, 3);
+        const showMs = selectFeaturedMilestones(milestones, 3);
         box(pad, nextY, innerW, hMs, P.cardSoft);
-        sectionHeader(pad + 32, nextY + 44, L(`${year} 关键数据节点`, `${year} Key Milestones`), P.a2);
+        sectionHeader(pad + 32, nextY + 44, L(`${year} 高光时刻`, `${year} Key Moments`), P.a2);
         const mGap = 18;
         const mw = Math.floor((innerW - 64 - mGap * (showMs.length - 1)) / showMs.length);
         showMs.forEach((ms, i) => {
           const mx = pad + 32 + i * (mw + mGap);
           const my = nextY + 62;
           const mh = hMs - 80;
+          const isHolidayCard = String(ms.tag || "").endsWith("彩蛋");
           rr(ctx, mx, my, mw, mh, 18);
           ctx.fillStyle = P.subCard; ctx.fill();
-          ctx.lineWidth = 1.4; ctx.strokeStyle = P.border; ctx.stroke();
+          ctx.lineWidth = isHolidayCard ? 1.8 : 1.4;
+          ctx.strokeStyle = isHolidayCard ? (P.hero2Border || P.a2) : P.border;
+          ctx.stroke();
+          if (isHolidayCard) {
+            rr(ctx, mx + 20, my, 76, 4, 2);
+            ctx.fillStyle = P.a2;
+            ctx.fill();
+          }
 
-          const msTag = isEn() ? (ms.tag_en || localizeText(ms.tag, EN_MS_TAG_MAP)) : ms.tag;
+          const msTag = isEn()
+            ? (ms.tag_en || localizeText(ms.tag, EN_MS_TAG_MAP))
+            : (PLAIN_MS_TAG_ZH[ms.tag] || ms.tag);
           const msHead = isEn() ? (ms.headline_en || ms.headline) : ms.headline;
-          const msDetail = isEn() ? (ms.detail_en || ms.detail) : ms.detail;
+          let msDetail = isEn() ? (ms.detail_en || ms.detail) : ms.detail;
+          if (!isEn()) {
+            msDetail = msDetail.replace(/^来自\s*/, "").replace(/单次会话$/, "").replace(/\d{4}\s*年首条本地会话/, "今年第一条").trim();
+          } else {
+            msDetail = msDetail.replace(/^Via\s+/i, "").trim();
+          }
+          if (isHolidayCard && d.holidayEgg && !maskSensitive) {
+            msDetail = isEn() ? (d.holidayEgg.line_en || msDetail) : (d.holidayEgg.line || msDetail);
+          }
 
-          ctx.fillStyle = P.a1; ctx.font = `800 21px ${font}`;
+          ctx.fillStyle = isHolidayCard ? P.a2 : P.a1;
+          ctx.font = `800 21px ${font}`;
           ctx.fillText(msTag, mx + 22, my + 34);
           ctx.textAlign = "right";
-          ctx.fillStyle = P.muted; ctx.font = `800 21px ${font}`;
+          ctx.fillStyle = P.sub; ctx.font = `800 21px ${font}`;
           ctx.fillText(fmtDateDot(ms.date), mx + mw - 22, my + 34);
           ctx.textAlign = "left";
 
-          const msHeadSz = fitFontSize(ctx, msHead, mw - 44, isTall ? 36 : 34, 22, font, 900);
+          const msHeadSz = fitFontSize(ctx, msHead, mw - 44, isTall ? 42 : 40, 24, font, 900);
           ctx.fillStyle = P.text; ctx.font = `900 ${msHeadSz}px ${font}`;
-          wrapLines(ctx, msHead, mw - 44, 1).forEach(ln => ctx.fillText(ln, mx + 22, my + (isTall ? 90 : 80)));
-          ctx.fillStyle = P.muted; ctx.font = `700 21px ${font}`;
-          wrapLines(ctx, msDetail, mw - 44, 1).forEach(ln => ctx.fillText(ln, mx + 22, my + mh - 18));
+          wrapLines(ctx, msHead, mw - 44, 1).forEach(ln => ctx.fillText(ln, mx + 22, my + (isTall ? 96 : 84)));
+          if (msDetail) {
+            const detailFs = fitFontSize(ctx, msDetail, mw - 44, 20, 13, font, 700);
+            ctx.fillStyle = P.sub; ctx.font = `700 ${detailFs}px ${font}`;
+            let dispDetail = msDetail;
+            if (ctx.measureText(dispDetail).width > mw - 44) {
+              while (dispDetail.length > 1 && ctx.measureText(dispDetail + "…").width > mw - 44) {
+                dispDetail = dispDetail.slice(0, -1);
+              }
+              dispDetail = dispDetail.trimEnd() + "…";
+            }
+            ctx.fillText(dispDetail, mx + 22, my + mh - 16);
+          }
         });
         nextY += hMs + gap;
       }
@@ -2570,10 +2849,20 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const styleEn = EN_STYLE_MAP[styleZh] || styleZh;
     const pScore = Number(d.synergyScore || 0);
 
+    const cacheEn = d.hasCacheSavings
+      ? (maskSensitive
+        ? ` · Cache ${d.cacheHitPct.toFixed(1)}% hit`
+        : ` · Cache ${d.cacheHitPct.toFixed(1)}% hit (saved $${Math.round(d.cacheSavedUsd).toLocaleString("en-US")})`)
+      : "";
+    const journeyEn = d.modelJourney && d.modelJourney.length >= 2
+      ? `• Model Shift: ${d.modelJourney.slice(0, 4).map(p => p.model).join(" → ")}`
+      : "";
+
     const enSummary = [
-      `${year} AI Year in Review: ${personaEn} · Synergy Score ${pScore}/100`,
-      `• Usage: ${tokEn} Tokens${booksEn}${costEn}`,
+      `${year} AI Year in Review: ${personaEn} · Overall Score ${pScore}/99`,
+      `• Usage: ${tokEn} Tokens${booksEn}${costEn}${cacheEn}`,
       `• Top Stack: ${d.topModel.family} (${Number(d.topModel.displayPct || 0).toFixed(1)}%) + ${d.topSource.label}`,
+      journeyEn,
       `• Latest Active: ${latestTime} · Polite: ${d.politePct}% (${styleEn})`,
       d.roastLineEn ? `• Highlight: "${d.roastLineEn}"` : ""
     ].filter(Boolean).join("\n");
@@ -4211,6 +4500,8 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       const proj = mat4Perspective(50 * Math.PI / 180, aspect, 0.1, 40.0);
       const ang = this._getCameraAndModelAngles();
       const view = mat4ViewOrbit(ang.camX, ang.camY, ang.camZ, ang.tiltX, ang.tiltY);
+      // 文字聚字粒子采用稳定居中视图（静止时 0 像素漂移，仅随指针做轻微视差），与 DOM 大字 1:1 像素对齐
+      const glyphView = mat4ViewOrbit(0, 0, 4.95, this.smoothPY * 0.05, this.smoothPX * 0.06);
       const model = mat4RotationXYZ(ang.rx, ang.ry, ang.rz);
       const slideElapsed = Math.max(0, (now - this.slideStart) * 0.001);
 
@@ -4271,7 +4562,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       gl.useProgram(this.pProg);
       gl.uniformMatrix4fv(this.pLoc.u_proj, false, proj);
       gl.uniformMatrix4fv(this.pLoc.u_view, false, view);
-      gl.uniformMatrix4fv(this.pLoc.u_glyphView, false, view);
+      gl.uniformMatrix4fv(this.pLoc.u_glyphView, false, glyphView);
       gl.uniformMatrix4fv(this.pLoc.u_model, false, model);
       gl.uniform1f(this.pLoc.u_time, this.timeSec);
       gl.uniform1f(this.pLoc.u_morph, this.morphT);
@@ -4532,24 +4823,29 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     }
   }
 
-  function animateCounters(rootEl) {
+  function animateCounters(rootEl, immediate) {
     rootEl.querySelectorAll("[data-count-to]").forEach(el => {
+      const gen = (el._countGen || 0) + 1;
+      el._countGen = gen;
       const target = Number(el.getAttribute("data-count-to") || 0);
       const mode = el.getAttribute("data-count-mode") || "int";
       const suffix = el.getAttribute("data-count-suffix") || "";
+      const renderVal = (val) => {
+        if (mode === "tokens") return fmtTokensZh(val) + suffix;
+        if (mode === "float1") return val.toFixed(1) + suffix;
+        return fmtNum(Math.round(val)) + suffix;
+      };
+      if (immediate) {
+        el.textContent = renderVal(target);
+        return;
+      }
       const dur = 820;
       const t0 = performance.now();
       function step(now) {
+        if (el._countGen !== gen) return;
         const p = Math.min(1, (now - t0) / dur);
         const eased = 1 - Math.pow(1 - p, 3);
-        const cur = target * eased;
-        if (mode === "tokens") {
-          el.textContent = fmtTokensZh(cur) + suffix;
-        } else if (mode === "float1") {
-          el.textContent = cur.toFixed(1) + suffix;
-        } else {
-          el.textContent = fmtNum(Math.round(cur)) + suffix;
-        }
+        el.textContent = renderVal(target * eased);
         if (p < 1) requestAnimationFrame(step);
       }
       requestAnimationFrame(step);
@@ -4586,30 +4882,36 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       const bookText = books >= 0.5
         ? L(`相当于读完 ${books.toFixed(1)} 套《三体》`, `≈ ${books.toFixed(1)}× The Three-Body Problem`)
         : L(`AI 一共写了 ${fmtCharsZh(d.aiOutChars)}`, `AI Wrote ${fmtCharsZh(d.aiOutChars)}`);
-      const costVal = maskSensitive ? (d.heroTokenBadge || L("高强度", "High")) : d.costDisplay;
+      const costVal = maskSensitive ? (d.cacheHitPct >= 10 ? `${d.cacheHitPct.toFixed(1)}%` : L("已隐藏", "Hidden")) : d.costDisplay;
       const coffeeHint = !maskSensitive && d.coffeeCups >= 5
-        ? L(` · ≈ ${fmtNum(d.coffeeCups)} 杯咖啡`, ` · ≈ ${fmtNum(d.coffeeCups)} coffees`)
+        ? L(` ≈ ${fmtNum(d.coffeeCups)} 杯咖啡`, ` ≈ ${fmtNum(d.coffeeCups)} coffees`)
         : "";
-      const costLbl = maskSensitive ? L("金额已隐藏", "Cost Hidden") : `${L("API 价格", "API Cost")}${coffeeHint}`;
+      const costLbl = maskSensitive
+        ? (d.cacheHitPct >= 10 ? L("缓存命中", "Cache Hit") : L("金额已隐藏", "Cost Hidden"))
+        : `${L("按 API 算", "API Cost")}${coffeeHint}`;
       const rightVal = savedDays >= 1
         ? L(`${savedDays.toFixed(1)}<span style="font-size:18px;margin-left:4px">天</span>`, `${savedDays.toFixed(1)}<span style="font-size:18px;margin-left:4px">days</span>`)
         : `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`;
-      const rightLbl = savedDays >= 1 ? L("省下时间", "Time Saved") : L("AI 回复字数比", "AI Reply Ratio");
+      const rightLbl = savedDays >= 1 ? L("省下打字", "Time Saved") : L("AI 回复是你的", "AI vs. You");
+      const cacheCalloutHtml = d.hasCacheSavings && !maskSensitive
+        ? `<div class="s-callout s-anim" style="--d:1300ms"><span>${L(`缓存命中 ${d.cacheHitPct.toFixed(1)}%`, `${d.cacheHitPct.toFixed(1)}% Cache Hit`)}</span><span class="s-callout-val a2">${L(`省了 ${d.cacheSavedDisplay}`, `Saved ${d.cacheSavedDisplay}`)}</span></div>`
+        : "";
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L("这一年用掉", "Total Usage")}</div>
-        <div class="s-mega s-pop" style="--d:620ms;font-size:60px">${escHtml(fmtTokensZh(ov.estimated_tokens || 0))}<span class="s-mega-unit" style="font-size:20px">${L("Token", "Tokens")}</span></div>
+        <div class="s-mega s-pop" style="--d:620ms;font-size:62px">${escHtml(fmtTokensZh(ov.estimated_tokens || 0))}<span class="s-mega-unit" style="font-size:20px">${L("Token", "Tokens")}</span></div>
         <div class="s-sub s-anim" style="--d:1120ms">${escHtml(bookText)}</div>
         <div class="s-divider s-anim" style="--d:1170ms"></div>
         <div class="s-metrics s-anim" style="--d:1220ms">
           <div class="s-metric">
-            <div class="s-metric-val a1" style="font-size:${costVal.length > 7 ? 32 : 42}px">${escHtml(costVal)}</div>
+            <div class="s-metric-val a1" style="font-size:${costVal.length > 7 ? 34 : 44}px">${escHtml(costVal)}</div>
             <div class="s-metric-lbl">${escHtml(costLbl)}</div>
           </div>
           <div class="s-metric">
-            <div class="s-metric-val a2" style="font-size:42px">${rightVal}</div>
+            <div class="s-metric-val a2" style="font-size:44px">${rightVal}</div>
             <div class="s-metric-lbl">${escHtml(rightLbl)}</div>
           </div>
-        </div>`;
+        </div>
+        ${cacheCalloutHtml}`;
     } else if (idx === 2) {
       const topModels = d.modelView.list.slice(0, 4);
       const barsHtml = topModels.map((m, mi) => {
@@ -4619,19 +4921,27 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
           <div class="s-bar-row">
             <div class="s-bar-meta">
               <span>${escHtml(m.family)}</span>
-              <span style="color:${col};font-size:18px">${Number(m.displayPct || 0).toFixed(1)}%</span>
+              <span style="color:${col};font-size:19px">${Number(m.displayPct || 0).toFixed(1)}%</span>
             </div>
             <div class="s-bar-track">
               <div class="s-bar-fill" style="width:${pct}%;background:${col};--d:${1160 + mi * 85}ms"></div>
             </div>
           </div>`;
       }).join("");
+      const journeyHtml = d.modelJourney && d.modelJourney.length >= 2
+        ? `<div class="s-journey s-anim" style="--d:1250ms">${d.modelJourney.slice(0, 4).map((ph, pi) => {
+            const col = MODEL_COLORS[ph.model] || P.a1;
+            const sep = pi < Math.min(4, d.modelJourney.length) - 1 ? `<span style="opacity:0.55">→</span>` : "";
+            return `<span style="white-space:nowrap"><span class="s-j-dot" style="background:${col}"></span>${escHtml(ph.model.replace("/GPT", ""))}</span>${sep}`;
+          }).join("")}</div>`
+        : "";
       const sourceItems = sources.slice(0, 4).map(s => `<span class="s-inline-item">${escHtml(s.label)} <strong style="color:var(--story-text)">${Number(s.pct || 0).toFixed(0)}%</strong></span>`).join("");
       html = `
-        <div class="s-kicker s-anim" style="--d:40ms">${L("最常用的模型", "Most Used Model")}</div>
-        <div class="s-mega s-pop" style="--d:620ms;font-size:56px">${escHtml(d.topModel.family)}<span class="s-mega-unit" style="font-size:24px">${Number(d.topModel.displayPct || 0).toFixed(1)}%</span></div>
+        <div class="s-kicker s-anim" style="--d:40ms">${L("最常用模型", "Top Model")}</div>
+        <div class="s-mega s-pop" style="--d:620ms;font-size:58px">${escHtml(d.topModel.family)}<span class="s-mega-unit" style="font-size:24px">${Number(d.topModel.displayPct || 0).toFixed(1)}%</span></div>
         <div class="s-bars s-anim" style="--d:1140ms">${barsHtml || `<div class="s-metric-lbl">${L("暂无模型数据", "No model data")}</div>`}</div>
-        ${sourceItems ? `<div class="s-divider s-anim" style="--d:1240ms"></div><div class="s-anim" style="--d:1290ms"><div class="s-metric-lbl" style="margin-top:0">${L("常用工具", "Top Tools")}</div><div class="s-inline-list">${sourceItems}</div></div>` : ""}`;
+        ${journeyHtml}
+        ${sourceItems ? `<div class="s-divider s-anim" style="--d:1270ms"></div><div class="s-anim" style="--d:1310ms"><div class="s-metric-lbl" style="margin-top:0">${L("常用工具", "Top Tools")}</div><div class="s-inline-list">${sourceItems}</div></div>` : ""}`;
     } else if (idx === 3) {
       const hMax = Math.max(1, ...hourly);
       const bars = hourly.map((v, hi) => {
@@ -4642,29 +4952,29 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       }).join("");
       const latestDateText = fmtDateShort(d.latest.date) ? `${fmtDateShort(d.latest.date)} · ` : "";
       const hNameEn = d.holidayEgg ? (d.holidayEgg.name_en || EN_HOLIDAY_MAP[d.holidayEgg.name] || "the holiday") : "";
-      const memHook = d.holidayEgg
-        ? L(`${d.holidayEgg.name}也在写代码 · 当天聊了 ${fmtNum(d.holidayEgg.turns)} 轮`, `Still coding on ${hNameEn} · ${fmtNum(d.holidayEgg.turns)} turns`)
+      const memCalloutHtml = (!maskSensitive && d.holidayEgg)
+        ? `<div class="s-callout s-anim" style="--d:1330ms"><span>${escHtml(L(`${d.holidayEgg.name}也在写代码`, `Coding on ${hNameEn}`))}</span><span class="s-callout-val a2">${escHtml(L(`${fmtNum(d.holidayEgg.turns)} 轮`, `${fmtNum(d.holidayEgg.turns)} turns`))}</span></div>`
         : (d.busiestDay && Number(d.busiestDay.turns || 0) >= 20
-          ? L(`最狠的一天 ${fmtDateShort(d.busiestDay.date)} · 单日 ${fmtNum(d.busiestDay.turns)} 轮`, `Peak day ${fmtDateShort(d.busiestDay.date)} · ${fmtNum(d.busiestDay.turns)} turns`)
+          ? `<div class="s-callout s-anim" style="--d:1330ms"><span>${escHtml(L(`最忙一天 ${fmtDateShort(d.busiestDay.date)}`, `Peak ${fmtDateShort(d.busiestDay.date)}`))}</span><span class="s-callout-val">${escHtml(L(`${fmtNum(d.busiestDay.turns)} 轮`, `${fmtNum(d.busiestDay.turns)} turns`))}</span></div>`
           : "");
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L("熬得最晚的一晚", "Latest Night")}</div>
-        <div class="s-mega accent2 s-pop" style="--d:620ms;font-size:74px">${escHtml(d.latest.time || "--:--")}</div>
-        <div class="s-sub s-anim" style="--d:1120ms">${escHtml(latestDateText)}${L(`熬夜占 ${dp.late}% · 最忙 ${String(peakH).padStart(2, "0")}:00`, `Late Nights ${dp.late}% · Peak ${String(peakH).padStart(2, "0")}:00`)}</div>
+        <div class="s-mega accent2 s-pop" style="--d:620ms;font-size:76px">${escHtml(d.latest.time || "--:--")}</div>
+        <div class="s-sub s-anim" style="--d:1120ms">${escHtml(latestDateText)}${L(`凌晨占 ${Number(dp.late || 0).toFixed(1)}% · 最忙 ${String(peakH).padStart(2, "0")}:00`, `Late ${Number(dp.late || 0).toFixed(1)}% · Peak ${String(peakH).padStart(2, "0")}:00`)}</div>
         <div class="s-anim" style="--d:1160ms">
           <div class="s-spectrum">${bars}</div>
           <div class="s-spec-axis"><span>${L("0点", "12 AM")}</span><span>${L("中午12点", "12 PM")}</span><span>${L("23点", "11 PM")}</span></div>
         </div>
         <div class="s-divider s-anim" style="--d:1240ms"></div>
         <div class="s-anim" style="--d:1280ms;display:flex;align-items:baseline;justify-content:space-between;gap:12px">
-          <div class="s-metric-val a1" style="font-size:42px"><span data-count-to="${Number(d.longest.turns || 0)}">0</span><span style="font-size:20px;margin-left:4px;color:var(--story-text)">${L("轮", "turns")}</span></div>
-          <div class="s-metric-lbl" style="margin-top:0">${L("聊得最长的一次", "Longest Chat")} · ${escHtml(d.longest.source || "AI")}</div>
+          <div class="s-metric-val a1" style="font-size:44px;flex-shrink:0"><span data-count-to="${Number(d.longest.turns || 0)}">0</span><span style="font-size:20px;margin-left:4px;color:var(--story-text)">${L("轮", "turns")}</span></div>
+          <div class="s-metric-lbl" style="margin-top:0;text-align:right;min-width:0">${L("聊得最长", "Longest")} · ${escHtml(d.longest.source || "AI")}</div>
         </div>
-        ${memHook ? `<div class="s-metric-lbl s-anim" style="--d:1320ms;margin-top:10px;font-size:14px">${escHtml(memHook)}</div>` : ""}`;
+        ${memCalloutHtml}`;
     } else if (idx === 4) {
       html = `
-        <div class="s-kicker s-anim" style="--d:40ms">${L("在 AI 眼里你是", "Your AI Vibe")}</div>
-        <div class="s-mega s-pop" style="--d:620ms;font-size:50px">${escHtml(styleLabel)}</div>
+        <div class="s-kicker s-anim" style="--d:40ms">${L("平时说话", "How You Talk")}</div>
+        <div class="s-mega s-pop" style="--d:620ms;font-size:54px">${escHtml(styleLabel)}</div>
         <div class="s-anim" style="--d:1140ms;margin-top:16px">
           <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px;gap:8px">
             <span class="s-metric-val" style="font-size:34px">${d.politePct}%<span style="font-size:15px;font-weight:800;color:var(--story-sub);margin-left:6px">${L("很客气", "Polite")}</span></span>
@@ -4709,7 +5019,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     }
 
     body.innerHTML = html;
-    animateCounters(body);
+    animateCounters(body, storyPaused || body.classList.contains("settled"));
     playStoryChime(idx);
 
     const revealCue = document.getElementById("storyRevealCue");
@@ -5868,15 +6178,15 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         ctx.fillText(L("这一年用掉", "Total Usage"), pad, 468);
       } else if (sceneIdx === 2) {
         ctx.font = `800 46px ${font}`;
-        ctx.fillText(L("最常用的模型", "Most Used Model"), pad, 444);
+        ctx.fillText(L("最常用模型", "Top Model"), pad, 444);
       } else if (sceneIdx === 3) {
         ctx.font = `800 46px ${font}`;
         ctx.fillText(L("熬得最晚的一晚", "Latest Night"), pad, 444);
       } else if (sceneIdx === 4) {
         ctx.font = `800 46px ${font}`;
-        ctx.fillText(L("在 AI 眼里你是", "Your AI Vibe"), pad, 444);
+        ctx.fillText(L("平时说话", "How You Talk"), pad, 444);
       } else if (sceneIdx === 5) {
-        const scoreLine = d.synergyScore > 0 ? ` · ${L(`综合分 ${d.synergyScore}`, `Score ${d.synergyScore}/99`)}` : "";
+        const scoreLine = d.synergyScore > 0 ? ` · ${L(`${d.synergyScore} 分`, `Score ${d.synergyScore}/99`)}` : "";
         ctx.font = `800 42px ${font}`;
         ctx.fillText(`${L(`${year} 年度总结`, `${year} Summary`)}${scoreLine}`, pad, 432);
       }
@@ -5906,6 +6216,31 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.restore();
     }
 
+    function drawVideoCallout(yTop, leftText, rightText, rightColor) {
+      const boxH = 104;
+      ctx.save();
+      ctx.shadowBlur = 0;
+      rr(ctx, pad, yTop, innerW, boxH, 24);
+      ctx.fillStyle = currentTheme === "light" ? "rgba(255,255,255,0.78)" : "rgba(15,23,42,0.56)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = P.hero1Border || P.border;
+      ctx.stroke();
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = P.text;
+      const lSz = fitFontSize(ctx, leftText, innerW * 0.58, 38, 26, font, 800);
+      ctx.font = `800 ${lSz}px ${font}`;
+      ctx.fillText(leftText, pad + 32, yTop + boxH / 2 + 2);
+      ctx.textAlign = "right";
+      ctx.fillStyle = rightColor || P.a2;
+      const rSz = fitFontSize(ctx, rightText, innerW * 0.36, 46, 30, font, 900);
+      ctx.font = `900 ${rSz}px ${font}`;
+      ctx.fillText(rightText, W - pad - 32, yTop + boxH / 2 + 2);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.restore();
+    }
+
     if (sceneIdx === 0) {
       drawHairline(776);
 
@@ -5913,88 +6248,125 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         [fmtNum(Math.round(Number(ov.total_sessions || 0) * countP)), L("聊天次数", "Total Chats"), P.text],
         [fmtNum(Math.round(Number(ov.total_turns || 0) * countP)), L("对话轮数", "Total Turns"), P.text],
         [L(`${fmtNum(Math.round(Number(ov.longest_streak || 0) * countP))} 天`, `${fmtNum(Math.round(Number(ov.longest_streak || 0) * countP))}d`), L("最长连续", "Longest Streak"), P.text],
-        [fmtNum(Math.round(Number(ov.tool_calls || 0) * countP)), L("AI 动用工具", "Tool Runs"), P.a2]
+        [fmtNum(Math.round(Number(ov.tool_calls || 0) * countP)), L("动用工具", "Tool Runs"), P.a2]
       ];
       const colW = innerW / 2;
       stats.forEach(([v, l, col], si) => {
         const cx = pad + (si % 2) * colW;
-        const cy = 940 + Math.floor(si / 2) * 235;
+        const cy = 960 + Math.floor(si / 2) * 260;
         ctx.fillStyle = col;
-        const sz = fitFontSize(ctx, v, colW - 36, 98, 56, font, 900);
+        const sz = fitFontSize(ctx, v, colW - 36, 112, 60, font, 900);
         ctx.font = `900 ${sz}px ${font}`;
         ctx.fillText(v, cx, cy);
-        ctx.fillStyle = P.sub; ctx.font = `800 38px ${font}`;
-        ctx.fillText(l, cx, cy + 56);
+        ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
+        ctx.fillText(l, cx, cy + 60);
       });
     } else if (sceneIdx === 1) {
       const books = Number(ov.books_equivalent || 0);
-      ctx.fillStyle = P.sub; ctx.font = `800 44px ${font}`;
+      ctx.fillStyle = P.sub; ctx.font = `800 46px ${font}`;
       ctx.fillText(
         books >= 0.5
           ? L(`相当于读完 ${books.toFixed(1)} 套《三体》`, `≈ ${books.toFixed(1)}× The Three-Body Problem`)
           : L(`AI 一共写了 ${fmtCharsZh(d.aiOutChars)}`, `AI Wrote ${fmtCharsZh(d.aiOutChars)}`),
-        pad, 756
+        pad, 764
       );
 
-      drawHairline(846);
+      drawHairline(856);
 
-      const costVal = maskSensitive ? (d.heroTokenBadge || L("高强度", "High")) : d.costDisplay;
+      const costVal = maskSensitive ? (d.cacheHitPct >= 10 ? `${d.cacheHitPct.toFixed(1)}%` : L("已隐藏", "Hidden")) : d.costDisplay;
       const coffeeHint = !maskSensitive && d.coffeeCups >= 5
-        ? L(` · ≈ ${fmtNum(d.coffeeCups)} 杯咖啡`, ` · ≈ ${fmtNum(d.coffeeCups)} coffees`)
+        ? L(` ≈ ${fmtNum(d.coffeeCups)} 杯咖啡`, ` ≈ ${fmtNum(d.coffeeCups)} coffees`)
         : "";
-      const costLbl = maskSensitive ? L("金额已隐藏", "Cost Hidden") : `${L("API 价格", "API Cost")}${coffeeHint}`;
+      const costLbl = maskSensitive
+        ? (d.cacheHitPct >= 10 ? L("缓存命中", "Cache Hit") : L("金额已隐藏", "Cost Hidden"))
+        : `${L("按 API 算", "API Cost")}${coffeeHint}`;
       const savedDays = Number(fun.saved_workdays || 0);
       const rightVal = savedDays >= 1 ? L(`${savedDays.toFixed(1)} 天`, `${savedDays.toFixed(1)} days`) : `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`;
-      const rightLbl = savedDays >= 1 ? L("省下时间", "Time Saved") : L("AI 回复字数比", "AI Reply Ratio");
+      const rightLbl = savedDays >= 1 ? L("省下打字", "Time Saved") : L("AI 回复是你的", "AI vs. You");
 
       const halfW = innerW / 2;
       ctx.fillStyle = P.a1;
-      ctx.font = `900 ${fitFontSize(ctx, costVal, halfW - 36, 114, 64, font, 900)}px ${font}`;
-      ctx.fillText(costVal, pad, 1020);
+      ctx.font = `900 ${fitFontSize(ctx, costVal, halfW - 36, 124, 68, font, 900)}px ${font}`;
+      ctx.fillText(costVal, pad, 1044);
       ctx.fillStyle = P.sub; ctx.font = `800 ${fitFontSize(ctx, costLbl, halfW - 24, 38, 26, font, 800)}px ${font}`;
-      ctx.fillText(costLbl, pad, 1086);
+      ctx.fillText(costLbl, pad, 1112);
 
       ctx.fillStyle = P.a2;
-      ctx.font = `900 ${fitFontSize(ctx, rightVal, halfW - 36, 114, 64, font, 900)}px ${font}`;
-      ctx.fillText(rightVal, pad + halfW, 1020);
+      ctx.font = `900 ${fitFontSize(ctx, rightVal, halfW - 36, 124, 68, font, 900)}px ${font}`;
+      ctx.fillText(rightVal, pad + halfW, 1044);
       ctx.fillStyle = P.sub; ctx.font = `800 38px ${font}`;
-      ctx.fillText(rightLbl, pad + halfW, 1086);
+      ctx.fillText(rightLbl, pad + halfW, 1112);
+
+      if (d.hasCacheSavings && !maskSensitive) {
+        drawVideoCallout(
+          1216,
+          L(`缓存命中 ${d.cacheHitPct.toFixed(1)}%`, `${d.cacheHitPct.toFixed(1)}% Cache Hit`),
+          L(`省了 ${d.cacheSavedDisplay}`, `Saved ${d.cacheSavedDisplay}`),
+          P.a2
+        );
+      }
     } else if (sceneIdx === 2) {
       const list = d.modelView.list.slice(0, 4);
       list.forEach((m, mi) => {
-        const y0 = 768 + mi * 124;
+        const y0 = 768 + mi * 128;
         const col = MODEL_COLORS[m.family] || MODEL_COLORS.Other;
         const pct = Math.max(4, Math.min(100, Number(m.displayPct || 0)));
-        ctx.fillStyle = P.text; ctx.font = `900 42px ${font}`;
+        ctx.fillStyle = P.text; ctx.font = `900 44px ${font}`;
         ctx.fillText(m.family, pad, y0);
         ctx.textAlign = "right";
-        ctx.fillStyle = col; ctx.font = `900 44px ${font}`;
+        ctx.fillStyle = col; ctx.font = `900 46px ${font}`;
         ctx.fillText(`${Number(m.displayPct || 0).toFixed(1)}%`, W - pad, y0);
         ctx.textAlign = "left";
         ctx.save();
         ctx.shadowBlur = 0;
-        rr(ctx, pad, y0 + 22, innerW, 20, 10);
+        rr(ctx, pad, y0 + 22, innerW, 22, 11);
         ctx.fillStyle = "rgba(148,163,184,0.18)";
         ctx.fill();
-        rr(ctx, pad, y0 + 22, Math.max(20, innerW * (pct / 100) * countP), 20, 10);
+        rr(ctx, pad, y0 + 22, Math.max(22, innerW * (pct / 100) * countP), 22, 11);
         ctx.fillStyle = col;
         ctx.fill();
         ctx.restore();
       });
 
+      let cursorY2 = 1286;
+      if (d.modelJourney && d.modelJourney.length >= 2) {
+        const dispP = d.modelJourney.slice(0, 4);
+        let jx = pad;
+        const jy = cursorY2 + 24;
+        dispP.forEach((ph, pi) => {
+          const col = MODEL_COLORS[ph.model] || P.a1;
+          const shortM = ph.model.replace("/GPT", "");
+          ctx.beginPath();
+          ctx.arc(jx + 11, jy - 11, 10, 0, Math.PI * 2);
+          ctx.fillStyle = col;
+          ctx.fill();
+          ctx.fillStyle = P.text;
+          ctx.font = `800 36px ${font}`;
+          ctx.fillText(shortM, jx + 30, jy);
+          jx += 30 + ctx.measureText(shortM).width;
+          if (pi < dispP.length - 1) {
+            ctx.fillStyle = P.muted;
+            ctx.font = `800 36px ${font}`;
+            ctx.fillText("→", jx + 14, jy);
+            jx += 54;
+          }
+        });
+        cursorY2 += 76;
+      }
+
       const srcLine = sources.slice(0, 4).map(s => `${s.label} ${Number(s.pct || 0).toFixed(0)}%`).join("   ");
       if (srcLine) {
-        drawHairline(1278);
-        ctx.fillStyle = P.sub; ctx.font = `800 32px ${font}`;
-        ctx.fillText(L("常用工具", "Top Tools"), pad, 1344);
-        const sSz = fitFontSize(ctx, srcLine, innerW, 38, 26, font, 800);
+        drawHairline(cursorY2);
+        ctx.fillStyle = P.sub; ctx.font = `800 34px ${font}`;
+        ctx.fillText(L("常用工具", "Top Tools"), pad, cursorY2 + 66);
+        const sSz = fitFontSize(ctx, srcLine, innerW, 40, 26, font, 800);
         ctx.fillStyle = P.text; ctx.font = `800 ${sSz}px ${font}`;
-        ctx.fillText(srcLine, pad, 1404);
+        ctx.fillText(srcLine, pad, cursorY2 + 128);
       }
     } else if (sceneIdx === 3) {
-      ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
+      ctx.fillStyle = P.sub; ctx.font = `800 42px ${font}`;
       const ld = fmtDateShort(d.latest.date) ? `${fmtDateShort(d.latest.date)} · ` : "";
-      ctx.fillText(L(`${ld}熬夜占 ${dp.late}% · 最忙 ${String(peakH).padStart(2, "0")}:00`, `${ld}Late Nights ${dp.late}% · Peak ${String(peakH).padStart(2, "0")}:00`), pad, 742);
+      ctx.fillText(L(`${ld}凌晨占 ${Number(dp.late || 0).toFixed(1)}% · 最忙 ${String(peakH).padStart(2, "0")}:00`, `${ld}Late ${Number(dp.late || 0).toFixed(1)}% · Peak ${String(peakH).padStart(2, "0")}:00`), pad, 742);
 
       const hMax = Math.max(1, ...hourly);
       const bw = Math.floor((innerW - 23 * 8) / 24);
@@ -6020,15 +6392,32 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       drawHairline(1152);
 
       const turnsStr = fmtNum(Math.round(Number(d.longest.turns || 0) * countP));
-      ctx.fillStyle = P.a1; ctx.font = `900 112px ${font}`;
-      ctx.fillText(turnsStr, pad, 1300);
+      ctx.fillStyle = P.a1; ctx.font = `900 116px ${font}`;
+      ctx.fillText(turnsStr, pad, 1304);
       const lw = ctx.measureText(turnsStr).width;
       ctx.fillStyle = P.text; ctx.font = `800 50px ${font}`;
-      ctx.fillText(L("轮", "turns"), pad + lw + 18, 1292);
+      ctx.fillText(L("轮", "turns"), pad + lw + 18, 1296);
       ctx.textAlign = "right";
       ctx.fillStyle = P.sub; ctx.font = `800 36px ${font}`;
-      ctx.fillText(`${L("聊得最长的一次", "Longest Chat")} · ${d.longest.source || "AI"}`, W - pad, 1292);
+      ctx.fillText(`${L("聊得最长", "Longest")} · ${d.longest.source || "AI"}`, W - pad, 1296);
       ctx.textAlign = "left";
+
+      if (!maskSensitive && d.holidayEgg) {
+        const hNameEn = d.holidayEgg.name_en || EN_HOLIDAY_MAP[d.holidayEgg.name] || "Holiday";
+        drawVideoCallout(
+          1376,
+          L(`${d.holidayEgg.name}也在写代码`, `Coding on ${hNameEn}`),
+          L(`${fmtNum(d.holidayEgg.turns)} 轮`, `${fmtNum(d.holidayEgg.turns)} turns`),
+          P.a2
+        );
+      } else if (d.busiestDay && Number(d.busiestDay.turns || 0) >= 20) {
+        drawVideoCallout(
+          1376,
+          L(`最忙一天 ${fmtDateShort(d.busiestDay.date)}`, `Peak ${fmtDateShort(d.busiestDay.date)}`),
+          L(`${fmtNum(d.busiestDay.turns)} 轮`, `${fmtNum(d.busiestDay.turns)} turns`),
+          P.a1
+        );
+      }
     } else if (sceneIdx === 4) {
       const politeCnt = Number(tone.polite_count || 0);
       const impCnt = Number(tone.impatient_count || 0);
@@ -6094,14 +6483,38 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       const halfW = innerW / 2;
       sumStats.forEach(([v, l, col], si) => {
         const cx = pad + (si % 2) * halfW;
-        const cy = divY + 124 + Math.floor(si / 2) * 188;
+        const cy = divY + 132 + Math.floor(si / 2) * 198;
         ctx.fillStyle = col;
-        const sz = fitFontSize(ctx, v, halfW - 36, 78, 46, font, 900);
+        const sz = fitFontSize(ctx, v, halfW - 36, 86, 48, font, 900);
         ctx.font = `900 ${sz}px ${font}`;
         ctx.fillText(v, cx, cy);
-        ctx.fillStyle = P.sub; ctx.font = `800 34px ${font}`;
-        ctx.fillText(l, cx, cy + 48);
+        ctx.fillStyle = P.sub; ctx.font = `800 36px ${font}`;
+        ctx.fillText(l, cx, cy + 50);
       });
+
+      // 底部补齐 3 枚年度徽章胶囊，使 1080×1920 终幕构图均衡饱满
+      if (d.topBadges && d.topBadges.length) {
+        const badgeY = divY + 518;
+        let bx5 = pad;
+        ctx.save();
+        ctx.shadowBlur = 0;
+        d.topBadges.forEach(b => {
+          const bTxt = `${b.icon} ${b.title}`;
+          ctx.font = `800 32px ${font}`;
+          const bW = Math.ceil(ctx.measureText(bTxt).width) + 42;
+          if (bx5 + bW > W - pad) return;
+          rr(ctx, bx5, badgeY, bW, 60, 30);
+          ctx.fillStyle = currentTheme === "light" ? "rgba(255,255,255,0.78)" : "rgba(15,23,42,0.56)";
+          ctx.fill();
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = P.hero1Border || P.border;
+          ctx.stroke();
+          ctx.fillStyle = P.text;
+          ctx.fillText(bTxt, bx5 + 21, badgeY + 41);
+          bx5 += bW + 18;
+        });
+        ctx.restore();
+      }
     } else {
       // 第 7 幕：终极海报定格（无推广水印，垂直居中留白）
       const finaleTitle = `${year} AI Wrapped · ${d.personaTitle}`;
@@ -6692,8 +7105,15 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     if (params.get("pause") === "1") {
       storyPaused = true;
       const sb = document.getElementById("storyBody");
-      if (sb) sb.classList.add("settled");
-      if (story3DEngine) story3DEngine.setPaused(true);
+      if (sb) {
+        sb.classList.add("settled");
+        animateCounters(sb, true);
+      }
+      if (story3DEngine) {
+        story3DEngine.morphT = 1;
+        story3DEngine.slideStart = performance.now() - 2400;
+        story3DEngine.setPaused(true);
+      }
       applyStoryPalette();
     }
   } else if (!document.body.classList.contains("poster-only") && modePref === "video-frame") {

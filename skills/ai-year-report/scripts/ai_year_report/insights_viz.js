@@ -63,6 +63,47 @@
   };
 
   const FALLBACK_SOURCE_PALETTE = ["#38bdf8", "#10b981", "#f97316", "#a855f7", "#eab308"];
+  const DEFAULT_MODEL_COLORS = {
+    "Claude": "#f97316",
+    "Codex/GPT": "#10b981",
+    "Gemini": "#3b82f6",
+    "DeepSeek": "#06b6d4",
+    "Qwen": "#a855f7",
+    "Other": "#64748b"
+  };
+
+  function resolveCacheMetrics(fun, ov) {
+    const inTok = Number((ov && ov.input_tokens) || 0);
+    const cachedTok = Number((ov && ov.cached_input_tokens) || 0);
+    const rawHit = Number(fun && fun.cache_hit_pct);
+    const hitPct = Number.isFinite(rawHit) && rawHit > 0
+      ? rawHit
+      : (inTok > 0 && cachedTok > 0 ? Math.min(99.9, Math.round((cachedTok / inTok) * 1000) / 10) : 0);
+    const savedUsd = Math.max(0, Number((fun && fun.cache_saved_usd) || 0));
+    return {
+      hitPct,
+      savedUsd,
+      hasSavings: hitPct >= 10 && savedUsd >= 1
+    };
+  }
+
+  function extractModelPhases(series, fun) {
+    const fromFun = Array.isArray(fun && fun.model_journey) ? fun.model_journey.filter(p => p && p.model) : [];
+    if (fromFun.length > 0) return fromFun;
+    const phases = [];
+    (Array.isArray(series) ? series : []).forEach(item => {
+      const m = String((item && item.topModel) || "").trim();
+      const mo = String((item && item.month) || "").trim();
+      if (!m || !mo || Number((item && item.turns) || 0) <= 0) return;
+      if (phases.length && phases[phases.length - 1].model === m) {
+        phases[phases.length - 1].to = mo;
+        phases[phases.length - 1].months += 1;
+      } else {
+        phases.push({ from: mo, to: mo, model: m, months: 1 });
+      }
+    });
+    return phases;
+  }
 
   function fallbackRR(ctx, x, y, w, h, r) {
     if (!(w > 0 && h > 0)) {
@@ -150,10 +191,24 @@
     return lo > 0 ? chars.slice(0, lo).join("") + ell : ell;
   }
 
-  function localizeAchievementProof(proof, isEn) {
+  function localizeAchievementProof(proof, isEn, maskSensitive) {
     const raw = String(proof || "").trim();
-    if (!raw || !isEn) return raw;
+    if (!raw) return raw;
     let m;
+    // 缓存成就包含估算省下金额，开启「隐去金额与日期」时严格隐去美元数额
+    if ((m = raw.match(/命中\s*([\d.]+)%\s*·\s*省了?\s*\$([\d,]+)/))) {
+      if (maskSensitive) {
+        return isEn ? `${m[1]}% cache hit` : `缓存命中 ${m[1]}%`;
+      }
+      return isEn ? `Saved $${m[2]} · ${m[1]}% hit` : `省了 $${m[2]} · 命中 ${m[1]}%`;
+    }
+    if (!isEn) {
+      // 中文依据去掉啰嗦前缀，直给核心数字
+      if ((m = raw.match(/最晚\s*(\d{2}:\d{2})\s*仍在使用/))) return `最晚 ${m[1]}`;
+      if ((m = raw.match(/指出问题\s*([\d,]+)\s*次/))) return `指出 ${m[1]} 次不对`;
+      if ((m = raw.match(/调用工具\s*([\d,]+)\s*次/))) return `用了 ${m[1]} 次工具`;
+      return raw;
+    }
     if ((m = raw.match(/最晚\s*(\d{2}:\d{2})/))) return `Latest at ${m[1]}`;
     if ((m = raw.match(/礼貌用语占\s*([\d.]+)%/)) || (m = raw.match(/([\d.]+)%\s*极高礼貌率/))) return `${m[1]}% polite rate`;
     if ((m = raw.match(/指出问题\s*([\d,]+)\s*次/)) || (m = raw.match(/纠偏\s*AI\s*([\d,]+)\s*次/))) return `${m[1]} direct corrections`;
@@ -368,9 +423,9 @@
       ctx.fill();
     });
 
-    // 5. 外围五维标签与分值（严格防碰撞，重点分值突出放大）
-    const baseLabelFs = isLarge ? 20 : 16;
-    const baseScoreFs = isLarge ? 26 : 19;
+    // 5. 外围五维标签与分值（严格防碰撞，重点分值果断放大）
+    const baseLabelFs = isLarge ? 21 : 16;
+    const baseScoreFs = isLarge ? 30 : 21;
 
     function drawInlineLabelScore(ax, ay, align, lbl, scStr, maxW) {
       const combined = `${lbl} ${scStr}`;
@@ -462,7 +517,7 @@
   /**
    * 卡片 2：已解锁成就勋章（视觉层次升级：主题色竖条 + 图标徽章 + 加粗标题 + 右对齐依据）
    */
-  function drawAchievementsCard(ctx, cx, cy, cw, ch, P, font, isWide, isLight, cardPad, fun, enMode, L, rr, EN_ACH_MAP) {
+  function drawAchievementsCard(ctx, cx, cy, cw, ch, P, font, isWide, isLight, cardPad, fun, enMode, L, rr, EN_ACH_MAP, maskSensitive) {
     const rawAch = Array.isArray(fun.achievements) ? fun.achievements : [];
     const achs = rawAch.slice(0, ch >= 400 ? 6 : 5);
     if (!achs.length) {
@@ -520,7 +575,7 @@
       // 主标题（加粗高对比，自动清洗旧版 AI 味称号）
       const titleRaw = String(a.title || "");
       const titleTxt = enMode ? (EN_ACH_MAP[titleRaw] || titleRaw) : (ACH_ZH_CLEAN[titleRaw] || titleRaw);
-      const proofRaw = localizeAchievementProof(a.proof, enMode);
+      const proofRaw = localizeAchievementProof(a.proof, enMode, maskSensitive);
 
       const titleX = badgeCx + badgeR + (isLarge ? 14 : 10);
       const rightEdge = rx + rw - (isLarge ? 18 : 12);
@@ -673,10 +728,11 @@
   }
 
   /**
-   * 卡片 4：活跃月份走势（渐变面积 + 平滑折线 + 引导柱 + 峰值光圈高亮 + 单月优雅展示）
+   * 卡片 4：活跃月份走势 + 主力模型年度演变（渐变面积 + 平滑折线 + 模型着色节点 + 底部主力模型色带）
    */
-  function drawMonthlyTrendCard(ctx, cx, cy, cw, ch, P, font, isWide, isLight, cardPad, REPORT, enMode, L, rr, fmtNum) {
+  function drawMonthlyTrendCard(ctx, cx, cy, cw, ch, P, font, isWide, isLight, cardPad, REPORT, enMode, L, rr, fmtNum, MODEL_COLORS, fun) {
     const rawMonthly = Array.isArray(REPORT.monthly) ? REPORT.monthly : [];
+    const mColors = MODEL_COLORS && typeof MODEL_COLORS === "object" ? MODEL_COLORS : DEFAULT_MODEL_COLORS;
     let firstActive = -1;
     let lastActive = -1;
     rawMonthly.forEach((m, idx) => {
@@ -694,8 +750,12 @@
     const series = rawMonthly.slice(firstActive, lastActive + 1).map(m => ({
       month: String((m && m.month) || ""),
       turns: Math.max(0, Number((m && m.turns) || 0)),
-      sessions: Math.max(0, Number((m && m.sessions) || 0))
+      sessions: Math.max(0, Number((m && m.sessions) || 0)),
+      topModel: String((m && m.top_model) || "").trim()
     }));
+
+    const phases = extractModelPhases(series, fun);
+    const showModelJourney = series.length >= 2 && phases.length >= 1;
 
     let peakIdx = 0;
     for (let i = 1; i < series.length; i++) {
@@ -709,19 +769,52 @@
     ctx.textAlign = "right";
     ctx.textBaseline = "alphabetic";
     ctx.fillStyle = P.a1;
-    ctx.font = `800 15px ${font}`;
+    ctx.font = `800 ${ch >= 340 ? 18 : 15}px ${font}`;
     const peakMonthLbl = formatMonthAxis(peakItem.month, enMode);
     ctx.fillText(
       enMode ? `Peak ${peakMonthLbl} · ${formatCompactCount(peakItem.turns)}` : `峰值 ${peakMonthLbl} · ${fmtNum(peakItem.turns)} 轮`,
       cx + cw - cardPad,
-      cy + 36
+      cy + (ch >= 400 ? 44 : 38)
     );
+    ctx.textAlign = "left";
+
+    // 若存在月度主力模型数据且卡片空间充裕，在图表顶部绘制极简彩色圆点演变图例（无冗余灰字）
+    const showLegend = showModelJourney && ch >= 300;
+    if (showLegend) {
+      const dispPhases = phases.slice(0, 4);
+      let lx = cx + cardPad;
+      const ly = cy + (ch >= 400 ? 74 : 68);
+      const maxLegendX = cx + cw - cardPad;
+      const legFs = ch >= 400 ? 17 : 15;
+      dispPhases.forEach((ph, pi) => {
+        const col = mColors[ph.model] || P.a1;
+        const shortM = ph.model.replace("/GPT", "");
+        ctx.font = `800 ${legFs}px ${font}`;
+        const itemW = 16 + ctx.measureText(shortM).width + (pi < dispPhases.length - 1 ? 26 : 0);
+        if (lx + itemW > maxLegendX) return;
+        ctx.beginPath();
+        ctx.arc(lx + 5, ly - 5.5, 5, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.fillStyle = P.text;
+        ctx.font = `800 ${legFs}px ${font}`;
+        ctx.fillText(shortM, lx + 15, ly);
+        lx += 15 + ctx.measureText(shortM).width;
+        if (pi < dispPhases.length - 1) {
+          ctx.fillStyle = P.muted;
+          ctx.font = `700 ${legFs}px ${font}`;
+          ctx.fillText("→", lx + 6, ly);
+          lx += 26;
+        }
+      });
+    }
 
     const plotL = cx + cardPad + 8;
     const plotR = cx + cw - cardPad - 8;
     const plotW = Math.max(40, plotR - plotL);
-    const plotT = cy + (isWide ? 78 : 88);
-    const plotB = cy + ch - (isWide ? 36 : 42);
+    const plotT = cy + (showLegend ? (ch >= 400 ? 116 : 108) : (isWide ? 78 : 88));
+    const ribbonSpace = showModelJourney ? 12 : 0;
+    const plotB = cy + ch - (isWide ? 36 : 42) - ribbonSpace;
     const plotH = Math.max(36, plotB - plotT);
 
     // 轻量水平虚线参考网格 + 实线底轴
@@ -818,7 +911,15 @@
       const px = plotL + insetX + i * stepX;
       const norm = item.turns / maxTurns;
       const py = plotB - Math.max(item.turns > 0 ? 6 : 0, norm * (plotH - 4));
-      return { x: px, y: py, turns: item.turns, month: item.month, isPeak: i === peakIdx };
+      return {
+        x: px,
+        y: py,
+        turns: item.turns,
+        month: item.month,
+        topModel: item.topModel,
+        modelCol: item.topModel ? (mColors[item.topModel] || P.a1) : P.a1,
+        isPeak: i === peakIdx
+      };
     });
 
     // 1. 轻量竖向引导柱
@@ -866,22 +967,23 @@
     ctx.stroke();
     ctx.restore();
 
-    // 4. 节点圆点 + 峰值光圈高亮
+    // 4. 节点圆点 + 峰值光圈高亮（有月度主力模型时按当月模型着色，呈现模型演变故事感）
     pts.forEach(pt => {
+      const dotCol = showModelJourney && pt.topModel ? pt.modelCol : P.a1;
       if (pt.isPeak) {
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, 11.5, 0, Math.PI * 2);
-        ctx.fillStyle = colorWithAlpha(P.a1, isLight ? 0.18 : 0.24);
+        ctx.fillStyle = colorWithAlpha(dotCol, isLight ? 0.18 : 0.24);
         ctx.fill();
 
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, 6.8, 0, Math.PI * 2);
-        ctx.fillStyle = colorWithAlpha(P.a1, isLight ? 0.36 : 0.44);
+        ctx.fillStyle = colorWithAlpha(dotCol, isLight ? 0.36 : 0.44);
         ctx.fill();
 
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, 4.4, 0, Math.PI * 2);
-        ctx.fillStyle = P.a1;
+        ctx.fillStyle = dotCol;
         ctx.fill();
 
         ctx.beginPath();
@@ -890,14 +992,29 @@
         ctx.fill();
       } else {
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 3.6, 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, 3.8, 0, Math.PI * 2);
         ctx.fillStyle = P.card;
         ctx.fill();
-        ctx.lineWidth = 2.0;
-        ctx.strokeStyle = P.a1;
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = dotCol;
         ctx.stroke();
       }
     });
+
+    // 4.5 底部月度主力模型分段色带（直观展示全年模型切换轨迹）
+    if (showModelJourney) {
+      const ribY = plotB + 5;
+      const ribH = 5;
+      pts.forEach((pt, i) => {
+        if (!pt.topModel) return;
+        const segL = i === 0 ? plotL : (pts[i - 1].x + pt.x) / 2;
+        const segR = i === n - 1 ? plotR : (pt.x + pts[i + 1].x) / 2;
+        const segW = Math.max(4, segR - segL - 3);
+        rr(ctx, segL + 1.5, ribY, segW, ribH, 2.5);
+        ctx.fillStyle = colorWithAlpha(pt.modelCol, isLight ? 0.86 : 0.88);
+        ctx.fill();
+      });
+    }
 
     // 5. 峰值数值标签（自动水平防越界，重点数字加粗放大）
     const peakPt = pts[peakIdx];
@@ -908,7 +1025,8 @@
     const pillW = pillTextW + (ch >= 260 ? 20 : 16);
     const pillH = ch >= 260 ? 28 : 23;
     const pillX = Math.max(plotL, Math.min(plotR - pillW, peakPt.x - pillW / 2));
-    const pillY = Math.max(cy + 48, peakPt.y - pillH - 12);
+    const pillMinY = showLegend ? (cy + (ch >= 400 ? 84 : 78)) : (cy + 48);
+    const pillY = Math.max(pillMinY, peakPt.y - pillH - 12);
 
     rr(ctx, pillX, pillY, pillW, pillH, pillH / 2);
     ctx.fillStyle = colorWithAlpha(P.a1, isLight ? 0.14 : 0.22);
@@ -941,7 +1059,7 @@
         ctx.textBaseline = "middle";
         ctx.fillStyle = pt.isPeak ? P.a1 : P.muted;
         ctx.font = `${pt.isPeak ? 900 : 700} ${axisFs}px ${font}`;
-        ctx.fillText(mText, pt.x, plotB + (isWide ? 18 : 21));
+        ctx.fillText(mText, pt.x, plotB + (showModelJourney ? 24 : (isWide ? 18 : 21)));
         lastLblX = pt.x;
       }
     });
@@ -1182,63 +1300,88 @@
   }
 
   /**
-   * 卡片 6：更多统计参考（2×2 精致数字指标宫格）
+   * 卡片 6：顺手算笔账（2×2 大号核心数字宫格，说人话、删冗余小灰字）
    */
   function drawMoreStatsCard(ctx, cx, cy, cw, ch, P, font, isWide, isLight, cardPad, d, fun, ov, maskSensitive, enMode, L, rr, fitFontSize, fmtNum) {
-    const styleZh = String(fun.prompt_style || "").trim();
-    const styleDisp = enMode ? (PROMPT_STYLE_EN[styleZh] || styleZh) : styleZh;
     const avgCharsVal = Math.max(0, Math.round(Number(fun.avg_user_chars || 0)));
-    const promptVal = enMode ? `${fmtNum(avgCharsVal)} chars` : `${fmtNum(avgCharsVal)}字`;
+    const promptVal = enMode ? `${fmtNum(avgCharsVal)} ch` : `${fmtNum(avgCharsVal)} 字`;
 
     const booksNum = Math.max(0, Number(ov.books_equivalent || 0));
-    const booksVal = enMode ? `${booksNum.toFixed(1)}×` : `${booksNum.toFixed(1)}套`;
+    const booksVal = enMode ? `${booksNum.toFixed(1)}×` : `${booksNum.toFixed(1)} 套`;
 
     const savedHrs = Math.max(0, Math.round(Number(fun.saved_hours || 0)));
-    const savedVal = `${fmtNum(savedHrs)}h`;
+    const savedVal = enMode ? `${fmtNum(savedHrs)}h` : `${fmtNum(savedHrs)} 小时`;
+    const savedDays = Math.max(0, Math.round(Number(fun.saved_workdays || (savedHrs / 8))));
+    const avgDaily = Number(
+      fun.avg_daily_turns || (Number(ov.active_days || 0) > 0 ? Number(ov.total_turns || 0) / Number(ov.active_days) : 0)
+    );
+    const cache = resolveCacheMetrics(fun, ov);
 
     const fallbackCost = `$${Math.round(Math.max(0, Number(ov.estimated_cost_usd || 0))).toLocaleString("en-US")}`;
     const billVal = maskSensitive ? L("已隐藏", "Hidden") : String((d && d.costDisplay) || fallbackCost);
 
+    const tile4 = cache.hasSavings
+      ? (maskSensitive
+        ? {
+            label: L("缓存命中", "Cache Hit"),
+            value: `${cache.hitPct.toFixed(1)}%`,
+            subNote: "",
+            valColor: P.a1,
+            accent: P.a1
+          }
+        : {
+            label: L("缓存省了", "Cache Saved"),
+            value: `$${Math.round(cache.savedUsd).toLocaleString("en-US")}`,
+            subNote: L(`命中 ${cache.hitPct.toFixed(1)}%`, `${cache.hitPct.toFixed(1)}% hit`),
+            valColor: P.a2 || P.text,
+            accent: P.a2 || P.a1
+          })
+      : {
+          label: L("按 API 算", "API Cost"),
+          value: billVal,
+          subNote: maskSensitive ? "" : L(`≈ ${fmtNum(Number(fun.coffee_cups || 0))} 杯咖啡`, `≈ ${fmtNum(Number(fun.coffee_cups || 0))} coffees`),
+          valColor: maskSensitive ? P.muted : (P.a2 || P.text),
+          accent: maskSensitive ? P.muted : (P.a2 || P.a1)
+        };
+
     const tiles = [
       {
-        label: L("提问中位数", "Median Prompt"),
-        tag: styleDisp,
+        label: L("每次提问", "Avg Prompt"),
         value: promptVal,
+        subNote: avgDaily > 0 ? L(`日均 ${avgDaily.toFixed(0)} 轮`, `${avgDaily.toFixed(0)} turns/day`) : "",
         valColor: P.text,
         accent: P.a1
       },
       {
-        label: L("等效《三体》", "Three-Body Eq."),
-        tag: "",
+        label: L("相当于读完", "Text Volume"),
         value: booksVal,
+        subNote: L("《三体》全集", "Three-Body sets"),
         valColor: P.a1,
         accent: P.eveC || P.a1
       },
       {
-        label: L("节省工时", "Time Saved"),
-        tag: "",
+        label: L("省下打字", "Time Saved"),
         value: savedVal,
+        subNote: savedDays >= 1 ? L(`≈ ${fmtNum(savedDays)} 个工作日`, `≈ ${fmtNum(savedDays)} workdays`) : "",
         valColor: P.text,
         accent: P.dayC || P.a1
       },
-      {
-        label: L("估算账单", "Est. API Cost"),
-        tag: maskSensitive ? L("脱敏", "Masked") : "",
-        value: billVal,
-        valColor: maskSensitive ? P.muted : (P.a2 || P.text),
-        accent: maskSensitive ? P.muted : (P.a2 || P.a1)
-      }
+      tile4
     ];
 
-    const isLarge = ch >= 400;
+    const isLarge = ch >= 380;
     const gx = cx + cardPad;
-    const gy = cy + (isLarge ? 66 : (isWide ? 52 : 56));
+    const gy = cy + (isLarge ? 64 : (isWide ? 52 : 56));
     const gw = Math.max(80, cw - cardPad * 2);
-    const gh = Math.max(60, ch - (isLarge ? 66 : (isWide ? 52 : 56)) - (isLarge ? 24 : (isWide ? 16 : 18)));
-    const tileGap = isLarge ? 18 : (isWide ? 14 : 12);
+    const gh = Math.max(60, ch - (isLarge ? 64 : (isWide ? 52 : 56)) - (isLarge ? 22 : (isWide ? 16 : 18)));
+    const tileGap = isLarge ? 16 : (isWide ? 14 : 12);
     const tw = Math.floor((gw - tileGap) / 2);
     const th = Math.floor((gh - tileGap) / 2);
     if (!(tw > 0 && th > 0)) return;
+    const showSub = isLarge || th >= 118;
+    if (!showSub) {
+      tiles[1].label = L("等效《三体》", "Three-Body");
+    }
 
     ctx.save();
     tiles.forEach((tile, idx) => {
@@ -1247,81 +1390,196 @@
       const tx = gx + col * (tw + tileGap);
       const ty = gy + row * (th + tileGap);
 
-      // 宫格底卡
-      rr(ctx, tx, ty, tw, th, 14);
+      rr(ctx, tx, ty, tw, th, 16);
       ctx.fillStyle = P.subCard;
       ctx.fill();
       ctx.lineWidth = 1.1;
       ctx.strokeStyle = colorWithAlpha(P.border, isLight ? 0.95 : 0.78);
       ctx.stroke();
 
-      // 左上角微强调色条
-      rr(ctx, tx + 14, ty + 11, 22, 3, 1.5);
+      rr(ctx, tx + 16, ty + 11, 24, 3.5, 1.8);
       ctx.fillStyle = tile.accent;
       ctx.fill();
 
-      // 上方小号退灰标签（保持单一清晰标签，绝不与副标签在窄卡里拥挤碰撞）
-      const labelY = ty + (isLarge ? 44 : (isWide ? 30 : 33));
-      const labelFs = isLarge ? 20 : 15;
+      const labelY = ty + (isLarge ? 40 : (isWide ? 30 : 32));
+      const labelFs = isLarge ? 21 : 16;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = P.muted;
-      ctx.font = `700 ${labelFs}px ${font}`;
-      ctx.fillText(truncateWithEllipsis(ctx, tile.label, tw - 28), tx + (isLarge ? 20 : 14), labelY);
+      ctx.fillStyle = P.sub;
+      ctx.font = `800 ${labelFs}px ${font}`;
+      ctx.fillText(truncateWithEllipsis(ctx, tile.label, tw - 32), tx + (isLarge ? 18 : 14), labelY);
 
-      // 右上角副标签：仅在宽屏且留白充裕时放右上，窄卡则移至大号数值右下角呼吸留白处
-      let tagPlacedTop = false;
-      if (tile.tag && (isWide || isLarge)) {
-        const lblW = ctx.measureText(tile.label).width;
-        ctx.font = `700 ${isLarge ? 16 : 13}px ${font}`;
-        const tagW = ctx.measureText(tile.tag).width;
-        if ((isLarge ? 20 : 14) + lblW + 18 + tagW + 14 <= tw) {
-          ctx.textAlign = "right";
-          ctx.fillStyle = colorWithAlpha(P.muted, 0.85);
-          ctx.fillText(tile.tag, tx + tw - (isLarge ? 18 : 14), labelY);
-          ctx.textAlign = "left";
-          tagPlacedTop = true;
-        }
-      }
-
-      // 下方大号加粗高对比数值（重点数字加大）
-      const valMaxW = Math.max(40, tw - (isLarge ? 40 : 28));
-      const valMaxFs = isLarge ? 56 : (isWide ? 36 : 36);
-      const valFs = fitFontSize(ctx, tile.value, valMaxW, valMaxFs, 18, font, 900);
-      const valY = isLarge ? (ty + Math.round(th * 0.55)) : (ty + th - (isWide ? 24 : 28));
+      // 重点核心数字果断放大（宽大卡片最大 64px，紧凑卡片最大 42px）
+      const valMaxW = Math.max(40, tw - (isLarge ? 36 : 26));
+      const valMaxFs = isLarge ? 62 : (isWide ? 42 : 38);
+      const valFs = fitFontSize(ctx, tile.value, valMaxW, valMaxFs, 20, font, 900);
+      const hasSubLine = showSub && Boolean(tile.subNote);
+      const valY = hasSubLine ? (ty + Math.round(th * 0.56)) : (ty + Math.round(th * 0.64));
       ctx.fillStyle = tile.valColor;
       ctx.font = `900 ${valFs}px ${font}`;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillText(tile.value, tx + (isLarge ? 20 : 14), valY);
+      ctx.fillText(tile.value, tx + (isLarge ? 18 : 14), valY);
 
-      if (isLarge) {
-        const subNotes = [
-          L("单次手打提问长度", "Median typed prompt"),
-          L(`总交互约 ${fmtNum(Math.round(Number(ov.total_chars || 0) / 10000))} 万字`, `${fmtNum(Math.round(Number(ov.total_chars || 0) / 1000))}K total chars`),
-          L(`≈ ${fmtNum(Math.round(Number(fun.saved_workdays || (Number(fun.saved_hours || 0) / 8))))} 个标准工作日`, `≈ ${fmtNum(Math.round(Number(fun.saved_hours || 0) / 8))} workdays`),
-          maskSensitive
-            ? L("已开启隐私保护", "Privacy mask active")
-            : L(`≈ ${fmtNum(Number(fun.coffee_cups || 0))} 杯美式咖啡`, `≈ ${fmtNum(Number(fun.coffee_cups || 0))} coffees`)
-        ];
-        ctx.fillStyle = colorWithAlpha(P.sub, 0.78);
-        ctx.font = `600 15px ${font}`;
-        ctx.fillText(truncateWithEllipsis(ctx, subNotes[idx] || "", tw - 40), tx + 20, ty + th - 24);
-      }
-
-      if (tile.tag && !tagPlacedTop) {
-        const valW = ctx.measureText(tile.value).width;
-        ctx.font = `700 12.5px ${font}`;
-        const tagW = ctx.measureText(tile.tag).width;
-        if (14 + valW + 10 + tagW + 12 <= tw) {
-          ctx.textAlign = "right";
-          ctx.fillStyle = colorWithAlpha(P.muted, 0.88);
-          ctx.fillText(tile.tag, tx + tw - 12, valY + 3);
-          ctx.textAlign = "left";
-        }
+      if (hasSubLine) {
+        ctx.fillStyle = colorWithAlpha(P.sub, 0.85);
+        ctx.font = `700 ${isLarge ? 18 : 14.5}px ${font}`;
+        ctx.fillText(truncateWithEllipsis(ctx, tile.subNote, tw - 34), tx + (isLarge ? 18 : 14), ty + th - (isLarge ? 20 : 15));
       }
     });
     ctx.restore();
+  }
+
+  /**
+   * 通用顶部「年度综合分 + 5 维拆解」Hero 横卡（3:4 与 16:9 独立 P2 精装页共用）
+   */
+  function drawSynergyHeroStrip(ctx, x, cy, w, r1H, P, font, d, isLight, ctxObj) {
+    const { fun, ov, maskSensitive, enMode, L, rr, fmtNum } = ctxObj;
+    const isWideStrip = w >= 1800;
+
+    rr(ctx, x, cy, w, r1H, 26);
+    const bg = ctx.createLinearGradient(x, cy, x + w, cy + r1H);
+    bg.addColorStop(0, P.hero1A || P.card);
+    bg.addColorStop(0.55, P.card);
+    bg.addColorStop(1, P.hero2B || P.card);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = P.hero1Border || P.border;
+    ctx.stroke();
+
+    rr(ctx, x + 26, cy, 128, 5, 2.5);
+    ctx.fillStyle = P.a1;
+    ctx.fill();
+
+    const leftW = Math.round(w * (isWideStrip ? 0.27 : 0.29));
+    const synScore = Number((d && d.synergyScore) != null ? d.synergyScore : (fun.synergy_score || 0));
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = P.sub;
+    ctx.font = `800 ${isWideStrip ? 20 : 22}px ${font}`;
+    ctx.fillText(L("年度综合分", "OVERALL SCORE"), x + 32, cy + (isWideStrip ? 36 : 40));
+
+    const scoreFs = isWideStrip ? 88 : 108;
+    const scoreY = cy + (isWideStrip ? 118 : 144);
+    ctx.fillStyle = P.a1;
+    ctx.font = `900 ${scoreFs}px ${font}`;
+    const scoreStr = String(synScore);
+    ctx.fillText(scoreStr, x + 28, scoreY);
+    const sw = ctx.measureText(scoreStr).width;
+    ctx.fillStyle = P.muted;
+    ctx.font = `800 ${isWideStrip ? 26 : 30}px ${font}`;
+    ctx.fillText("/ 99", x + 36 + sw, scoreY - 4);
+
+    // 底部高光胶囊：说人话（隐私模式下隐藏节日与金额）
+    const holiday = !maskSensitive && fun.holiday_egg && fun.holiday_egg.name ? fun.holiday_egg : null;
+    const cache = resolveCacheMetrics(fun, ov);
+    let pillTxt = (d && d.tierLabel) || "";
+    let pillHighlight = false;
+    if (holiday) {
+      pillTxt = L(
+        `${holiday.name}聊了 ${fmtNum(holiday.turns)} 轮`,
+        `${holiday.name_en || holiday.name} · ${fmtNum(holiday.turns)}t`
+      );
+      pillHighlight = true;
+    } else if (cache.hasSavings && !maskSensitive) {
+      pillTxt = L(
+        `缓存省了 $${Math.round(cache.savedUsd).toLocaleString("en-US")}`,
+        `Cache saved $${Math.round(cache.savedUsd).toLocaleString("en-US")}`
+      );
+      pillHighlight = true;
+    } else if (cache.hitPct >= 10) {
+      pillTxt = L(`缓存命中 ${cache.hitPct.toFixed(1)}%`, `Cache Hit ${cache.hitPct.toFixed(1)}%`);
+    }
+
+    if (isWideStrip) {
+      // 宽屏将高光胶囊放在综合分右侧空位，避免压高 Hero 带高度
+      const px = x + 36 + sw + 74;
+      const maxPillW = Math.max(120, x + leftW - 22 - px);
+      ctx.font = `800 18px ${font}`;
+      const pillW = Math.min(maxPillW, ctx.measureText(pillTxt).width + 30);
+      const pillY = cy + Math.round((r1H - 36) / 2) + 8;
+      rr(ctx, px, pillY, pillW, 36, 18);
+      ctx.fillStyle = pillHighlight ? colorWithAlpha(P.a2 || P.a1, isLight ? 0.12 : 0.16) : P.subCard;
+      ctx.fill();
+      ctx.strokeStyle = pillHighlight ? colorWithAlpha(P.a2 || P.a1, 0.45) : P.border;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = pillHighlight ? (P.a2 || P.a1) : P.sub;
+      ctx.fillText(truncateWithEllipsis(ctx, pillTxt, pillW - 20), px + 15, pillY + 24);
+    } else {
+      ctx.font = `700 17px ${font}`;
+      const pillW = Math.min(leftW - 44, ctx.measureText(pillTxt).width + 26);
+      rr(ctx, x + 30, cy + r1H - 42, pillW, 30, 15);
+      ctx.fillStyle = pillHighlight ? colorWithAlpha(P.a2 || P.a1, isLight ? 0.10 : 0.15) : P.subCard;
+      ctx.fill();
+      ctx.strokeStyle = pillHighlight ? colorWithAlpha(P.a2 || P.a1, 0.42) : P.border;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = pillHighlight ? (P.a2 || P.a1) : P.sub;
+      ctx.fillText(truncateWithEllipsis(ctx, pillTxt, pillW - 18), x + 43, cy + r1H - 21);
+    }
+
+    // 中间分隔线
+    const divX = x + leftW;
+    ctx.beginPath();
+    ctx.moveTo(divX, cy + 20);
+    ctx.lineTo(divX, cy + r1H - 20);
+    ctx.strokeStyle = P.divider;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 右侧：5 项分值拆解卡
+    const rawBd = Array.isArray(fun.synergy_breakdown) ? fun.synergy_breakdown.slice(0, 5) : [];
+    const fallbackBd = [
+      { label: "活跃天数", label_en: "Active Days", weight: 0.25, score: 0 },
+      { label: "总用量", label_en: "Volume", weight: 0.25, score: 0 },
+      { label: "对话深度", label_en: "Depth", weight: 0.20, score: 0 },
+      { label: "工具调用", label_en: "Tooling", weight: 0.15, score: 0 },
+      { label: "连续打卡", label_en: "Streak", weight: 0.15, score: 0 }
+    ];
+    const bd = rawBd.length ? rawBd : fallbackBd;
+    const rx0 = divX + 26;
+    const rw = x + w - 26 - rx0;
+    const bGap = isWideStrip ? 16 : 14;
+    const bw = Math.floor((rw - bGap * (bd.length - 1)) / bd.length);
+    const colors = [P.dayC || P.a1, P.a1, P.eveC || P.a1, P.a2, P.hm ? P.hm[4] : P.a1];
+    const padV = isWideStrip ? 18 : 22;
+
+    bd.forEach((item, idx) => {
+      const bx = rx0 + idx * (bw + bGap);
+      const by = cy + padV;
+      const bh = r1H - padV * 2;
+      const sc = Math.max(0, Math.min(99, Number(item.score || 0)));
+      const col = colors[idx % colors.length];
+      rr(ctx, bx, by, bw, bh, 16);
+      ctx.fillStyle = P.subCard;
+      ctx.fill();
+      ctx.strokeStyle = colorWithAlpha(P.border, 0.8);
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const lbl = enMode
+        ? (item.label_en || item.label)
+        : (SYNERGY_ZH_CLEAN[item.label] || item.label);
+      ctx.fillStyle = P.sub;
+      ctx.font = `800 19px ${font}`;
+      ctx.fillText(truncateWithEllipsis(ctx, lbl, bw - 28), bx + 16, by + (isWideStrip ? 29 : 32));
+
+      ctx.fillStyle = sc >= 80 ? col : P.text;
+      ctx.font = `900 ${isWideStrip ? 56 : 66}px ${font}`;
+      ctx.fillText(String(sc), bx + 16, by + (isWideStrip ? 90 : 114));
+
+      // 底部微进度条
+      const trackW = bw - 28;
+      const barH = isWideStrip ? 7 : 9;
+      rr(ctx, bx + 14, by + bh - (isWideStrip ? 16 : 20), trackW, barH, barH / 2);
+      ctx.fillStyle = colorWithAlpha(P.sub, isLight ? 0.14 : 0.12);
+      ctx.fill();
+      rr(ctx, bx + 14, by + bh - (isWideStrip ? 16 : 20), Math.max(8, Math.round(trackW * (sc / 100))), barH, barH / 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+    });
   }
 
   /**
@@ -1329,11 +1587,11 @@
    * 彻底替代呆板 2×3 均分大方框，对齐 P1 的 Hero + Bento 视觉张力与高信息密度
    */
   function drawBentoPortraitPage(ctx, x, y, w, h, P, font, d, isLight, ctxObj) {
-    const { REPORT, fun, ov, sources, maskSensitive, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS, EN_ACH_MAP } = ctxObj;
+    const { REPORT, fun, ov, sources, maskSensitive, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS, MODEL_COLORS, EN_ACH_MAP } = ctxObj;
     const gap = 22;
     const r1H = Math.round(h * 0.122); // ~209px: AI 协同分 Hero 拆解横卡
     const r2H = Math.round(h * 0.278); // ~477px: 五边形雷达(46%) + 丰满词云(54%)
-    const r3H = Math.round(h * 0.232); // ~398px: 月度平滑趋势(50%) + 24h与情绪词(50%)
+    const r3H = Math.round(h * 0.232); // ~398px: 月度平滑趋势+模型演变(50%) + 24h与情绪词(50%)
     const r4H = Math.round(h * 0.200); // ~343px: 6枚成就勋章2×3(54%) + 数据源明细(46%)
     const r5H = h - r1H - r2H - r3H - r4H - gap * 4; // ~201px: 4列横向满宽KPI指标带
 
@@ -1363,172 +1621,19 @@
     };
 
     // ===== Row 1：AI 协同分 5 维拆解 Hero 横卡 =====
-    {
-      const cy = y;
-      rr(ctx, x, cy, w, r1H, 26);
-      const bg = ctx.createLinearGradient(x, cy, x + w, cy + r1H);
-      bg.addColorStop(0, P.hero1A || P.card);
-      bg.addColorStop(0.55, P.card);
-      bg.addColorStop(1, P.hero2B || P.card);
-      ctx.fillStyle = bg;
-      ctx.fill();
-      ctx.lineWidth = 1.8;
-      ctx.strokeStyle = P.hero1Border || P.border;
-      ctx.stroke();
+    drawSynergyHeroStrip(ctx, x, y, w, r1H, P, font, d, isLight, ctxObj);
 
-      rr(ctx, x + 26, cy, 128, 5, 2.5);
-      ctx.fillStyle = P.a1;
-      ctx.fill();
-
-      const leftW = Math.round(w * 0.29);
-      const synScore = Number((d && d.synergyScore) != null ? d.synergyScore : (fun.synergy_score || 0));
-      ctx.textAlign = "left";
-      ctx.textBaseline = "alphabetic";
-      ctx.fillStyle = P.sub;
-      ctx.font = `800 22px ${font}`;
-      ctx.fillText(L("年度综合分", "OVERALL SCORE"), x + 32, cy + 40);
-
-      ctx.fillStyle = P.a1;
-      ctx.font = `900 102px ${font}`;
-      const scoreStr = String(synScore);
-      ctx.fillText(scoreStr, x + 28, cy + 142);
-      const sw = ctx.measureText(scoreStr).width;
-      ctx.fillStyle = P.muted;
-      ctx.font = `800 30px ${font}`;
-      ctx.fillText("/ 99", x + 36 + sw, cy + 138);
-
-      // 底部徽章：节日当天记录或用量等级
-      const holiday = fun.holiday_egg && fun.holiday_egg.name ? fun.holiday_egg : null;
-      const pillTxt = holiday
-        ? L(`${holiday.name}当天 · ${fmtNum(holiday.turns)} 轮`, `${holiday.name_en || holiday.name} · ${fmtNum(holiday.turns)}t`)
-        : ((d && d.tierLabel) || L("五项加权评分", "5-Axis Weighted"));
-      ctx.font = `700 17px ${font}`;
-      const pillW = Math.min(leftW - 44, ctx.measureText(pillTxt).width + 26);
-      rr(ctx, x + 30, cy + r1H - 42, pillW, 30, 15);
-      ctx.fillStyle = P.subCard;
-      ctx.fill();
-      ctx.strokeStyle = P.border;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.fillStyle = holiday ? P.a2 : P.sub;
-      ctx.fillText(truncateWithEllipsis(ctx, pillTxt, pillW - 18), x + 43, cy + r1H - 21);
-
-      // 中间分隔线
-      const divX = x + leftW;
-      ctx.beginPath();
-      ctx.moveTo(divX, cy + 22);
-      ctx.lineTo(divX, cy + r1H - 22);
-      ctx.strokeStyle = P.divider;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // 右侧：5 项分值拆解卡（重点数字放大至 58px，醒目有冲击力）
-      const rawBd = Array.isArray(fun.synergy_breakdown) ? fun.synergy_breakdown.slice(0, 5) : [];
-      const fallbackBd = [
-        { label: "活跃天数", label_en: "Active Days", weight: 0.25, score: 0 },
-        { label: "总用量", label_en: "Volume", weight: 0.25, score: 0 },
-        { label: "对话深度", label_en: "Depth", weight: 0.20, score: 0 },
-        { label: "工具调用", label_en: "Tooling", weight: 0.15, score: 0 },
-        { label: "连续打卡", label_en: "Streak", weight: 0.15, score: 0 }
-      ];
-      const bd = rawBd.length ? rawBd : fallbackBd;
-      const rx0 = divX + 28;
-      const rw = x + w - 28 - rx0;
-      const bGap = 14;
-      const bw = Math.floor((rw - bGap * (bd.length - 1)) / bd.length);
-      const colors = [P.dayC || P.a1, P.a1, P.eveC || P.a1, P.a2, P.hm ? P.hm[4] : P.a1];
-      bd.forEach((item, idx) => {
-        const bx = rx0 + idx * (bw + bGap);
-        const by = cy + 22;
-        const bh = r1H - 44;
-        const sc = Math.max(0, Math.min(99, Number(item.score || 0)));
-        const col = colors[idx % colors.length];
-        rr(ctx, bx, by, bw, bh, 16);
-        ctx.fillStyle = P.subCard;
-        ctx.fill();
-        ctx.strokeStyle = colorWithAlpha(P.border, 0.8);
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        const lbl = enMode
-          ? (item.label_en || item.label)
-          : (SYNERGY_ZH_CLEAN[item.label] || item.label);
-        ctx.fillStyle = P.sub;
-        ctx.font = `800 18px ${font}`;
-        ctx.fillText(truncateWithEllipsis(ctx, lbl, bw - 50), bx + 14, by + 30);
-
-        const wtStr = `${Math.round(Number(item.weight || 0) * 100)}%`;
-        ctx.textAlign = "right";
-        ctx.fillStyle = P.muted;
-        ctx.font = `700 15px ${font}`;
-        ctx.fillText(wtStr, bx + bw - 12, by + 29);
-        ctx.textAlign = "left";
-
-        ctx.fillStyle = sc >= 80 ? col : P.text;
-        ctx.font = `900 58px ${font}`;
-        ctx.fillText(String(sc), bx + 14, by + 108);
-
-        // 底部微进度条
-        const trackW = bw - 28;
-        rr(ctx, bx + 14, by + bh - 20, trackW, 9, 4.5);
-        ctx.fillStyle = colorWithAlpha(P.sub, isLight ? 0.14 : 0.12);
-        ctx.fill();
-        rr(ctx, bx + 14, by + bh - 20, Math.max(8, Math.round(trackW * (sc / 100))), 9, 4.5);
-        ctx.fillStyle = col;
-        ctx.fill();
-      });
-    }
-
-    // ===== Row 2：左使用习惯雷达（46%）+ 右高频词云（54%） =====
+    // ===== Row 2：左使用习惯雷达（46%，去掉底部重复小条把空间全给雷达图）+ 右高频词云（54%，去掉次要小灰字） =====
     const y2 = y + r1H + gap;
     const r2LeftW = Math.floor((w - gap) * 0.46);
     const r2RightW = w - gap - r2LeftW;
     {
-      // 左：五边形雷达 + 底部最突出摘要条
       drawShell(x, y2, r2LeftW, r2H, L("使用习惯", "Usage Profile"), P.a1);
-      drawRadarCard(ctx, x, y2, r2LeftW, r2H - 52, P, font, false, isLight, fun, enMode, L, fitFontSize);
+      drawRadarCard(ctx, x, y2, r2LeftW, r2H, P, font, false, isLight, fun, enMode, L, fitFontSize);
 
-      const radarArr = Array.isArray(fun.radar) ? [...fun.radar].filter(r => r && r.label) : [];
-      radarArr.sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
-      if (radarArr.length >= 2) {
-        const top1 = radarArr[0];
-        const top2 = radarArr[1];
-        const t1Lbl = RADAR_ZH_CLEAN[top1.label] || top1.label;
-        const t2Lbl = RADAR_ZH_CLEAN[top2.label] || top2.label;
-        const sTxt = L(
-          `最突出：${t1Lbl} ${Math.round(top1.score)}  ·  ${t2Lbl} ${Math.round(top2.score)}`,
-          `Top Axes: ${RADAR_EN[top1.label] || top1.label} ${Math.round(top1.score)} · ${RADAR_EN[top2.label] || top2.label} ${Math.round(top2.score)}`
-        );
-        rr(ctx, x + 26, y2 + r2H - 52, r2LeftW - 52, 34, 17);
-        ctx.fillStyle = P.subCard;
-        ctx.fill();
-        ctx.strokeStyle = P.border;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.textAlign = "center";
-        ctx.fillStyle = P.sub;
-        ctx.font = `700 17px ${font}`;
-        ctx.fillText(truncateWithEllipsis(ctx, sTxt, r2LeftW - 76), x + r2LeftW / 2, y2 + r2H - 29);
-        ctx.textAlign = "left";
-      }
-
-      // 右：高频词云
       const rx = x + r2LeftW + gap;
       drawShell(rx, y2, r2RightW, r2H, L("高频词云", "Top Keywords"), P.a2);
       const hiddenKws = ctxObj && ctxObj.hiddenKeywords instanceof Set ? ctxObj.hiddenKeywords : null;
-      const visibleKws = (Array.isArray(REPORT.top_keywords) ? REPORT.top_keywords : []).filter(k => {
-        if (!k) return false;
-        const w = String(k.word || "").trim();
-        return w.length > 0 && !(hiddenKws && hiddenKws.has(w.toLowerCase()));
-      });
-      const kwCount = visibleKws.length;
-      if (kwCount > 0) {
-        ctx.textAlign = "right";
-        ctx.fillStyle = P.muted;
-        ctx.font = `700 17px ${font}`;
-        ctx.fillText(L(`已脱敏 · Top ${Math.min(20, kwCount)}`, `Anonymized · Top ${Math.min(20, kwCount)}`), rx + r2RightW - 26, y2 + 39);
-        ctx.textAlign = "left";
-      }
       drawWordCloudCard(ctx, rx, y2, r2RightW, r2H, P, font, true, isLight, REPORT, L, hiddenKws);
     }
 
@@ -1538,7 +1643,7 @@
     const rightHalfW = w - gap - halfW;
     {
       drawShell(x, y3, halfW, r3H, L("月度对话量", "Monthly Trend"), P.a1);
-      drawMonthlyTrendCard(ctx, x, y3, halfW, r3H, P, font, false, isLight, 26, REPORT, enMode, L, rr, fmtNum);
+      drawMonthlyTrendCard(ctx, x, y3, halfW, r3H, P, font, false, isLight, 26, REPORT, enMode, L, rr, fmtNum, MODEL_COLORS, fun);
 
       // 右：24 小时提问分布 + 礼貌/纠偏词 Top 3
       const rx = x + halfW + gap;
@@ -1670,16 +1775,34 @@
         ctx.fillStyle = acc;
         ctx.fill();
 
-        const cleanTitle = ACH_ZH_CLEAN[a.title] || a.title;
-        const titleTxt = `${a.icon || "✦"} ${enMode ? (EN_ACH_MAP[a.title] || cleanTitle) : cleanTitle}`;
-        ctx.fillStyle = P.text;
-        ctx.font = `900 22px ${font}`;
-        ctx.fillText(truncateWithEllipsis(ctx, titleTxt, aw - 28), ax + 18, ay + Math.round(ah * 0.43));
+        // 图标柔和圆底徽章
+        const iconR = Math.max(15, Math.min(20, Math.floor((ah - 24) / 2)));
+        const iconCx = ax + 18 + iconR;
+        const iconCy = ay + ah / 2;
+        ctx.beginPath();
+        ctx.arc(iconCx, iconCy, iconR, 0, Math.PI * 2);
+        ctx.fillStyle = colorWithAlpha(acc, isLight ? 0.13 : 0.18);
+        ctx.fill();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `700 ${Math.round(iconR * 1.1)}px ${font}`;
+        ctx.fillStyle = acc;
+        ctx.fillText(String(a.icon || "✦"), iconCx, iconCy + 1);
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
 
-        const proofTxt = localizeAchievementProof(a.proof, enMode);
+        const textX = iconCx + iconR + 12;
+        const textMaxW = Math.max(60, ax + aw - 14 - textX);
+        const cleanTitle = ACH_ZH_CLEAN[a.title] || a.title;
+        const titleTxt = enMode ? (EN_ACH_MAP[a.title] || cleanTitle) : cleanTitle;
+        ctx.fillStyle = P.text;
+        ctx.font = `900 21px ${font}`;
+        ctx.fillText(truncateWithEllipsis(ctx, titleTxt, textMaxW), textX, ay + Math.round(ah * 0.43));
+
+        const proofTxt = localizeAchievementProof(a.proof, enMode, maskSensitive);
         ctx.fillStyle = P.sub;
-        ctx.font = `700 17px ${font}`;
-        ctx.fillText(truncateWithEllipsis(ctx, proofTxt, aw - 28), ax + 18, ay + Math.round(ah * 0.80));
+        ctx.font = `700 16.5px ${font}`;
+        ctx.fillText(truncateWithEllipsis(ctx, proofTxt, textMaxW), textX, ay + Math.round(ah * 0.80));
       });
 
       const rx = x + r4LeftW + gap;
@@ -1687,52 +1810,69 @@
       drawSourcesCard(ctx, rx, y4, r4RightW, r4H, P, font, false, isLight, 26, sources, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS);
     }
 
-    // ===== Row 5：4 列横向满宽「换算与参考」KPI 卡带（主数字加大至 54px） =====
+    // ===== Row 5：4 列横向满宽「顺手算笔账」KPI 卡带（主数字果断放大至 64px，零冗余小灰字） =====
     const y5 = y4 + r4H + gap;
     {
-      drawShell(x, y5, w, r5H, L("换算与参考", "Reference Metrics"), P.a1);
-      const styleZh = PROMPT_STYLE_ZH_CLEAN[fun.prompt_style] || fun.prompt_style || "";
-      const styleDisp = enMode ? (PROMPT_STYLE_EN[fun.prompt_style] || styleZh) : styleZh;
+      drawShell(x, y5, w, r5H, L("顺手算笔账", "In Perspective"), P.a1);
       const avgCharsVal = Number(fun.avg_user_chars || 0);
       const savedHrs = Math.round(Number(fun.saved_hours || 0));
       const savedDays = Math.round(Number(fun.saved_workdays || (savedHrs / 8)));
-      const totalCharsWan = Math.round(Number(ov.total_chars || 0) / 10000);
+      const avgDaily = Number(
+        fun.avg_daily_turns || (Number(ov.active_days || 0) > 0 ? Number(ov.total_turns || 0) / Number(ov.active_days) : 0)
+      );
       const booksVal = Number(ov.books_equivalent || 0).toFixed(1);
+      const cache = resolveCacheMetrics(fun, ov);
       const billVal = maskSensitive
         ? L("已隐藏", "Hidden")
         : ((d && d.costDisplay) ? String(d.costDisplay) : `$${Math.round(Number(ov.estimated_cost_usd || 0)).toLocaleString("en-US")}`);
 
+      const kpi4 = cache.hasSavings
+        ? (maskSensitive
+          ? {
+              label: L("缓存命中", "Cache Hit"),
+              val: `${cache.hitPct.toFixed(1)}%`,
+              sub: "",
+              col: P.a1,
+              acc: P.a1
+            }
+          : {
+              label: L("缓存省了", "Cache Saved"),
+              val: `$${Math.round(cache.savedUsd).toLocaleString("en-US")}`,
+              sub: L(`命中 ${cache.hitPct.toFixed(1)}%`, `${cache.hitPct.toFixed(1)}% hit`),
+              col: P.a2 || P.text,
+              acc: P.a2 || P.a1
+            })
+        : {
+            label: L("按 API 算", "API Cost"),
+            val: billVal,
+            sub: maskSensitive ? "" : L(`≈ ${fmtNum(Number(fun.coffee_cups || 0))} 杯咖啡`, `≈ ${fmtNum(Number(fun.coffee_cups || 0))} coffees`),
+            col: maskSensitive ? P.muted : (P.a2 || P.text),
+            acc: maskSensitive ? P.muted : (P.a2 || P.a1)
+          };
+
       const kpis = [
         {
-          label: L("提问字数中位数", "Median Prompt"),
-          val: enMode ? `${fmtNum(avgCharsVal)} ch` : `${fmtNum(avgCharsVal)}字`,
-          sub: styleDisp ? L(`${styleDisp} · 单次手打`, `${styleDisp} style`) : L("单次手打中位数", "Median typed"),
+          label: L("每次提问", "Avg Prompt"),
+          val: enMode ? `${fmtNum(avgCharsVal)} ch` : `${fmtNum(avgCharsVal)} 字`,
+          sub: avgDaily > 0 ? L(`日均 ${avgDaily.toFixed(0)} 轮`, `${avgDaily.toFixed(0)} turns/day`) : "",
           col: P.text,
           acc: P.a1
         },
         {
-          label: L("等效《三体》全集", "Three-Body Equiv."),
-          val: enMode ? `${booksVal}×` : `${booksVal}套`,
-          sub: enMode ? `${fmtNum(Math.round(Number(ov.total_chars || 0) / 1000))}K total chars` : `总交互约 ${fmtNum(totalCharsWan)} 万字`,
+          label: L("相当于读完", "Text Volume"),
+          val: enMode ? `${booksVal}×` : `${booksVal} 套`,
+          sub: L("《三体》全集", "Three-Body sets"),
           col: P.a1,
           acc: P.eveC || P.a1
         },
         {
-          label: L("约节省打字时间", "Est. Time Saved"),
-          val: `${fmtNum(savedHrs)}h`,
-          sub: enMode ? `≈ ${fmtNum(savedDays)} workdays` : `约合 ${fmtNum(savedDays)} 个工作日`,
+          label: L("省下打字", "Time Saved"),
+          val: enMode ? `${fmtNum(savedHrs)}h` : `${fmtNum(savedHrs)} 小时`,
+          sub: savedDays >= 1 ? L(`≈ ${fmtNum(savedDays)} 个工作日`, `≈ ${fmtNum(savedDays)} workdays`) : "",
           col: P.text,
           acc: P.dayC || P.a1
         },
-        {
-          label: L("估算 API 费用", "Est. API Cost"),
-          val: billVal,
-          sub: maskSensitive
-            ? L("已隐藏敏感信息", "Privacy mask enabled")
-            : L(`约合 ${fmtNum(Number(fun.coffee_cups || 0))} 杯咖啡`, `≈ ${fmtNum(Number(fun.coffee_cups || 0))} coffees`),
-          col: maskSensitive ? P.muted : (P.a2 || P.text),
-          acc: maskSensitive ? P.muted : (P.a2 || P.a1)
-        }
+        kpi4
       ];
 
       const kPad = 24;
@@ -1749,22 +1889,24 @@
         ctx.lineWidth = 1.1;
         ctx.stroke();
 
-        rr(ctx, kx + 18, ky + 12, 24, 3.5, 1.8);
+        rr(ctx, kx + 18, ky + 11, 24, 3.5, 1.8);
         ctx.fillStyle = kp.acc;
         ctx.fill();
 
-        ctx.fillStyle = P.muted;
-        ctx.font = `700 17px ${font}`;
-        ctx.fillText(kp.label, kx + 18, ky + 36);
+        ctx.fillStyle = P.sub;
+        ctx.font = `800 19px ${font}`;
+        ctx.fillText(kp.label, kx + 18, ky + 38);
 
-        const vFs = fitFontSize(ctx, kp.val, kw - 36, 54, 24, font, 900);
+        const vFs = fitFontSize(ctx, kp.val, kw - 36, 62, 26, font, 900);
         ctx.fillStyle = kp.col;
         ctx.font = `900 ${vFs}px ${font}`;
-        ctx.fillText(kp.val, kx + 18, ky + 92);
+        ctx.fillText(kp.val, kx + 18, kp.sub ? (ky + 96) : (ky + 104));
 
-        ctx.fillStyle = colorWithAlpha(P.sub, 0.84);
-        ctx.font = `600 15.5px ${font}`;
-        ctx.fillText(truncateWithEllipsis(ctx, kp.sub, kw - 36), kx + 18, ky + kh - 14);
+        if (kp.sub) {
+          ctx.fillStyle = colorWithAlpha(P.sub, 0.86);
+          ctx.font = `700 17.5px ${font}`;
+          ctx.fillText(truncateWithEllipsis(ctx, kp.sub, kw - 36), kx + 18, ky + kh - 13);
+        }
       });
     }
   }
@@ -1790,6 +1932,7 @@
       ? H.fmtNum
       : n => Number(n || 0).toLocaleString(enMode ? "en-US" : "zh-CN");
     const SOURCE_COLORS = H.SOURCE_COLORS && typeof H.SOURCE_COLORS === "object" ? H.SOURCE_COLORS : {};
+    const MODEL_COLORS = H.MODEL_COLORS && typeof H.MODEL_COLORS === "object" ? H.MODEL_COLORS : DEFAULT_MODEL_COLORS;
     const EN_ACH_MAP = H.EN_ACH_MAP && typeof H.EN_ACH_MAP === "object" ? H.EN_ACH_MAP : {};
 
     const palette = P || {
@@ -1809,20 +1952,39 @@
       ctx.textBaseline = "alphabetic";
       ctx.globalAlpha = 1;
       drawBentoPortraitPage(ctx, x, y, w, h, palette, safeFont, d, isLight, {
-        REPORT, fun, ov, sources, maskSensitive, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS, EN_ACH_MAP,
+        REPORT, fun, ov, sources, maskSensitive, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS, MODEL_COLORS, EN_ACH_MAP,
         hiddenKeywords: H.hiddenKeywords
       });
       ctx.restore();
       return;
     }
 
+    // 独立 16:9 精装 P2 页（showHeading === false && cols === 3 && w >= 1800）：顶部综合分 Hero 条 + 3×2 Bento 宫格
+    let gridY0 = y;
+    let gridAvailH = h;
+    const showHeading = H.showHeading !== false;
+    const isWideP2 = !showHeading && H.cols === 3 && w >= 1800 && h >= 900;
+    if (isWideP2) {
+      const heroStripH = 154;
+      const heroGap = 20;
+      ctx.save();
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.globalAlpha = 1;
+      drawSynergyHeroStrip(ctx, x, y, w, heroStripH, palette, safeFont, d, isLight, {
+        REPORT, fun, ov, sources, maskSensitive, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS, MODEL_COLORS, EN_ACH_MAP
+      });
+      ctx.restore();
+      gridY0 = y + heroStripH + heroGap;
+      gridAvailH = h - heroStripH - heroGap;
+    }
+
     const gap = H.cols === 2 ? 24 : 20;
     const cols = H.cols === 2 ? 2 : 3;
     const rows = cols === 2 ? 3 : 2;
-    const showHeading = H.showHeading !== false;
     const headH = showHeading ? 44 : 0;
     const cw = Math.floor((w - gap * (cols - 1)) / cols);
-    const ch = Math.floor((h - headH - gap * (rows - 1)) / rows);
+    const ch = Math.floor((gridAvailH - headH - gap * (rows - 1)) / rows);
     if (cw <= 0 || ch <= 0) return;
 
     ctx.save();
@@ -1838,14 +2000,14 @@
       ctx.fillStyle = palette.text;
       ctx.font = `900 26px ${safeFont}`;
       ctx.fillText(L("更多数据明细", "Detailed Stats"), x + 16, y + 28);
+      gridY0 = y + headH;
     }
 
-    const gridY0 = y + headH;
-    const isLargeCard = ch >= 400;
-    const cardPad = isLargeCard ? 30 : (isWide ? 26 : 22);
+    const isLargeCard = ch >= 380;
+    const cardPad = isLargeCard ? 28 : (isWide ? 26 : 22);
 
     function drawCardShell(cx, cy, title, accentCol) {
-      rr(ctx, cx, cy, cw, ch, isLargeCard ? 28 : 24);
+      rr(ctx, cx, cy, cw, ch, isLargeCard ? 26 : 24);
       ctx.fillStyle = palette.card;
       ctx.fill();
       ctx.lineWidth = 1.6;
@@ -1860,15 +2022,15 @@
       ctx.stroke();
 
       // 标题前精致短竖条
-      rr(ctx, cx + cardPad, cy + (isLargeCard ? 24 : 20), 5, isLargeCard ? 22 : 18, 2.5);
+      rr(ctx, cx + cardPad, cy + (isLargeCard ? 22 : 20), 5, isLargeCard ? 22 : 18, 2.5);
       ctx.fillStyle = accentCol || palette.a1;
       ctx.fill();
 
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
       ctx.fillStyle = palette.sub;
-      ctx.font = `800 ${isLargeCard ? 25 : 21}px ${safeFont}`;
-      ctx.fillText(title, cx + cardPad + 14, cy + (isLargeCard ? 44 : 37));
+      ctx.font = `800 ${isLargeCard ? 24 : 21}px ${safeFont}`;
+      ctx.fillText(title, cx + cardPad + 14, cy + (isLargeCard ? 42 : 37));
     }
 
     const cellOrigin = (idx) => ({
@@ -1876,11 +2038,12 @@
       cy: gridY0 + Math.floor(idx / cols) * (ch + gap)
     });
 
-    // 2 列 3 行（独立 3:4 P2 精装页）按视觉焦点配对：雷达+词云 / 趋势+勋章 / 数据源+统计
-    // 3 列 2 行（一体长图 / 16:9 宽屏）保持：雷达+勋章+数据源 / 趋势+词云+统计
+    // 独立 16:9 P2 将三大可视化图表置于上排（雷达+词云+月度模型演变），三大数据明细置于下排
     const order = cols === 2
       ? ["radar", "wordcloud", "monthly", "achievements", "sources", "stats"]
-      : ["radar", "achievements", "sources", "monthly", "wordcloud", "stats"];
+      : (isWideP2
+        ? ["radar", "wordcloud", "monthly", "achievements", "sources", "stats"]
+        : ["radar", "achievements", "sources", "monthly", "wordcloud", "stats"]);
 
     order.forEach((kind, idx) => {
       const { cx, cy } = cellOrigin(idx);
@@ -1889,18 +2052,18 @@
         drawRadarCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, fun, enMode, L, fitFontSize);
       } else if (kind === "achievements") {
         drawCardShell(cx, cy, L("年度记录", "Highlights"), palette.a2);
-        drawAchievementsCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, fun, enMode, L, rr, EN_ACH_MAP);
+        drawAchievementsCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, fun, enMode, L, rr, EN_ACH_MAP, maskSensitive);
       } else if (kind === "sources") {
         drawCardShell(cx, cy, L("各工具明细", "Tools Breakdown"), palette.a1);
         drawSourcesCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, sources, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS);
       } else if (kind === "monthly") {
         drawCardShell(cx, cy, L("月度对话量", "Monthly Trend"), palette.a1);
-        drawMonthlyTrendCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, REPORT, enMode, L, rr, fmtNum);
+        drawMonthlyTrendCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, REPORT, enMode, L, rr, fmtNum, MODEL_COLORS, fun);
       } else if (kind === "wordcloud") {
         drawCardShell(cx, cy, L("高频词云", "Top Keywords"), palette.a2);
         drawWordCloudCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, REPORT, L, H.hiddenKeywords);
       } else if (kind === "stats") {
-        drawCardShell(cx, cy, L("换算与参考", "Reference Metrics"), palette.a1);
+        drawCardShell(cx, cy, L("顺手算笔账", "In Perspective"), palette.a1);
         drawMoreStatsCard(ctx, cx, cy, cw, ch, palette, safeFont, isWide, isLight, cardPad, d, fun, ov, maskSensitive, enMode, L, rr, fitFontSize, fmtNum);
       }
     });

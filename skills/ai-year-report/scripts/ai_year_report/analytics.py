@@ -782,6 +782,8 @@ def _build_default_commentary(
     monthly: List[Dict[str, Any]],
     persona: Dict[str, Any],
     synergy_score: int = 0,
+    cache_saved_usd: float = 0.0,
+    cache_hit_pct: float = 0.0,
 ) -> Dict[str, Any]:
     """生成离线直出也具可读性的中英双语默认年度点评（严格基于真实统计，零幻觉）。"""
     top_model = models[0]["family"] if models else "AI"
@@ -816,24 +818,24 @@ def _build_default_commentary(
         )
     elif late_sessions >= 5 and tone["impatient_count"] >= 10:
         roast_line = (
-            f"全年 {late_sessions} 次在凌晨使用，顺手指出过 {tone['impatient_count']} 次不对或重来。"
+            f"全年 {late_sessions:,} 次在凌晨使用，顺手指出过 {tone['impatient_count']:,} 次不对或重来。"
         )
         roast_line_en = (
-            f"{late_sessions} late-night sessions and {tone['impatient_count']} direct corrections this year."
+            f"{late_sessions:,} late-night sessions and {tone['impatient_count']:,} direct corrections this year."
         )
     elif late_sessions >= 5:
         roast_line = (
-            f"全年有 {late_sessions} 次对话落在凌晨时段，最晚一次到了 {latest_time or '凌晨'}。"
+            f"全年有 {late_sessions:,} 次对话落在凌晨时段，最晚一次到了 {latest_time or '凌晨'}。"
         )
         roast_line_en = (
-            f"{late_sessions} sessions after midnight, reaching as late as {latest_time or 'early morning'}."
+            f"{late_sessions:,} sessions after midnight, reaching as late as {latest_time or 'early morning'}."
         )
     elif tone["impatient_count"] > tone["polite_count"] and tone["impatient_count"] >= 3:
         roast_line = (
-            f"全年说了 {tone['impatient_count']} 次「不对/重来」，只说了 {tone['polite_count']} 次礼貌词，沟通很直接。"
+            f"全年说了 {tone['impatient_count']:,} 次「不对/重来」，只说了 {tone['polite_count']:,} 次礼貌词，沟通很直接。"
         )
         roast_line_en = (
-            f"{tone['impatient_count']} direct corrections vs {tone['polite_count']} polite prompts — straight to the point."
+            f"{tone['impatient_count']:,} direct corrections vs {tone['polite_count']:,} polite prompts — straight to the point."
         )
     elif books >= 1.0:
         roast_line = (
@@ -858,9 +860,14 @@ def _build_default_commentary(
     )
     score_desc = f"，综合分 {synergy_score}/99" if synergy_score > 0 else ""
     late_desc = f"，最晚用到 {latest_time}" if latest_time else ""
+    cache_desc = (
+        f"，缓存命中 {cache_hit_pct:.1f}% 省了约 ${round(cache_saved_usd):,}"
+        if cache_hit_pct >= 20.0 and cache_saved_usd >= 10.0
+        else ""
+    )
     share_copy = (
         f"我的 {year} AI 年度总结：{persona['title']}{score_desc}。\n"
-        f"{tok_desc}{late_desc}，礼貌用语占比 {polite_pct:.1f}%，主力模型 {top_model}。"
+        f"{tok_desc}{cache_desc}{late_desc}，礼貌用语占比 {polite_pct:.1f}%，主力模型 {top_model}。"
     )
 
     highlights: List[Dict[str, str]] = []
@@ -1336,6 +1343,7 @@ def analyze_sessions(
         hourly=hourly,
         overview=overview,
         models=models_list,
+        monthly=monthly_list,
         tone=tone,
         late_night=late_night,
         user_texts=user_texts,
@@ -1353,6 +1361,8 @@ def analyze_sessions(
         monthly=monthly_list,
         persona=persona,
         synergy_score=int(fun_stats.get("synergy_score") or 0),
+        cache_saved_usd=float(fun_stats.get("cache_saved_usd") or 0.0),
+        cache_hit_pct=float(fun_stats.get("cache_hit_pct") or 0.0),
     )
 
     sources_found = list(meta_extra.get("sources_found") or [item["source"] for item in sources_list])
@@ -1414,6 +1424,26 @@ def _compute_tier(tokens: int) -> Dict[str, str]:
     return {"level": "Lv.1", "title": "轻度用户", "title_en": "Starter Tier", "icon": "🌱"}
 
 
+def _build_model_journey(monthly: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """按月度主力模型压缩连续阶段，提取年度模型演变轨迹（零隐私泄露）。"""
+    phases: List[Dict[str, Any]] = []
+    for item in monthly:
+        if not isinstance(item, dict):
+            continue
+        turns = int(item.get("turns") or 0)
+        sessions = int(item.get("sessions") or 0)
+        model = str(item.get("top_model") or "").strip()
+        month = str(item.get("month") or "").strip()
+        if (turns <= 0 and sessions <= 0) or not model or not month:
+            continue
+        if phases and phases[-1]["model"] == model:
+            phases[-1]["to"] = month
+            phases[-1]["months"] += 1
+        else:
+            phases.append({"from": month, "to": month, "model": model, "months": 1})
+    return phases
+
+
 def _build_fun_stats_and_milestones(
     filtered_sessions: Sequence[Tuple[SessionRecord, Optional[datetime]]],
     year: int,
@@ -1427,6 +1457,7 @@ def _build_fun_stats_and_milestones(
     total_chars: int,
     total_user_chars: int,
     cache_saved_usd: float = 0.0,
+    monthly: Sequence[Dict[str, Any]] = (),
 ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
     """计算零隐私泄露的趣味反差统计、五维能力雷达、成就勋章与年度高光节点。"""
     weekend_turns = 0
@@ -1491,6 +1522,7 @@ def _build_fun_stats_and_milestones(
         first_session=first_session,
         peak_tool_session=peak_tool_session,
         cache_saved_usd=cache_saved_usd,
+        monthly=monthly,
     )
 
 
@@ -1513,6 +1545,7 @@ def _assemble_fun_stats_and_milestones(
     first_session: Optional[Tuple[str, str]],
     peak_tool_session: Optional[Dict[str, Any]],
     cache_saved_usd: float = 0.0,
+    monthly: Sequence[Dict[str, Any]] = (),
 ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
     """根据已聚合统计量计算趣味指标、五维雷达、成就勋章、综合分与里程碑（供单机与多机合并共用）。"""
     weekend_turns = 0
@@ -1623,15 +1656,26 @@ def _assemble_fun_stats_and_milestones(
     else:
         active_span_days = len(active_dates_sorted)
 
+    in_tok_val = int(overview.get("input_tokens") or 0)
+    cached_tok_val = int(overview.get("cached_input_tokens") or 0)
+    cache_hit_pct = round(cached_tok_val / in_tok_val * 100.0, 1) if in_tok_val > 0 else 0.0
+    cache_saved_val = round(max(0.0, float(cache_saved_usd)), 2)
+
     # 年度亮点记录（名实一致阈值，最多展示 6 项）
     achievements: List[Dict[str, str]] = []
     latest_time = (late_night.get("latest_moment") or {}).get("time") or ""
     if latest_time and latest_time < "06:00":
         achievements.append({"icon": "🌙", "title": "最晚记录", "proof": f"最晚 {latest_time} 仍在使用"})
+    if cache_hit_pct >= 40.0 and cache_saved_val >= 20.0:
+        achievements.append({
+            "icon": "💎",
+            "title": "缓存省钱",
+            "proof": f"命中 {cache_hit_pct:.1f}% · 省了 ${round(cache_saved_val):,}",
+        })
     if polite_ratio_val >= 0.72 and polite_samples >= 5:
         achievements.append({"icon": "😇", "title": "习惯客气", "proof": f"礼貌用语占 {round(polite_ratio_val * 100, 1)}%"})
     elif int(tone.get("impatient_count") or 0) >= 30:
-        achievements.append({"icon": "💢", "title": "频繁纠偏", "proof": f"指出问题 {int(tone.get('impatient_count') or 0)} 次"})
+        achievements.append({"icon": "💢", "title": "频繁纠偏", "proof": f"指出问题 {int(tone.get('impatient_count') or 0):,} 次"})
     if est_tokens >= 100_000_000:
         achievements.append({"icon": "🌌", "title": "亿级用量", "proof": f"消耗 {est_tokens / 1e8:.2f} 亿 Token"})
     elif est_tokens >= 10_000_000:
@@ -1747,9 +1791,10 @@ def _assemble_fun_stats_and_milestones(
     first_active_date = active_dates_sorted[0] if active_dates_sorted else ""
     last_active_date = active_dates_sorted[-1] if active_dates_sorted else ""
     is_partial_year = bool(active_span_days > 0 and active_span_days < 180)
-    in_tok_val = int(overview.get("input_tokens") or 0)
-    cached_tok_val = int(overview.get("cached_input_tokens") or 0)
-    cache_hit_pct = round(cached_tok_val / in_tok_val * 100.0, 1) if in_tok_val > 0 else 0.0
+    total_chars_val = int(overview.get("total_chars") or 0)
+    a4_pages = max(1, int(round(total_chars_val / 1500.0))) if total_chars_val >= 500 else 0
+    avg_daily_turns = round(raw_turns_val / active_days_val, 1) if active_days_val > 0 else 0.0
+    model_journey = _build_model_journey(monthly)
 
     fun_stats: Dict[str, Any] = {
         "weekend_pct": weekend_pct,
@@ -1772,9 +1817,12 @@ def _assemble_fun_stats_and_milestones(
         "peak_tool_session": peak_tool_session or {},
         "saved_hours": saved_hours,
         "saved_workdays": saved_workdays,
+        "a4_pages": a4_pages,
+        "avg_daily_turns": avg_daily_turns,
         "coffee_cups": coffee_cups,
-        "cache_saved_usd": round(max(0.0, float(cache_saved_usd)), 2),
+        "cache_saved_usd": cache_saved_val,
         "cache_hit_pct": cache_hit_pct,
+        "model_journey": model_journey,
         "tier": tier,
         "radar": radar,
         "achievements": achievements,
@@ -2360,6 +2408,7 @@ def merge_reports(reports: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
         first_session=first_session,
         peak_tool_session=peak_tool_session,
         cache_saved_usd=cache_saved_usd_sum,
+        monthly=monthly_list,
     )
 
     ai_commentary = _build_default_commentary(
@@ -2371,6 +2420,8 @@ def merge_reports(reports: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
         monthly=monthly_list,
         persona=persona,
         synergy_score=int(fun_stats.get("synergy_score") or 0),
+        cache_saved_usd=float(fun_stats.get("cache_saved_usd") or 0.0),
+        cache_hit_pct=float(fun_stats.get("cache_hit_pct") or 0.0),
     )
 
     sources_found = sorted(sources_found_set | {item["source"] for item in sources_list})
