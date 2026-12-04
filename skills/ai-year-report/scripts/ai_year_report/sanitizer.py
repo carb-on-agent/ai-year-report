@@ -292,6 +292,7 @@ def build_llm_digest(
         )
 
     meta = rep.get("meta") or {}
+    fun = rep.get("fun_stats") or {}
     digest: Dict[str, Any] = {
         "year": meta.get("year"),
         "sources_found": meta.get("sources_found", []),
@@ -301,6 +302,13 @@ def build_llm_digest(
         "tone": rep.get("tone", {}),
         "late_night": late_night_safe,
         "persona_default": rep.get("persona", {}),
+        "fun_summary": {
+            "tier": fun.get("tier", {}),
+            "weekend_pct": fun.get("weekend_pct", 0.0),
+            "busiest_weekday": fun.get("busiest_weekday", ""),
+            "busiest_day": fun.get("busiest_day", {}),
+            "coffee_cups": fun.get("coffee_cups", 0),
+        },
         "top_keywords": (rep.get("top_keywords") or [])[:15],
         "projects_safe": (rep.get("projects_safe") or [])[:8],
         "monthly_samples": monthly_samples,

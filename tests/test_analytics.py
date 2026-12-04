@@ -108,6 +108,7 @@ class TestSanitizer(unittest.TestCase):
         self.assertNotIn("/Users/alice", text_dump)
         self.assertTrue(digest["monthly_samples"])
         self.assertTrue(digest["notable_sessions"])
+        self.assertIn("fun_summary", digest)
         self.assertNotIn("snippet_raw", digest["late_night"]["latest_moment"])
 
 
@@ -495,6 +496,46 @@ class TestAnalytics(unittest.TestCase):
         self.assertEqual(report.overview["estimated_tokens"], 11_000_000)
         # Codex/GPT: 1M uncached * $2.50 + 9M cached * $0.25 + 1M output * $10.00 = $14.75
         self.assertAlmostEqual(report.overview["estimated_cost_usd"], 14.75, places=2)
+
+    def test_generic_catchphrases_filtered_with_fallback(self) -> None:
+        sessions = [
+            SessionRecord(
+                session_id="cp-1",
+                source="codex",
+                source_label="Codex CLI",
+                started_at="2026-10-10T10:00:00+08:00",
+                model_family="Codex/GPT",
+                messages=[
+                    MessageRecord(role="user", text="可以", timestamp="2026-10-10T10:00:00+08:00"),
+                    MessageRecord(role="user", text="可以", timestamp="2026-10-10T10:01:00+08:00"),
+                    MessageRecord(role="user", text="好的", timestamp="2026-10-10T10:02:00+08:00"),
+                    MessageRecord(role="user", text="好的", timestamp="2026-10-10T10:03:00+08:00"),
+                    MessageRecord(role="user", text="先跑单测", timestamp="2026-10-10T10:04:00+08:00"),
+                    MessageRecord(role="user", text="先跑单测", timestamp="2026-10-10T10:05:00+08:00"),
+                ],
+            )
+        ]
+        report = analyze_sessions(sessions, year=2026)
+        phrases = [c["phrase"] for c in report.tone["catchphrases"]]
+        self.assertEqual(phrases[0], "先跑单测")
+        self.assertNotIn("可以", phrases)
+
+        # 若全为泛化确认词，兜底保留以防卡片留空
+        only_generic = [
+            SessionRecord(
+                session_id="cp-2",
+                source="codex",
+                source_label="Codex CLI",
+                started_at="2026-10-11T10:00:00+08:00",
+                model_family="Codex/GPT",
+                messages=[
+                    MessageRecord(role="user", text="可以", timestamp="2026-10-11T10:00:00+08:00"),
+                    MessageRecord(role="user", text="可以", timestamp="2026-10-11T10:01:00+08:00"),
+                ],
+            )
+        ]
+        fallback_report = analyze_sessions(only_generic, year=2026)
+        self.assertEqual(fallback_report.tone["catchphrases"][0]["phrase"], "可以")
 
 
 class TestCLI(unittest.TestCase):

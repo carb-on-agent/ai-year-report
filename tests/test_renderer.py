@@ -173,6 +173,9 @@ class TestRenderer(unittest.TestCase):
             'data-export="9:16"',
             'data-export="16:9"',
             'id="copyShareBtn"',
+            "drawRoastBanner",
+            "API 等价账单",
+            "maskSensitive",
         ):
             self.assertIn(marker, html)
 

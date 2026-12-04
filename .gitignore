@@ -11,6 +11,7 @@ venv/
 *.local.*
 
 # 禁止提交任何个人生成的年度报告或脱敏中间文件
+.ai-year-report-tmp/
 ai-year-report-*.html
 ai-year-report-*.png
 ai-year-report-*.json

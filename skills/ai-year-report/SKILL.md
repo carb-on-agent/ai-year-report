@@ -9,21 +9,43 @@ compatibility: Python 3.9+ standard library only (macOS, Linux, Windows)
 
 # AI Year Report
 
-在当前工作目录执行一次。将 `<skill_dir>` 替换为本文件所在目录，`<YYYY>` 替换为用户指定的年份，默认当年。macOS 和 Linux 使用 `python3`，Windows 将命令开头的 `python3` 换成 `python`。
+用户只需一句话触发，无需追问额外参数。将 `<skill_dir>` 替换为本文件所在目录，`<YYYY>` 替换为用户指定的年份（默认当年）。macOS 和 Linux 使用 `python3`，Windows 将 `python3` 换成 `python`。
+
+## 执行流程（默认带 AI 专属年度评语）
+
+1. **扫描本机日志并导出脱敏摘要**（在当前工作目录执行一次）：
 
 ```sh
-python3 "<skill_dir>/scripts/run.py" --year <YYYY> --output ./ai-year-report-<YYYY>.html --no-open
+python3 "<skill_dir>/scripts/run.py" --year <YYYY> --json-out ./.ai-year-report-tmp/report.json --digest-out ./.ai-year-report-tmp/digest.json --output ./.ai-year-report-tmp/preview.html --no-png --no-open
 ```
 
-若输出显示 **0 次会话**，直接提示用户更换 `--year`，或通过 `--extra-file` 提供 ChatGPT 或 Cherry Studio 的导出文件。
+若输出显示 **0 次会话**，清理 `./.ai-year-report-tmp/`，直接提示用户更换 `--year`，或通过 `--extra-file` 提供 ChatGPT 或 Cherry Studio 的导出文件。
 
-找到会话后，将实际生成的 `./ai-year-report-<YYYY>.png` 和同名离线 HTML 以相对路径交给用户。默认海报为 3:4 暗黑霓虹版。若命令提示跳过 PNG，说明原因，并提示从 HTML 中保存高清 PNG。
+2. **撰写定制年度评语**：读取 `./.ai-year-report-tmp/digest.json`（已严格脱敏），将 JSON 写入 `./.ai-year-report-tmp/commentary.json`：
 
-仅在用户明确提出时追加相应参数。
+```json
+{
+  "persona_title": "4到6字高辨识度中文年度人格",
+  "roast_line": "1句24到46字结合真实数据反差的毒舌或走心年度评语",
+  "share_copy": "2到3行适合发朋友圈或小红书的短文案，末尾附一句评论区互动钩子"
+}
+```
 
-- `--ratio` 可选 `3:4`、`9:16` 或 `16:9`。
-- `--theme` 可选 `cyber`、`netease`、`light` 或 `terminal`。
-- `--sources` 接受逗号分隔的来源名，如 `claude_code,codex,antigravity,cursor`。
-- `--extra-file` 导入用户指定的聊天导出文件，可重复传入。
+评语只引用摘要中的真实数字，不编造事实，不出现任何路径、项目名或原始对话片段。
+
+3. **秒级重渲染最终海报并清理临时目录**：
+
+```sh
+python3 "<skill_dir>/scripts/run.py" --from-json ./.ai-year-report-tmp/report.json --commentary ./.ai-year-report-tmp/commentary.json --output ./ai-year-report-<YYYY>.html --no-open
+```
+
+随后删除 `./.ai-year-report-tmp/`，将实际生成的 `./ai-year-report-<YYYY>.png` 和同名离线 HTML 以相对路径交给用户。默认海报为 3:4 暗黑霓虹版；若命令提示跳过 PNG，说明原因并提示在 HTML 中保存高清 PNG。
+
+## 可选参数（仅在用户明确要求时追加）
+
+- `--ratio` 可选 `3:4`、`9:16` 或 `16:9`（加在第 3 步）。
+- `--theme` 可选 `cyber`、`netease`、`light` 或 `terminal`（加在第 3 步）。
+- `--sources` 接受逗号分隔的来源名，如 `claude_code,codex,antigravity,cursor`（加在第 1 步）。
+- `--extra-file` 导入用户指定的聊天导出文件，可重复传入（加在第 1 步）。
 
 所有日志仅在本机处理。绝不上传原始日志，绝不在回复中粘贴原始对话或真实项目路径。

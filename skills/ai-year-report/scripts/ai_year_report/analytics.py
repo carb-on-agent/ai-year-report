@@ -102,6 +102,19 @@ _EN_STOPWORDS = frozenset(
         "warning", "command", "stdout", "stderr", "exit", "meta", "config", "option",
         "options", "mode", "state", "context", "session", "sessions", "system",
         "assistant", "role", "body", "header", "headers", "response", "request",
+        "seconds", "wall", "button", "script", "source", "src", "max_output_tokens",
+        "completed", "retained", "cmd", "elapsed", "total", "count",
+    }
+)
+
+# 过于泛化的纯确认类口水词（优先过滤，避免全员撞词「可以/好的/继续」）
+_GENERIC_CATCHPHRASES = frozenset(
+    {
+        "可以", "可以的", "好的", "好吧", "行", "行的", "嗯", "嗯嗯",
+        "然后", "继续", "开始", "开始吧", "确认", "同意", "没问题",
+        "收到", "知道了", "明白", "是的", "对的", "好", "谢谢", "谢谢你",
+        "辛苦了", "ok", "okay", "yes", "yep", "yup", "sure", "lgtm",
+        "continue", "proceed", "done", "go", "go ahead", "thanks", "thank you",
     }
 )
 
@@ -324,9 +337,16 @@ def _extract_catchphrases(user_texts: Sequence[str], limit: int = 6) -> List[Dic
         if 2 <= len(clause) <= 14 and "[REDACTED" not in clause:
             counter[clause] += 1
 
-    # 仅保留出现 >= 2 次的真正“口头禅”
-    top = [{"phrase": p, "count": c} for p, c in counter.most_common(limit * 2) if c >= 2]
-    return top[:limit]
+    # 仅保留出现 >= 2 次的真正“口头禅”，优先过滤纯确认类泛化短句
+    meaningful = [
+        {"phrase": p, "count": c}
+        for p, c in counter.most_common(limit * 6)
+        if c >= 2 and p.lower() not in _GENERIC_CATCHPHRASES
+    ]
+    if meaningful:
+        return meaningful[:limit]
+    fallback = [{"phrase": p, "count": c} for p, c in counter.most_common(limit * 2) if c >= 2]
+    return fallback[:limit]
 
 
 def _extract_keywords(user_texts: Sequence[str], limit: int = 20) -> List[Dict[str, Any]]:
@@ -518,34 +538,43 @@ def _build_default_commentary(
         else f"{year} 年还没有检测到足够的对话记录，随时开启你的 AI 协作之旅"
     )
 
-    # 按最突出的行为数据生成毒舌/走心金句
+    # 按最突出的行为反差生成离线默认评语（仅引用真实统计数据）
+    polite_pct = round(float(tone.get("polite_ratio") or 0.0) * 100.0, 1)
+    latest_time = latest.get("time") or ""
     if total_turns == 0:
         roast_line = "这一年的聊天记录干净得像刚重装完系统，明年记得多让 AI 帮你加点班。"
+    elif late_sessions >= 5 and polite_pct >= 70.0 and latest_time:
+        roast_line = (
+            f"最晚 {latest_time} 还在敲回车，却保持了 {polite_pct:.1f}% 礼貌率——熬夜加班也不忘温柔对待硅基搭子。"
+        )
+    elif late_sessions >= 5 and tone["impatient_count"] >= 10:
+        roast_line = (
+            f"全年 {late_sessions} 次凌晨 0–5 点开工，还顺手纠偏了 {tone['impatient_count']} 次——机房的灯全靠你和 AI 熬亮。"
+        )
     elif late_sessions >= 5:
         roast_line = (
-            f"全年 {late_sessions} 次凌晨 0–5 点还在狂敲 Prompt，你不是在用 AI，你是在帮机房值夜班。"
+            f"全年 {late_sessions} 次凌晨 0–5 点发指令，最晚干到 {latest_time or '凌晨'}，你的生物钟大概长在机房里。"
         )
     elif tone["impatient_count"] > tone["polite_count"] and tone["impatient_count"] >= 3:
         roast_line = (
-            f"今年对 AI 说了 {tone['impatient_count']} 次「不对/重来」，却只说了 {tone['polite_count']} 次「谢谢」——硅基打工人申请工伤认定。"
+            f"今年对 AI 说了 {tone['impatient_count']} 次「不对/重来」，只说了 {tone['polite_count']} 次「谢谢」——硅基打工人申请加薪。"
         )
     elif books >= 1.0:
         roast_line = (
-            f"今年和 AI 共同产出的文字量相当于 {books:.2f} 套《三体》全集，顺便省下约 ${cost:.0f} 等价算力账单。"
+            f"今年和 AI 联手产出约 {books:.1f} 套《三体》全集的字数，API 等价算力 ${cost:,.0f}，妥妥的重度协作者。"
         )
     else:
         roast_line = (
-            f"全年 {total_turns} 轮对话、{overview['tool_calls']} 次工具调用，你已经熟练掌握了「动嘴指挥、AI 干活」的现代工程学。"
+            f"全年 {total_turns:,} 轮对话、{overview['tool_calls']:,} 次工具调用，早已把动嘴指挥、AI 干活练成肌肉记忆。"
         )
 
+    tok_total = int(overview.get("estimated_tokens") or 0)
+    tok_desc = f"消耗 {tok_total / 1e8:.2f} 亿 Token（API 等价约 ${cost:,.0f}）" if tok_total >= 1e8 else f"累计 {total_turns:,} 轮对话（≈ {books:.1f} 套《三体》）"
+    late_desc = f"，最晚干到 {latest_time}" if latest_time else ""
     share_copy = (
-        f"我的 {year} AI 年度账单出炉：年度人格【{persona['title']}】（{style_label}）\n"
-        f"消耗 {overview['estimated_tokens'] / 1e8:.2f} 亿 Token（≈ {books:.1f} 套《三体》），主力模型 {top_model}（{top_model_pct:.1f}%）。\n"
-        f"评论区晒出你的 Token 量和礼貌率，看看谁才是真·赛博包工头 👇 #AIWrapped{year}"
-        if overview.get("estimated_tokens", 0) >= 1e8
-        else f"我的 {year} AI 年度账单出炉：年度人格【{persona['title']}】（{style_label}）\n"
-        f"累计 {total_turns:,} 轮对话，主力模型 {top_model}（{top_model_pct:.1f}%），文字量 ≈ {books:.1f} 套《三体》。\n"
-        f"评论区晒出你的 Token 量和礼貌率，看看谁才是真·赛博包工头 👇 #AIWrapped{year}"
+        f"我的 {year} AI 年度报告：年度人格【{persona['title']}】（{style_label}）\n"
+        f"{tok_desc}{late_desc}，礼貌率 {polite_pct:.1f}%，主力模型 {top_model}。\n"
+        f"评论区晒出你的 Token 量和礼貌率，看看谁先把 AI 订阅费薅回本 👇 #AIYearReport{year}"
     )
 
     highlights: List[Dict[str, str]] = []
