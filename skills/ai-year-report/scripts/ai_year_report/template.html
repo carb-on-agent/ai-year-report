@@ -214,17 +214,30 @@
     100% { transform: translate(26px, 22px) scale(1.14); }
   }
   @keyframes storyRise {
-    0% { opacity: 0; transform: translateY(22px) scale(0.97); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
+    0% { opacity: 0; transform: translateY(12px); }
+    100% { opacity: 1; transform: translateY(0); }
   }
   @keyframes storyPop {
     0% { opacity: 0; transform: scale(0.86); }
     100% { opacity: 1; transform: scale(1); }
   }
   @keyframes storyForge {
-    0% { opacity: 0; filter: blur(5px) brightness(2.0); }
-    50% { opacity: 0.88; filter: blur(0.6px) brightness(1.3); }
-    100% { opacity: 0.88; filter: blur(0) brightness(1.04); }
+    0% {
+      opacity: 0;
+      filter: blur(2.2px) brightness(1.42);
+      -webkit-mask-position: 100% 0;
+      mask-position: 100% 0;
+    }
+    18% {
+      opacity: 1;
+      filter: blur(1.0px) brightness(1.22);
+    }
+    100% {
+      opacity: 1;
+      filter: blur(0) brightness(1);
+      -webkit-mask-position: 0% 0;
+      mask-position: 0% 0;
+    }
   }
   @keyframes cueFloat {
     0%, 100% { transform: translateY(0); opacity: 0.78; }
@@ -332,13 +345,31 @@
 
   .s-anim {
     opacity: 0;
-    animation: storyRise 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: storyRise 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     animation-delay: var(--d, 0ms);
   }
   .s-pop {
     opacity: 0;
-    animation: storyForge 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    animation-delay: var(--d, 1060ms);
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 38%, transparent 56%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 38%, transparent 56%, transparent 100%);
+    -webkit-mask-size: 280% 100%;
+    mask-size: 280% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+    animation: storyForge 760ms cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+    animation-delay: var(--d, 620ms);
+  }
+  .story-body.exiting .s-mega {
+    opacity: 0 !important;
+    filter: blur(3.5px) brightness(1.35);
+    transition: opacity 210ms ease-out, filter 210ms ease-out;
+  }
+  .story-body.exiting > :not(.s-mega) {
+    opacity: 0 !important;
+    transform: translateY(8px);
+    transition: opacity 180ms ease-out, transform 180ms ease-out;
   }
   .s-reveal-cue {
     position: relative;
@@ -2828,6 +2859,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       this.burstDur = 420;
       this.burstT = 0;
       this.burstDoneCb = null;
+      this.exitT = 0;
       this.heroCenterX = 0;
       this.heroCenterY = 0.12;
       this.reducedMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -2923,6 +2955,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
         uniform float u_time;
         uniform float u_morph;
         uniform float u_slideElapsed;
+        uniform float u_exit;
         uniform float u_burst;
         uniform vec2 u_pointer;
         uniform float u_pixelRatio;
@@ -2935,12 +2968,13 @@ const REPORT = /*__WRAPPED_DATA__*/;
         void main() {
           float isGlyph = step(0.5, a_glyph);
           float isEdge = step(1.5, a_glyph);
-          float morphDur = isGlyph > 0.5 ? 0.78 : 1.05;
-          float stagger = isGlyph > 0.5 ? (a_xNorm * 0.14 + a_seed * 0.10) : (a_seed * 0.22);
+          float morphDur = isGlyph > 0.5 ? 0.86 : 1.12;
+          float stagger = isGlyph > 0.5 ? (a_xNorm * 0.16 + a_seed * 0.12) : (a_seed * 0.22);
           float rawP = isGlyph > 0.5
             ? clamp((u_slideElapsed / morphDur - stagger) / max(0.01, 1.0 - stagger), 0.0, 1.0)
             : clamp((u_morph - stagger) / max(0.01, 1.0 - stagger), 0.0, 1.0);
-          float eased = 1.0 - pow(1.0 - rawP, 3.0);
+          // 平滑五次缓动：起飞柔顺、落笔无刹车顿挫
+          float eased = rawP * rawP * rawP * (rawP * (rawP * 6.0 - 15.0) + 10.0);
           vec3 pos = mix(a_fromPos, a_toPos, eased);
 
           float burst = sin(eased * 3.14159265);
@@ -2948,45 +2982,51 @@ const REPORT = /*__WRAPPED_DATA__*/;
           float sparkBoost = 0.0;
 
           if (isGlyph > 0.5) {
-            // 切幕时文字粒子打散成 3D 螺旋星流，精准吸附锁形为新文字
-            float swirlA = a_seed * 6.2831853 + a_xNorm * 4.2 + u_time * 1.6;
-            float swirlAmp = 0.46 * burst;
+            // 柔和 3D 丝带状流光轨迹，告别凌乱飞散
+            float swirlA = a_seed * 6.2831853 + a_xNorm * 3.14159265 + u_time * 1.1;
+            float swirlAmp = 0.28 * burst;
             pos.x += cos(swirlA) * swirlAmp;
-            pos.y += sin(swirlA * 1.25) * swirlAmp * 0.75;
-            pos.z += ((a_seed - 0.36) * 2.15) * burst;
+            pos.y += sin(swirlA * 1.15) * swirlAmp * 0.65;
+            pos.z += ((a_seed - 0.42) * 1.45) * burst;
 
-            // 左到右结晶扫光（在 0.88s ~ 1.24s 扫过刚拼好的粒子文字）
-            float wave = exp(-pow((u_slideElapsed - 0.88 - a_xNorm * 0.28) / 0.14, 2.0));
-            sparkBoost = wave * 1.15;
+            // 与 CSS 羽化遮罩 1:1 同步的左到右「粒子融墨」波前（0.62s ~ 1.40s）
+            float meltStart = 0.62 + a_xNorm * 0.46;
+            float solidT = smoothstep(meltStart, meltStart + 0.36, u_slideElapsed);
 
-            if (u_slideElapsed > 1.26) {
-              float post = u_slideElapsed - 1.26;
-              if (isEdge > 0.5) {
-                if (a_seed > 0.66) {
-                  // 34% 边缘粒子化作从笔画顶部轻盈升腾的星尘余烬
-                  float cycle = fract(post * (0.20 + a_seed * 0.16) + a_seed * 3.7);
-                  pos.y += cycle * (0.34 + a_seed * 0.28);
-                  pos.x += sin(cycle * 5.2 + a_seed * 20.0) * 0.055 * cycle;
-                  pos.z += cycle * 0.22;
-                  glyphAlpha = sin(cycle * 3.14159265) * 0.82;
-                } else {
-                  // 66% 边缘粒子紧贴文字轮廓持续流光闪烁
-                  pos.z += 0.02;
-                  glyphAlpha = 0.68 + 0.28 * sin(u_time * 3.4 + a_seed * 29.0);
-                }
-              } else {
-                // 内部填充粒子保留细腻星尘晶粒透光感
-                glyphAlpha = mix(1.0, 0.36, smoothstep(1.26, 1.65, u_slideElapsed));
-              }
-            } else {
-              // 0s ~ 1.26s 期间：纯粒子形态 100% 清晰拼出大字
-              glyphAlpha = 1.0;
+            // 柔和的结晶扫光只出现在波前交界处
+            float wave = exp(-pow((u_slideElapsed - (meltStart + 0.12)) / 0.15, 2.0));
+            sparkBoost = wave * 0.62;
+
+            // 连续平滑过渡：绝无 if 突变或瞬移
+            float edgeShimmer = 0.46 + 0.16 * sin(u_time * 2.6 + a_seed * 29.0);
+            float targetAlpha = isEdge > 0.5 ? edgeShimmer : 0.04;
+            glyphAlpha = mix(0.96, targetAlpha, solidT);
+
+            // 仅 26% 轮廓粒子按错峰时间从 lift=0 平缓剥离升腾，零瞬移
+            if (isEdge > 0.5 && a_seed > 0.74) {
+              float launchT = 1.12 + a_xNorm * 0.36 + (a_seed - 0.74) * 4.6;
+              float age = max(0.0, u_slideElapsed - launchT);
+              float cycle = fract(age * 0.22);
+              float liftGate = smoothstep(0.0, 0.18, age) * (1.0 - u_exit);
+              float lift = cycle * (0.28 + (a_seed - 0.74) * 0.75) * liftGate;
+              pos.y += lift;
+              pos.x += sin(cycle * 4.2 + a_seed * 19.0) * 0.04 * cycle * liftGate;
+              pos.z += lift * 0.35;
+              float emberAlpha = sin(cycle * 3.14159265) * 0.62;
+              glyphAlpha = mix(glyphAlpha, emberAlpha, liftGate);
+            }
+
+            // 切幕离场阶段（u_exit: 0 -> 1）：粒子在旧字原位平滑重燃，衔接下一幕丝滑飞散
+            if (u_exit > 0.001) {
+              glyphAlpha = mix(glyphAlpha, 0.96, u_exit);
+              sparkBoost += u_exit * 0.32;
+              pos.z += sin(a_seed * 12.0 + a_xNorm * 6.0) * 0.08 * u_exit;
             }
           } else {
             float swirlA = a_seed * 6.2831853 + u_time * 1.15;
-            pos.x += cos(swirlA) * burst * 0.26;
-            pos.y += sin(swirlA * 1.35) * burst * 0.26;
-            pos.z += sin(swirlA * 0.7) * burst * 0.34;
+            pos.x += cos(swirlA) * burst * 0.22;
+            pos.y += sin(swirlA * 1.35) * burst * 0.22;
+            pos.z += sin(swirlA * 0.7) * burst * 0.30;
             float cf = 0.022 + 0.016 * a_seed;
             float curlX = sin(pos.y * 2.1 + u_time * 0.85 + a_seed * 12.0) * cos(pos.z * 1.6 - u_time * 0.55);
             float curlY = cos(pos.x * 2.1 - u_time * 0.78 + a_seed * 9.0) * sin(pos.z * 1.7 + u_time * 0.62);
@@ -3006,11 +3046,11 @@ const REPORT = /*__WRAPPED_DATA__*/;
           vec2 toCursor = pos.xy - u_pointer;
           float cDist = length(toCursor);
           if (cDist > 0.001 && cDist < 0.72) {
-            float repulse = pow(1.0 - cDist / 0.72, 2.0) * (isGlyph > 0.5 ? 0.30 : 0.20);
+            float repulse = pow(1.0 - cDist / 0.72, 2.0) * (isGlyph > 0.5 ? 0.28 : 0.20);
             pos.xy += (toCursor / cDist) * repulse;
-            pos.z += repulse * 0.48;
-            sparkBoost += repulse * 1.8;
-            if (isGlyph > 0.5) glyphAlpha = max(glyphAlpha, repulse * 2.2);
+            pos.z += repulse * 0.45;
+            sparkBoost += repulse * 1.4;
+            if (isGlyph > 0.5) glyphAlpha = max(glyphAlpha, repulse * 2.0);
           }
 
           // 终章揭晓：粒子向外炸散拉开星幕
@@ -3026,17 +3066,17 @@ const REPORT = /*__WRAPPED_DATA__*/;
 
           float dist = max(1.15, -mvPos.z);
           float twinkle = isGlyph > 0.5
-            ? (0.86 + 0.14 * sin(u_time * (3.0 + a_seed * 2.4) + a_seed * 31.0))
+            ? (0.88 + 0.12 * sin(u_time * (2.6 + a_seed * 2.2) + a_seed * 31.0))
             : (0.74 + 0.26 * sin(u_time * (2.4 + a_seed * 3.0) + a_seed * 37.7));
-          float baseScale = isGlyph > 0.5 ? (a_size * 17.5) : (a_size * u_pointScale);
-          gl_PointSize = clamp((baseScale * u_pixelRatio) / dist * (1.0 + burst * 0.28 + sparkBoost * 0.45), 2.2 * u_pixelRatio, 54.0);
+          float baseScale = isGlyph > 0.5 ? (a_size * 14.8) : (a_size * u_pointScale);
+          gl_PointSize = clamp((baseScale * u_pixelRatio) / dist * (1.0 + burst * 0.18 + sparkBoost * 0.28), 2.0 * u_pixelRatio, 48.0);
 
           vec3 col = mix(a_fromCol, a_toCol, eased);
-          v_color = mix(col, vec3(1.0), clamp(sparkBoost * 0.48, 0.0, 0.72));
+          v_color = mix(col, vec3(1.0), clamp(sparkBoost * 0.38, 0.0, 0.62));
           float depthFade = clamp(1.42 - (dist - 2.3) * 0.14, 0.28, 1.0);
           float burstFade = 1.0 - smoothstep(0.55, 1.0, u_burst);
           v_alpha = depthFade * twinkle * tunnelFade * glyphAlpha * burstFade;
-          v_spark = clamp(a_spark + sparkBoost, 0.0, 1.4);
+          v_spark = clamp(a_spark + sparkBoost, 0.0, 1.3);
           v_glyph = isGlyph;
         }
       `;
@@ -3057,22 +3097,23 @@ const REPORT = /*__WRAPPED_DATA__*/;
           float d = length(uv) * 2.0;
           if (d > 1.0) discard;
 
-          float core = exp(-d * d * (v_glyph > 0.5 ? 6.4 : 9.0));
-          float halo = pow(1.0 - d, v_glyph > 0.5 ? 2.0 : 2.5) * (v_glyph > 0.5 ? 0.68 : 0.58);
+          float core = exp(-d * d * (v_glyph > 0.5 ? 7.2 : 9.0));
+          float halo = pow(1.0 - d, v_glyph > 0.5 ? 2.2 : 2.5) * (v_glyph > 0.5 ? 0.52 : 0.58);
 
           // 电影级十字星芒（高能粒子与文字结晶瞬间呈现光学星芒）
-          float flareAmt = smoothstep(0.60, 1.25, v_spark);
+          float flareAmt = smoothstep(0.68, 1.25, v_spark);
           float rayH = exp(-abs(uv.y) * 24.0) * exp(-abs(uv.x) * 4.2);
           float rayV = exp(-abs(uv.x) * 24.0) * exp(-abs(uv.y) * 4.2);
-          float starburst = (rayH + rayV) * 0.65 * flareAmt;
+          float starburst = (rayH + rayV) * 0.55 * flareAmt;
 
           if (u_lightTheme > 0.5) {
-            vec3 tint = v_glyph > 0.5 ? mix(v_color * 0.55, v_color * 0.85, core) : mix(v_color * 0.76, v_color * 1.06, core);
-            float a = clamp((core * (v_glyph > 0.5 ? 1.0 : 0.88) + halo * 0.42 + starburst * 0.45) * v_alpha * (v_glyph > 0.5 ? 0.96 : 0.78), 0.0, 0.98);
+            vec3 tint = v_glyph > 0.5 ? mix(v_color * 0.58, v_color * 0.88, core) : mix(v_color * 0.76, v_color * 1.06, core);
+            float a = clamp((core * (v_glyph > 0.5 ? 0.92 : 0.88) + halo * 0.36 + starburst * 0.40) * v_alpha * (v_glyph > 0.5 ? 0.88 : 0.78), 0.0, 0.96);
             gl_FragColor = vec4(tint, a);
           } else {
-            vec3 glowCol = mix(v_color, vec3(1.0), clamp(core * (v_glyph > 0.5 ? 0.44 : 0.68) + starburst * 0.52, 0.0, 0.92));
-            float a = clamp((core * 1.0 + halo * 0.70 + starburst * 0.85) * v_alpha * (v_glyph > 0.5 ? 1.0 : 0.92), 0.0, 1.0);
+            // 匹配实心大字的纯粹霓虹色与亮度，实现零色差融墨过渡
+            vec3 glowCol = mix(v_color, vec3(1.0), clamp(core * (v_glyph > 0.5 ? 0.22 : 0.62) + starburst * 0.48, 0.0, 0.78));
+            float a = clamp((core * (v_glyph > 0.5 ? 0.76 : 0.98) + halo * (v_glyph > 0.5 ? 0.46 : 0.64) + starburst * 0.72) * v_alpha * (v_glyph > 0.5 ? 0.95 : 0.90), 0.0, 1.0);
             gl_FragColor = vec4(glowCol, a);
           }
         }
@@ -3156,6 +3197,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
         u_time: gl.getUniformLocation(pProg, "u_time"),
         u_morph: gl.getUniformLocation(pProg, "u_morph"),
         u_slideElapsed: gl.getUniformLocation(pProg, "u_slideElapsed"),
+        u_exit: gl.getUniformLocation(pProg, "u_exit"),
         u_burst: gl.getUniformLocation(pProg, "u_burst"),
         u_pointer: gl.getUniformLocation(pProg, "u_pointer"),
         u_pixelRatio: gl.getUniformLocation(pProg, "u_pixelRatio"),
@@ -3276,6 +3318,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const bgN = this.bgCount;
       const N = this.glCount;
 
+      this.exitT = 0;
       if (immediate) {
         this.fromPos.set(form.pos, 0);
         this.toPos.set(form.pos, 0);
@@ -3283,12 +3326,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
         const prevElapsed = Math.max(0, (performance.now() - (this.slideStart || 0)) * 0.001);
         for (let i = 0; i < N; i++) {
           const isG = i >= bgN;
-          const dur = isG ? 0.78 : 1.05;
-          const stag = isG ? (this.xNorms[i] * 0.14 + this.seeds[i] * 0.10) : (this.seeds[i] * 0.22);
+          const dur = isG ? 0.86 : 1.12;
+          const stag = isG ? (this.xNorms[i] * 0.16 + this.seeds[i] * 0.12) : (this.seeds[i] * 0.22);
           const rawP = isG
             ? Math.max(0, Math.min(1, (prevElapsed / dur - stag) / Math.max(0.01, 1 - stag)))
             : Math.max(0, Math.min(1, (Math.max(0, Math.min(1, this.morphT)) - stag) / Math.max(0.01, 1 - stag)));
-          const eased = 1 - Math.pow(1 - rawP, 3);
+          const eased = rawP * rawP * rawP * (rawP * (rawP * 6 - 15) + 10);
           const i3 = i * 3;
           this.fromPos[i3] = this.fromPos[i3] + (this.toPos[i3] - this.fromPos[i3]) * eased;
           this.fromPos[i3 + 1] = this.fromPos[i3 + 1] + (this.toPos[i3 + 1] - this.fromPos[i3 + 1]) * eased;
@@ -3650,8 +3693,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
         gl.disableVertexAttribArray(this.lLoc.a_col);
       }
 
-      // 2) 文字锁形结晶瞬间的径向能量冲击波光环（从大字中心扩散，终章双光环）
-      if (slideElapsed > 0.84 && slideElapsed < 2.35 && !this.reducedMotion) {
+      // 2) 文字结晶波前的轻柔径向光环（从大字中心柔和扩散，终章双光环）
+      if (slideElapsed > 0.76 && slideElapsed < 2.15 && !this.reducedMotion) {
         const pal = getTheme3DPalette(this.theme, this.slideIdx);
         const rc = this.slideIdx === 3 ? pal.rgb[1] : pal.rgb[0];
         gl.useProgram(this.rProg);
@@ -3663,12 +3706,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
         gl.enableVertexAttribArray(this.rLoc.a_unit);
         gl.vertexAttribPointer(this.rLoc.a_unit, 2, gl.FLOAT, false, 0, 0);
 
-        const rings = this.slideIdx === STORY_SLIDE_COUNT - 1 ? [0.88, 1.08] : [0.88];
+        const rings = this.slideIdx === STORY_SLIDE_COUNT - 1 ? [0.78, 1.0] : [0.78];
         rings.forEach((delay) => {
-          const rp = Math.max(0, Math.min(1, (slideElapsed - delay) / 0.95));
+          const rp = Math.max(0, Math.min(1, (slideElapsed - delay) / 1.05));
           if (rp > 0 && rp < 1) {
-            const rad = 0.16 + (1 - Math.pow(1 - rp, 3)) * 2.55;
-            const ra = (1 - rp) * (1 - rp) * (isLight ? 0.34 : 0.52);
+            const rad = 0.16 + (1 - Math.pow(1 - rp, 3)) * 2.45;
+            const ra = (1 - rp) * (1 - rp) * (isLight ? 0.24 : 0.36);
             gl.uniform1f(this.rLoc.u_radius, rad);
             gl.uniform1f(this.rLoc.u_ringAlpha, ra);
             gl.drawArrays(gl.LINE_LOOP, 0, this.ringSegs);
@@ -3689,6 +3732,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       gl.uniform1f(this.pLoc.u_time, this.timeSec);
       gl.uniform1f(this.pLoc.u_morph, this.morphT);
       gl.uniform1f(this.pLoc.u_slideElapsed, this.reducedMotion ? 1.8 : slideElapsed);
+      gl.uniform1f(this.pLoc.u_exit, this.exitT || 0);
       gl.uniform1f(this.pLoc.u_burst, this.burstT);
       gl.uniform2f(this.pLoc.u_pointer, ptrWx, ptrWy);
       gl.uniform1f(this.pLoc.u_pixelRatio, this.dpr || 1);
@@ -3974,7 +4018,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
     if (idx === 0) {
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L(`${year} 和 AI 一起`, `${year} With AI`)}</div>
-        <div class="s-mega s-pop" style="--d:1060ms">${fmtNum(ov.active_days || 0)}<span class="s-mega-unit">${L("天", "days")}</span></div>
+        <div class="s-mega s-pop" style="--d:620ms">${fmtNum(ov.active_days || 0)}<span class="s-mega-unit">${L("天", "days")}</span></div>
         <div class="s-divider s-anim" style="--d:1120ms"></div>
         <div class="s-metrics s-anim" style="--d:1180ms">
           <div class="s-metric"><div class="s-metric-val" data-count-to="${Number(ov.total_sessions || 0)}">0</div><div class="s-metric-lbl">${L("聊天次数", "Total Chats")}</div></div>
@@ -3997,7 +4041,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const rightLbl = savedDays >= 1 ? L("省下时间", "Time Saved") : L("AI 回复字数比", "AI Reply Ratio");
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L("这一年用掉", "Total Usage")}</div>
-        <div class="s-mega s-pop" style="--d:1060ms;font-size:60px">${escHtml(fmtTokensZh(ov.estimated_tokens || 0))}<span class="s-mega-unit" style="font-size:20px">${L("Token", "Tokens")}</span></div>
+        <div class="s-mega s-pop" style="--d:620ms;font-size:60px">${escHtml(fmtTokensZh(ov.estimated_tokens || 0))}<span class="s-mega-unit" style="font-size:20px">${L("Token", "Tokens")}</span></div>
         <div class="s-sub s-anim" style="--d:1120ms">${escHtml(bookText)}</div>
         <div class="s-divider s-anim" style="--d:1170ms"></div>
         <div class="s-metrics s-anim" style="--d:1220ms">
@@ -4029,7 +4073,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const sourceItems = sources.slice(0, 4).map(s => `<span class="s-inline-item">${escHtml(s.label)} <strong style="color:var(--story-text)">${Number(s.pct || 0).toFixed(0)}%</strong></span>`).join("");
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L("最常用的模型", "Most Used Model")}</div>
-        <div class="s-mega s-pop" style="--d:1060ms;font-size:56px">${escHtml(d.topModel.family)}<span class="s-mega-unit" style="font-size:24px">${Number(d.topModel.displayPct || 0).toFixed(1)}%</span></div>
+        <div class="s-mega s-pop" style="--d:620ms;font-size:56px">${escHtml(d.topModel.family)}<span class="s-mega-unit" style="font-size:24px">${Number(d.topModel.displayPct || 0).toFixed(1)}%</span></div>
         <div class="s-bars s-anim" style="--d:1140ms">${barsHtml || `<div class="s-metric-lbl">${L("暂无模型数据", "No model data")}</div>`}</div>
         ${sourceItems ? `<div class="s-divider s-anim" style="--d:1240ms"></div><div class="s-anim" style="--d:1290ms"><div class="s-metric-lbl" style="margin-top:0">${L("常用工具", "Top Tools")}</div><div class="s-inline-list">${sourceItems}</div></div>` : ""}`;
     } else if (idx === 3) {
@@ -4048,7 +4092,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
           : "");
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L("熬得最晚的一晚", "Latest Night")}</div>
-        <div class="s-mega accent2 s-pop" style="--d:1060ms;font-size:74px">${escHtml(d.latest.time || "--:--")}</div>
+        <div class="s-mega accent2 s-pop" style="--d:620ms;font-size:74px">${escHtml(d.latest.time || "--:--")}</div>
         <div class="s-sub s-anim" style="--d:1120ms">${escHtml(latestDateText)}${L(`熬夜占 ${dp.late}% · 最忙 ${String(peakH).padStart(2, "0")}:00`, `Late Nights ${dp.late}% · Peak ${String(peakH).padStart(2, "0")}:00`)}</div>
         <div class="s-anim" style="--d:1160ms">
           <div class="s-spectrum">${bars}</div>
@@ -4063,7 +4107,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
     } else if (idx === 4) {
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L("在 AI 眼里你是", "Your AI Vibe")}</div>
-        <div class="s-mega s-pop" style="--d:1060ms;font-size:50px">${escHtml(styleLabel)}</div>
+        <div class="s-mega s-pop" style="--d:620ms;font-size:50px">${escHtml(styleLabel)}</div>
         <div class="s-anim" style="--d:1140ms;margin-top:16px">
           <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px;gap:8px">
             <span class="s-metric-val" style="font-size:34px">${d.politePct}%<span style="font-size:15px;font-weight:800;color:var(--story-sub);margin-left:6px">${L("很客气", "Polite")}</span></span>
@@ -4091,7 +4135,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
         : "";
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L(`${year} 年度总结`, `${year} Summary`)}${mbtiTag}</div>
-        <div class="s-mega s-pop" style="--d:1060ms;font-size:50px;line-height:1.08">${escHtml(d.personaTitle)}</div>
+        <div class="s-mega s-pop" style="--d:620ms;font-size:50px;line-height:1.08">${escHtml(d.personaTitle)}</div>
         ${roastHtml}
         <div class="s-divider s-anim" style="--d:1200ms"></div>
         <div class="s-metrics s-anim" style="--d:1240ms;gap:16px 16px">
@@ -4146,16 +4190,46 @@ const REPORT = /*__WRAPPED_DATA__*/;
     });
   }
 
-  function goToStorySlide(idx, immediate3D) {
+  let storyExitTimer = 0;
+  let storyExitActive = false;
+  let storyExitStart = 0;
+
+  function commitStorySlide(idx, immediate3D) {
+    storyExitActive = false;
+    const body = document.getElementById("storyBody");
+    if (body) body.classList.remove("exiting");
     storyIndex = Math.max(0, Math.min(STORY_SLIDE_COUNT - 1, idx));
     storyElapsed = 0;
     storyLastTick = performance.now();
     const heroText = renderStorySlide(storyIndex);
     updateStoryProgressBars();
     if (story3DEngine) {
+      story3DEngine.exitT = 0;
       const heroEl = document.querySelector("#storyBody .s-mega");
       story3DEngine.setSlide(storyIndex, Boolean(immediate3D), heroText, heroEl);
     }
+  }
+
+  function goToStorySlide(idx, immediate3D) {
+    const target = Math.max(0, Math.min(STORY_SLIDE_COUNT - 1, idx));
+    if (storyExitTimer) {
+      clearTimeout(storyExitTimer);
+      storyExitTimer = 0;
+      commitStorySlide(target, immediate3D);
+      return;
+    }
+    const body = document.getElementById("storyBody");
+    if (!immediate3D && storyOpen && body && body.children.length > 0 && story3DEngine && !story3DEngine.reducedMotion) {
+      storyExitActive = true;
+      storyExitStart = performance.now();
+      body.classList.add("exiting");
+      storyExitTimer = setTimeout(() => {
+        storyExitTimer = 0;
+        commitStorySlide(target, false);
+      }, 210);
+      return;
+    }
+    commitStorySlide(target, immediate3D);
   }
 
   function revealFinalPoster() {
@@ -4178,7 +4252,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
 
   function tickStory(now) {
     if (!storyOpen) return;
-    if (!storyPaused && storyIndex < STORY_SLIDE_COUNT - 1) {
+    if (storyExitActive && story3DEngine) {
+      story3DEngine.exitT = Math.min(1, (now - storyExitStart) / 210);
+    }
+    if (!storyPaused && !storyExitActive && storyIndex < STORY_SLIDE_COUNT - 1) {
       storyElapsed += Math.min(100, Math.max(0, now - storyLastTick));
       if (storyElapsed >= STORY_DURATION_MS) {
         goToStorySlide(storyIndex + 1);
@@ -4217,7 +4294,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
       engine.start(targetSlide);
     }
 
-    goToStorySlide(targetSlide, false);
+    commitStorySlide(targetSlide, false);
     cancelAnimationFrame(storyRaf);
     storyLastTick = performance.now();
     storyRaf = requestAnimationFrame(tickStory);
@@ -4225,6 +4302,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
 
   function closeStoryMode() {
     storyOpen = false;
+    storyExitActive = false;
+    if (storyExitTimer) { clearTimeout(storyExitTimer); storyExitTimer = 0; }
     cancelAnimationFrame(storyRaf);
     if (story3DEngine) story3DEngine.stop();
     const overlay = document.getElementById("storyOverlay");
