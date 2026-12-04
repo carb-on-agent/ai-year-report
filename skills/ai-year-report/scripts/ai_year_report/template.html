@@ -1068,25 +1068,25 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ? L("已隐藏", "Hidden")
       : `$${Math.round(costUsdNum).toLocaleString("en-US")}`;
 
-    // 16 型 AI-MBTI 四字母码 + 协同分（优先后端结果，兼容旧 JSON 客户端回算）
-    let aiMbti = fun.ai_mbti && fun.ai_mbti.code ? fun.ai_mbti : null;
-    if (!aiMbti) {
-      const peakHVal = late.peak_hour != null ? Number(late.peak_hour) : hourly.indexOf(Math.max(...hourly));
-      const isNight = Number(late.late_pct || 0) >= 12 || [0, 1, 2, 3, 4, 21, 22, 23].includes(peakHVal);
-      const isPolite = Number(tone.polite_ratio || 0.5) >= 0.55;
-      const isMono = Number(topModel.displayPct || 0) >= 60;
-      const isDeep = Number(longest.turns || 0) >= 50 || Number(ov.avg_turns_per_session || 0) >= 10;
-      const radarArr = Array.isArray(fun.radar) && fun.radar.length ? fun.radar : [];
-      const pScore = radarArr.length
-        ? Math.round(radarArr.reduce((s, r) => s + Number(r.score || 60), 0) / radarArr.length)
-        : Math.min(96, Math.max(58, Math.round(55 + Math.min(25, Number(ov.active_days || 0) / 10) + Math.min(16, politePct / 6))));
-      aiMbti = {
-        code: (isNight ? "N" : "D") + (isPolite ? "P" : "B") + (isMono ? "M" : "H") + (isDeep ? "S" : "F"),
-        axes_zh: [isNight ? "夜猫" : "白昼", isPolite ? "礼貌" : "甲方", isMono ? "专一" : "端水", isDeep ? "死磕" : "速战"],
-        axes_en: [isNight ? "Night" : "Day", isPolite ? "Polite" : "Boss", isMono ? "Mono" : "Hybrid", isDeep ? "Deep" : "Flash"],
-        power_score: pScore
-      };
+    // 公开透明的 5 维正向「AI 协同分」（优先后端结果，兼容旧 JSON 客户端按同一公式回算）
+    const synSat = (v, half) => (v > 0 ? Math.min(99, Math.max(1, Math.round(100 * (v / (v + half))))) : 0);
+    let synergyScore = Number.isFinite(Number(fun.synergy_score)) && fun.synergy_score !== undefined
+      ? Number(fun.synergy_score)
+      : null;
+    if (synergyScore === null) {
+      const turnsN = Number(ov.total_turns || 0);
+      if (turnsN <= 0) {
+        synergyScore = 0;
+      } else {
+        const sAct = synSat(Number(ov.active_days || 0), 90);
+        const sTok = synSat(Number(ov.estimated_tokens || 0), 50000000);
+        const sDep = synSat(Number(longest.turns || 0), 40);
+        const sTool = synSat(Number(ov.tool_calls || 0) / Math.max(1, turnsN), 2.0);
+        const sStr = synSat(Number(ov.longest_streak || 0), 14);
+        synergyScore = Math.min(99, Math.max(1, Math.round(sAct * 0.25 + sTok * 0.25 + sDep * 0.20 + sTool * 0.15 + sStr * 0.15)));
+      }
     }
+    const synergyBreakdown = Array.isArray(fun.synergy_breakdown) ? fun.synergy_breakdown : [];
     const holidayEgg = fun.holiday_egg && fun.holiday_egg.name ? fun.holiday_egg : null;
     const busiestDay = fun.busiest_day && fun.busiest_day.date ? fun.busiest_day : null;
     const rawAch = Array.isArray(fun.achievements) ? fun.achievements : [];
@@ -1108,14 +1108,14 @@ const REPORT = /*__WRAPPED_DATA__*/;
     }));
 
     const rawShareCopy = comm.share_copy ||
-      `我的 ${year} AI 年度报告：年度人格【${personaTitleRaw}】(${aiMbti.code})，总消耗 ${fmtTokensZh(ov.estimated_tokens)} Token，最晚用到 ${latest.time || "--:--"}，礼貌用语占比 ${politePct}%。\n评论区报出你的四字母代码和最晚时间 👇 #AIYearReport${year}`;
+      `我的 ${year} AI 年度报告：年度人格【${personaTitleRaw}】，AI 协同分 ${synergyScore}/100，总消耗 ${fmtTokensZh(ov.estimated_tokens)} Token，最晚用到 ${latest.time || "--:--"}，礼貌用语占比 ${politePct}%。\n评论区晒出你的 AI 协同分和最晚时间 👇 #AIYearReport${year}`;
     const shareCopy = maskSensitive
       ? rawShareCopy.replace(/（API\s*等价约?\s*\$[\d,.]+）/g, "").replace(/\$[\d,.]+/g, "***")
       : rawShareCopy;
     return {
       latest, longest, modelView, topModel, topSource, topPolite, topImp, topPhrase,
       politePct, aiOutChars, personaTitle, styleLabel, tierLabel, roastLine, heroTokenBadge,
-      costDisplay, coffeeCups, aiMbti, holidayEgg, busiestDay, topBadges, shareCopy
+      costDisplay, coffeeCups, synergyScore, synergyBreakdown, holidayEgg, busiestDay, topBadges, shareCopy
     };
   }
 
@@ -1449,8 +1449,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fill();
 
       const quoteText = d.roastLine ? (isEn() ? `"${d.roastLine}"` : `「${d.roastLine}」`) : "";
-      const mbtiCode = d.aiMbti && d.aiMbti.code ? ` · ${d.aiMbti.code}` : "";
-      const pTag = L(`年度人格 · ${d.personaTitle}${mbtiCode}`, `PERSONA · ${d.personaTitle}${mbtiCode}`);
+      const scoreSuffix = d.synergyScore > 0 ? L(` · 协同分 ${d.synergyScore}`, ` · ${d.synergyScore}/100`) : "";
+      const pTag = L(`年度人格 · ${d.personaTitle}${scoreSuffix}`, `PERSONA · ${d.personaTitle}${scoreSuffix}`);
       const pillH = isWide ? 36 : 38;
       const pillFont = `800 ${isWide ? 21 : 22}px ${font}`;
       ctx.font = pillFont;
@@ -2057,20 +2057,16 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const personaEn = EN_PERSONA_MAP[personaRaw] || personaRaw;
     const styleZh = tone.style_label || "冷静指挥官";
     const styleEn = EN_STYLE_MAP[styleZh] || styleZh;
-    const mbtiCode = d.aiMbti ? d.aiMbti.code : "NPHS";
-    const mbtiAxesZh = d.aiMbti && d.aiMbti.axes_zh ? d.aiMbti.axes_zh.join("·") : "";
-    const mbtiAxesEn = d.aiMbti && d.aiMbti.axes_en ? d.aiMbti.axes_en.join(" · ") : "";
-    const pScore = d.aiMbti ? d.aiMbti.power_score : 84;
+    const pScore = Number(d.synergyScore || 0);
     const roastQuote = d.roastLine ? `「${d.roastLine}」` : "";
     const activeDays = Number(ov.active_days || 0).toLocaleString("zh-CN");
     const turns = Number(ov.total_turns || 0).toLocaleString("zh-CN");
     const topModelStr = `${d.topModel.family}（${Number(d.topModel.displayPct || 0).toFixed(1)}%）`;
 
     const xhs = [
-      `测出我的 ${year} AI 性格码是【${mbtiCode} · ${personaRaw}】，结果被 AI 当场锐评……😭`,
+      `我的 ${year} AI 年度报告出炉：【${personaRaw}】AI 协同分 ${pScore}/100，被 AI 当场锐评……😭`,
       "",
       roastQuote ? `AI 锐评：${roastQuote}` : "",
-      `🧬 AI 性格码：${mbtiCode}${mbtiAxesZh ? `（${mbtiAxesZh}）` : ""} · 协同分 ${pScore}/100`,
       `⚡ 和 AI 一起 ${activeDays} 天 / ${turns} 轮对话，用掉 ${tokZh} Token${booksZh}${costZh}`,
       `🤖 最常用：${topModelStr} · ${d.topSource.label}`,
       `🌙 熬得最晚 ${latestTime}，${d.politePct}% 很客气，口头禅「${d.topPhrase.phrase}」`,
@@ -2078,21 +2074,19 @@ const REPORT = /*__WRAPPED_DATA__*/;
       `✨ 100% 本地离线统计，不上传原始对话！把这句发给 Claude Code / Cursor / Codex 即可生成同款：`,
       `npx skills add carb-on-agent/ai-year-report --skill ai-year-report`,
       "",
-      `👇 评论区报出你的四字母 AI 性格码 + 熬夜最晚时间，看看谁和我是同款！`,
+      `👇 评论区晒出你的 AI 协同分和熬夜最晚时间！`,
       `#AI年度报告 #ClaudeCode #Cursor #程序员日常 #AI工具`
     ].filter((line, idx, arr) => !(line === "" && arr[idx - 1] === "")).join("\n");
 
     const xCopy = [
-      `My ${year} AI Wrapped: ${mbtiCode} · ${personaEn} (${pScore}/100) 🤖⚡`,
+      `My ${year} AI Wrapped: ${personaEn} · AI Score ${pScore}/100 🤖⚡`,
       "",
-      `• AI-MBTI: ${mbtiCode}${mbtiAxesEn ? ` (${mbtiAxesEn})` : ""} · ${styleEn}`,
       `• Usage: ${tokEn} Tokens${booksEn}${costEn}`,
       `• Top Stack: ${d.topModel.family} (${Number(d.topModel.displayPct || 0).toFixed(1)}%) + ${d.topSource.label}`,
-      `• Latest Night: ${latestTime} · Polite: ${d.politePct}%`,
+      `• Latest Night: ${latestTime} · Polite: ${d.politePct}% (${styleEn})`,
       d.roastLine ? `• AI Roast: "${d.roastLine}"` : "",
       "",
-      `What's your 4-letter AI code? Reply with yours 👇`,
-      `100% local-first, zero pip deps:`,
+      `100% local-first, zero pip deps, open scoring formula:`,
       `npx skills add carb-on-agent/ai-year-report --skill ai-year-report`,
       `https://github.com/carb-on-agent/ai-year-report`,
       "",
@@ -2100,9 +2094,9 @@ const REPORT = /*__WRAPPED_DATA__*/;
     ].filter((line, idx, arr) => !(line === "" && arr[idx - 1] === "")).join("\n");
 
     const douyin = [
-      `测出我的 ${year} AI 性格码是 ${mbtiCode}【${personaRaw}】，协同分 ${pScore}！今年聊了 ${turns} 轮、用掉 ${tokZh} Token${costZh}！`,
+      `测出我的 ${year} AI 年度人格【${personaRaw}】，AI 协同分 ${pScore}/100！今年聊了 ${turns} 轮、用掉 ${tokZh} Token${costZh}！`,
       roastQuote ? `AI 当场锐评：${roastQuote}` : "",
-      `熬得最晚 ${latestTime}，${d.politePct}% 很客气——评论区报出你的四字母代码和咖啡杯数 PK 一下 👇`,
+      `熬得最晚 ${latestTime}，${d.politePct}% 很客气——评论区晒晒你的 AI 协同分和最晚时间 👇`,
       `GitHub 搜 ai-year-report 本地离线 1 分钟生成同款`,
       `#AI年度报告 #程序员 #人工智能 #打工人日常`
     ].filter(Boolean).join("\n");
@@ -4127,14 +4121,14 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const roastHtml = d.roastLine
         ? `<div class="s-roast-quote s-anim" style="--d:1140ms">${escHtml(d.roastLine)}</div>`
         : "";
-      const mbtiTag = d.aiMbti
-        ? ` · <span style="color:var(--story-a1);letter-spacing:0.06em">${escHtml(d.aiMbti.code)}</span> · ${L(`协同分 ${d.aiMbti.power_score}`, `${d.aiMbti.power_score}/100`)}`
+      const scoreTag = d.synergyScore > 0
+        ? ` · <span style="color:var(--story-a1)">${L(`AI 协同分 ${d.synergyScore}`, `AI Score ${d.synergyScore}/100`)}</span>`
         : "";
       const badgesHtml = d.topBadges && d.topBadges.length
         ? `<div class="s-inline-list s-anim" style="--d:1280ms;margin-top:16px">${d.topBadges.map(b => `<span class="s-inline-item">${escHtml(b.icon)} ${escHtml(b.title)}</span>`).join("")}</div>`
         : "";
       html = `
-        <div class="s-kicker s-anim" style="--d:40ms">${L(`${year} 年度总结`, `${year} Summary`)}${mbtiTag}</div>
+        <div class="s-kicker s-anim" style="--d:40ms">${L(`${year} 年度总结`, `${year} Summary`)}${scoreTag}</div>
         <div class="s-mega s-pop" style="--d:620ms;font-size:50px;line-height:1.08">${escHtml(d.personaTitle)}</div>
         ${roastHtml}
         <div class="s-divider s-anim" style="--d:1200ms"></div>
@@ -4786,9 +4780,9 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
       ctx.fillText(L(`口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`, `Top Phrase · ${fmtNum(d.topPhrase.count)} times`), pad, 1188);
     } else if (sceneIdx === 5) {
-      const mbtiLine = d.aiMbti ? ` · ${d.aiMbti.code} · ${L(`协同分 ${d.aiMbti.power_score}`, `${d.aiMbti.power_score}/100`)}` : "";
+      const scoreLine = d.synergyScore > 0 ? ` · ${L(`AI 协同分 ${d.synergyScore}`, `AI Score ${d.synergyScore}/100`)}` : "";
       ctx.fillStyle = P.text; ctx.font = `800 42px ${font}`;
-      ctx.fillText(`${L(`${year} 年度总结`, `${year} Summary`)}${mbtiLine}`, pad, 432);
+      ctx.fillText(`${L(`${year} 年度总结`, `${year} Summary`)}${scoreLine}`, pad, 432);
       const pSz = fitFontSize(ctx, d.personaTitle, innerW, 128, 72, font, 900);
       ctx.fillStyle = P.a1; ctx.font = `900 ${pSz}px ${font}`;
       ctx.fillText(d.personaTitle, pad, 586);

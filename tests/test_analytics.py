@@ -461,6 +461,7 @@ class TestAnalytics(unittest.TestCase):
             "persona_title": "赛博炼丹宗师",
             "persona_subtitle": "全年与三大模型深度共舞",
             "roast_line": "凌晨两点还在给 AI 发「辛苦了」，你真的很温柔。",
+            "roast_line_en": "Still saying thanks to AI at 2 AM — peak velvet-glove engineering.",
             "share_copy": "Line 1\nLine 2\nLine 3 #AIWrapped2026",
             "highlights": [
                 {
@@ -475,6 +476,7 @@ class TestAnalytics(unittest.TestCase):
         self.assertEqual(merged["ai_commentary"]["persona_title"], "赛博炼丹宗师")
         self.assertEqual(merged["persona"]["title"], "赛博炼丹宗师")
         self.assertEqual(merged["ai_commentary"]["roast_line"], custom["roast_line"])
+        self.assertEqual(merged["ai_commentary"]["roast_line_en"], custom["roast_line_en"])
         self.assertEqual(len(merged["ai_commentary"]["highlights"]), 1)
         self.assertEqual(merged["ai_commentary"]["highlights"][0]["month"], "2026-08")
 
@@ -636,12 +638,20 @@ class TestCLI(unittest.TestCase):
         self.assertIn("万次指挥官", ach_titles)
         ms_tags = [m["tag"] for m in report.milestones]
         self.assertIn("双十一彩蛋", ms_tags)
-        mbti = fs["ai_mbti"]
-        self.assertEqual(len(mbti["code"]), 4)
-        self.assertEqual(len(mbti["axes_zh"]), 4)
-        self.assertEqual(len(mbti["axes_en"]), 4)
-        self.assertTrue(10 <= mbti["power_score"] <= 99)
+        breakdown = fs["synergy_breakdown"]
+        self.assertEqual(len(breakdown), 5)
+        self.assertAlmostEqual(sum(item["weight"] for item in breakdown), 1.0, places=6)
+        expected_score = int(round(sum(item["score"] * item["weight"] for item in breakdown)))
+        self.assertEqual(fs["synergy_score"], expected_score)
+        self.assertTrue(1 <= fs["synergy_score"] <= 99)
         self.assertEqual(fs["holiday_egg"]["name"], "双十一")
+        digest = build_llm_digest(sessions, report)
+        self.assertEqual(digest["fun_summary"]["synergy_score"], fs["synergy_score"])
+        self.assertEqual(len(digest["fun_summary"]["synergy_breakdown"]), 5)
+        self.assertEqual(digest["fun_summary"]["holiday_egg"]["name"], "双十一")
+        self.assertGreaterEqual(len(digest["fun_summary"]["achievements"]), 1)
+        empty_report = analyze_sessions([], year=2026)
+        self.assertEqual(empty_report.fun_stats["synergy_score"], 0)
 
 
 if __name__ == "__main__":

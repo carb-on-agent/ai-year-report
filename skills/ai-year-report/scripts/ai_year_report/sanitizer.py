@@ -303,6 +303,16 @@ def build_llm_digest(
         "late_night": late_night_safe,
         "persona_default": rep.get("persona", {}),
         "fun_summary": {
+            "synergy_score": fun.get("synergy_score", 0),
+            "synergy_breakdown": [
+                {"label": item.get("label", ""), "weight": item.get("weight", 0), "score": item.get("score", 0)}
+                for item in (fun.get("synergy_breakdown") or [])[:5]
+            ],
+            "achievements": [
+                {"title": a.get("title", ""), "proof": a.get("proof", "")}
+                for a in (fun.get("achievements") or [])[:4]
+            ],
+            "holiday_egg": fun.get("holiday_egg") or {},
             "tier": fun.get("tier", {}),
             "weekend_pct": fun.get("weekend_pct", 0.0),
             "busiest_weekday": fun.get("busiest_weekday", ""),

@@ -41,10 +41,37 @@ Paste this directly into Claude Code / Cursor / Codex:
 
 ---
 
+## How It Works & Transparent Scoring
+
+Every report follows a transparent **4-stage local-first pipeline**:
+
+```text
+1. Local Scan & Dedup   11 local AI coding tools + optional zip/json  →  SessionRecord
+2. Deterministic Stats  Tokens / API Cost / Heatmap / Badges / AI Score  →  report.json
+3. Anonymized Roast     Strip paths/keys/raw chats into ≤7.5KB digest.json → Agent writes commentary
+4. Offline Rendering    Merge → HD PNG + single-file HTML (6-scene 3D particle morph + 9:16 video)
+```
+
+### Open 5-Axis AI Score Formula (0–99, Zero Fake Percentiles)
+
+Because the engine runs 100% offline with no server, it **never fabricates fake global percentiles** ("Top 1% worldwide"). Instead, your **AI Score** is a transparent weighted sum of 5 objective dimensions, each mapped via `score = 100 × x / (x + half_point)`:
+
+| Dimension | Weight | Metric | 50-pt Baseline |
+| :--- | :---: | :--- | :---: |
+| **Activity** | 25% | Active days in the year | 90 days |
+| **Compute** | 25% | Total estimated tokens | 50M tokens |
+| **Depth** | 20% | Longest single-session turns | 40 turns |
+| **Tooling** | 15% | Average tool calls per turn | 2.0 / turn |
+| **Streak** | 15% | Longest consecutive streak | 14 days |
+
+> Full pipeline specification, badge thresholds, and the commentary prompt schema live in [skills/ai-year-report/SKILL.md](skills/ai-year-report/SKILL.md).
+
+---
+
 ## Privacy & Accounting Notes
 
 - Everything runs 100% locally. By default, raw prompts, API keys, and real repository paths are stripped before rendering.
-- Only local session logs still present on your machine are counted. The "API Value" column estimates equivalent public API pricing (with Prompt Cache discounts) for subscription ROI reference.
+- Only local session logs still present on your machine are counted. The "API Cost" column estimates equivalent public API pricing (with Prompt Cache discounts) for subscription ROI reference.
 
 ---
 

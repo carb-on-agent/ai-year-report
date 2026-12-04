@@ -640,7 +640,7 @@ def merge_commentary(report_dict: Dict[str, Any], commentary: Dict[str, Any]) ->
     merged = copy.deepcopy(report_dict)
     existing = dict(merged.get("ai_commentary") or {})
 
-    for key in ("persona_title", "persona_subtitle", "roast_line", "share_copy"):
+    for key in ("persona_title", "persona_subtitle", "roast_line", "roast_line_en", "share_copy"):
         val = commentary.get(key)
         if isinstance(val, str) and val.strip():
             existing[key] = val.strip()
@@ -1300,39 +1300,74 @@ def _build_fun_stats_and_milestones(
         achievements.append({"icon": "🗓️", "title": "周末也在卷", "proof": f"{weekend_pct}% 互动献给周末"})
     achievements = achievements[:6]
 
-    # 16 型 AI-MBTI 四字母社交性格码（基于客观行为四维二元切分，零虚构全网排名）
-    peak_hour_val = int(late_night.get("peak_hour") or 0)
-    avg_turns_val = float(overview.get("avg_turns_per_session") or 0.0)
-    is_night = late_pct_val >= 12.0 or peak_hour_val in (0, 1, 2, 3, 4, 21, 22, 23)
-    is_polite = polite_ratio_val >= 0.55
-    is_mono = top_model_pct >= 60.0
-    is_deep = longest_turns_val >= 50 or avg_turns_val >= 10.0
+    # 公开透明的 5 维正向「AI 协同分」（0–99 分，统一饱和函数 100 * x / (x + half_point)，零虚构排名）
+    def _syn_sat(val: float, half_point: float) -> int:
+        if val <= 0:
+            return 0
+        raw = 100.0 * (val / (val + half_point))
+        return min(99, max(1, int(round(raw))))
 
-    mbti_code = (
-        ("N" if is_night else "D")
-        + ("P" if is_polite else "B")
-        + ("M" if is_mono else "H")
-        + ("S" if is_deep else "F")
+    active_days_val = float(overview.get("active_days") or 0)
+    longest_streak_val = float(overview.get("longest_streak") or 0)
+    raw_turns_val = int(overview.get("total_turns") or 0)
+    synergy_breakdown: List[Dict[str, Any]] = [
+        {
+            "key": "activity",
+            "label": "活跃度",
+            "label_en": "Activity",
+            "weight": 0.25,
+            "score": _syn_sat(active_days_val, 90.0),
+            "raw_value": int(active_days_val),
+            "half_point": 90,
+        },
+        {
+            "key": "compute",
+            "label": "算力规模",
+            "label_en": "Compute",
+            "weight": 0.25,
+            "score": _syn_sat(float(est_tokens), 50_000_000.0),
+            "raw_value": int(est_tokens),
+            "half_point": 50_000_000,
+        },
+        {
+            "key": "depth",
+            "label": "协作深度",
+            "label_en": "Depth",
+            "weight": 0.20,
+            "score": _syn_sat(float(longest_turns_val), 40.0),
+            "raw_value": int(longest_turns_val),
+            "half_point": 40,
+        },
+        {
+            "key": "tooling",
+            "label": "工具调度",
+            "label_en": "Tooling",
+            "weight": 0.15,
+            "score": _syn_sat(tools_per_turn if raw_turns_val > 0 else 0.0, 2.0),
+            "raw_value": round(tools_per_turn, 2) if raw_turns_val > 0 else 0.0,
+            "half_point": 2.0,
+        },
+        {
+            "key": "streak",
+            "label": "习惯耐力",
+            "label_en": "Streak",
+            "weight": 0.15,
+            "score": _syn_sat(longest_streak_val, 14.0),
+            "raw_value": int(longest_streak_val),
+            "half_point": 14,
+        },
+    ]
+    synergy_score = (
+        0
+        if raw_turns_val <= 0
+        else min(
+            99,
+            max(
+                1,
+                int(round(sum(item["score"] * item["weight"] for item in synergy_breakdown))),
+            ),
+        )
     )
-    mbti_axes_zh = [
-        "夜猫" if is_night else "白昼",
-        "礼貌" if is_polite else "甲方",
-        "专一" if is_mono else "端水",
-        "死磕" if is_deep else "速战",
-    ]
-    mbti_axes_en = [
-        "Night" if is_night else "Day",
-        "Polite" if is_polite else "Boss",
-        "Mono" if is_mono else "Hybrid",
-        "Deep" if is_deep else "Flash",
-    ]
-    power_score = int(round(sum(item["score"] for item in radar) / max(1, len(radar))))
-    ai_mbti = {
-        "code": mbti_code,
-        "axes_zh": mbti_axes_zh,
-        "axes_en": mbti_axes_en,
-        "power_score": power_score,
-    }
 
     holiday_egg: Dict[str, Any] = {}
     for mmdd, h_name, h_line in _SPECIAL_HOLIDAYS:
@@ -1369,7 +1404,8 @@ def _build_fun_stats_and_milestones(
         "radar": radar,
         "achievements": achievements,
         "busiest_day": busiest_day,
-        "ai_mbti": ai_mbti,
+        "synergy_score": synergy_score,
+        "synergy_breakdown": synergy_breakdown,
         "holiday_egg": holiday_egg,
     }
 
