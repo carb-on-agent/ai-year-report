@@ -5,11 +5,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ai-year-report"
 version = "0.1.0"
-description = "100% local, zero-dependency AI Year Report (AI Wrapped) generator for Claude Code, Codex CLI, Cursor, Antigravity, OpenCode, Gemini CLI, Cline/Roo/Kilo, Kiro, and DeepSeek Harness."
+description = "100% local, zero-dependency AI Year Report (AI Wrapped) generator across 22 local AI coding tools and 10 chat export formats."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
-keywords = ["ai", "ai-year-report", "ai-wrapped", "claude-code", "codex", "cursor", "antigravity", "opencode", "gemini-cli", "cline", "kiro", "deepseek-harness", "analytics", "local-first", "agent-skill"]
+keywords = ["ai", "ai-year-report", "ai-wrapped", "claude-code", "codex", "cursor", "antigravity", "opencode", "gemini-cli", "cline", "kiro", "deepseek-harness", "github-copilot", "continue", "goose", "qwen-code", "pi-agent", "amp", "lm-studio", "zed", "aider", "trae", "analytics", "local-first", "agent-skill"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",

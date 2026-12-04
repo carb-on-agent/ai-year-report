@@ -279,7 +279,8 @@ def _print_doctor_report(diag: Dict[str, Any]) -> None:
     if int(totals.get("sessions") or 0) == 0:
         print(
             "[ai-year-report] 提示：未在本机命中目标年份会话，可尝试切换 --year，"
-            "或通过 --extra-file 导入 ChatGPT / Claude.ai / DeepSeek / Cherry Studio / Chatbox 导出包。"
+            "或通过 --extra-file 导入 ChatGPT / Claude.ai / DeepSeek / Gemini Takeout / Open WebUI / "
+            "Copilot / Windsurf / Aider / Cherry Studio / Chatbox 导出包。"
         )
     for warn in diag.get("warnings") or []:
         print(f"[ai-year-report] warning: {warn}", file=sys.stderr)

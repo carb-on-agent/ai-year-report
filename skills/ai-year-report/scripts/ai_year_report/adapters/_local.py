@@ -136,6 +136,8 @@ def content_text(value):
 def number(mapping, *keys):
     for key in keys:
         value = mapping.get(key)
+        if isinstance(value, bool):
+            continue
         if isinstance(value, list):
             return len(value)
         if isinstance(value, (int, float, str)):
