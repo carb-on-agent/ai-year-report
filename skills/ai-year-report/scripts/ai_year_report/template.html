@@ -323,13 +323,14 @@
   }
 
   .s-kicker {
-    font-size: 16px;
+    font-size: 17px;
     line-height: 1.3;
     font-weight: 800;
-    color: var(--story-sub, #cbd5e1);
+    color: var(--story-text, #ffffff);
+    opacity: 0.88;
     letter-spacing: 0.01em;
     margin-bottom: 6px;
-    text-shadow: var(--story-text-shadow, 0 2px 18px rgba(3, 6, 18, 0.82));
+    text-shadow: var(--story-text-shadow, 0 2px 18px rgba(3, 6, 18, 0.85));
   }
   .s-title {
     font-size: 32px;
@@ -343,9 +344,9 @@
     font-size: 17px;
     line-height: 1.45;
     font-weight: 800;
-    color: var(--story-sub, #cbd5e1);
-    margin-top: 6px;
-    text-shadow: var(--story-text-shadow, 0 2px 16px rgba(3, 6, 18, 0.82));
+    color: var(--story-sub, #e2e8f0);
+    margin-top: 8px;
+    text-shadow: var(--story-text-shadow, 0 2px 16px rgba(3, 6, 18, 0.85));
   }
   .s-mega {
     font-size: 68px;
@@ -374,7 +375,7 @@
   .s-metrics {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 18px;
+    gap: 22px 18px;
   }
   .s-metric {
     min-width: 0;
@@ -391,12 +392,12 @@
   .s-metric-val.a1 { color: var(--story-a1, #38bdf8); }
   .s-metric-val.a2 { color: var(--story-a2, #fb7185); }
   .s-metric-lbl {
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 800;
-    color: var(--story-muted, #94a3b8);
-    margin-top: 6px;
-    letter-spacing: 0.02em;
-    text-shadow: var(--story-text-shadow, 0 1px 12px rgba(3, 6, 18, 0.82));
+    color: var(--story-sub, #e2e8f0);
+    margin-top: 7px;
+    letter-spacing: 0.01em;
+    text-shadow: var(--story-text-shadow, 0 2px 14px rgba(3, 6, 18, 0.86));
   }
   .s-bars {
     display: flex;
@@ -3440,27 +3441,27 @@ const REPORT = /*__WRAPPED_DATA__*/;
     let html = "";
     if (idx === 0) {
       html = `
-        <div class="s-kicker s-anim" style="--d:40ms">${L(`${year} 与 AI 并肩`, `${year} With AI`)}</div>
+        <div class="s-kicker s-anim" style="--d:40ms">${L(`${year} 和 AI 一起`, `${year} With AI`)}</div>
         <div class="s-mega s-pop" style="--d:110ms"><span data-count-to="${Number(ov.active_days || 0)}" data-count-mode="int">0</span><span class="s-mega-unit">${L("天", "days")}</span></div>
         <div class="s-divider s-anim" style="--d:180ms"></div>
         <div class="s-metrics s-anim" style="--d:230ms">
-          <div class="s-metric"><div class="s-metric-val" data-count-to="${Number(ov.total_sessions || 0)}">0</div><div class="s-metric-lbl">${L("会话", "Sessions")}</div></div>
-          <div class="s-metric"><div class="s-metric-val" data-count-to="${Number(ov.total_turns || 0)}">0</div><div class="s-metric-lbl">${L("对话", "Turns")}</div></div>
-          <div class="s-metric"><div class="s-metric-val"><span data-count-to="${Number(ov.longest_streak || 0)}">0</span><span style="font-size:18px;margin-left:3px">${L("天", "d")}</span></div><div class="s-metric-lbl">${L("最长连击", "Streak")}</div></div>
-          <div class="s-metric"><div class="s-metric-val a2" data-count-to="${Number(ov.tool_calls || 0)}">0</div><div class="s-metric-lbl">${L("工具调用", "Tool Calls")}</div></div>
+          <div class="s-metric"><div class="s-metric-val" data-count-to="${Number(ov.total_sessions || 0)}">0</div><div class="s-metric-lbl">${L("聊天次数", "Total Chats")}</div></div>
+          <div class="s-metric"><div class="s-metric-val" data-count-to="${Number(ov.total_turns || 0)}">0</div><div class="s-metric-lbl">${L("对话轮数", "Total Turns")}</div></div>
+          <div class="s-metric"><div class="s-metric-val"><span data-count-to="${Number(ov.longest_streak || 0)}">0</span><span style="font-size:18px;margin-left:3px">${L("天", "d")}</span></div><div class="s-metric-lbl">${L("最长连续", "Longest Streak")}</div></div>
+          <div class="s-metric"><div class="s-metric-val a2" data-count-to="${Number(ov.tool_calls || 0)}">0</div><div class="s-metric-lbl">${L("AI 动用工具", "Tool Runs")}</div></div>
         </div>`;
     } else if (idx === 1) {
       const bookText = books >= 0.5
-        ? L(`≈ ${books.toFixed(1)} 套《三体》`, `≈ ${books.toFixed(1)}× Three-Body`)
-        : L(`输出 ${fmtCharsZh(d.aiOutChars)}`, `${fmtCharsZh(d.aiOutChars)} Output`);
+        ? L(`相当于读完 ${books.toFixed(1)} 套《三体》`, `≈ ${books.toFixed(1)}× The Three-Body Problem`)
+        : L(`AI 一共写了 ${fmtCharsZh(d.aiOutChars)}`, `AI Wrote ${fmtCharsZh(d.aiOutChars)}`);
       const costVal = maskSensitive ? (d.heroTokenBadge || L("高强度", "High")) : d.costDisplay;
-      const costLbl = maskSensitive ? L("已脱敏", "Masked") : L("API 等价", "API Value");
+      const costLbl = maskSensitive ? L("金额已隐藏", "Cost Hidden") : L("API 价格", "API Cost");
       const rightVal = savedDays >= 1
-        ? L(`${savedDays.toFixed(1)}<span style="font-size:18px;margin-left:4px">天</span>`, `${savedDays.toFixed(1)}<span style="font-size:18px;margin-left:4px">d</span>`)
+        ? L(`${savedDays.toFixed(1)}<span style="font-size:18px;margin-left:4px">天</span>`, `${savedDays.toFixed(1)}<span style="font-size:18px;margin-left:4px">days</span>`)
         : `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`;
-      const rightLbl = savedDays >= 1 ? L("省下工时", "Time Saved") : L("AI / 我", "AI / Me");
+      const rightLbl = savedDays >= 1 ? L("省下时间", "Time Saved") : L("AI 回复字数比", "AI Reply Ratio");
       html = `
-        <div class="s-kicker s-anim" style="--d:40ms">${L("全年燃烧", "Tokens Burned")}</div>
+        <div class="s-kicker s-anim" style="--d:40ms">${L("这一年用掉", "Total Usage")}</div>
         <div class="s-mega s-pop" style="--d:110ms;font-size:60px"><span data-count-to="${Number(ov.estimated_tokens || 0)}" data-count-mode="tokens">0</span><span class="s-mega-unit" style="font-size:20px">${L("Token", "Tokens")}</span></div>
         <div class="s-sub s-anim" style="--d:170ms">${escHtml(bookText)}</div>
         <div class="s-divider s-anim" style="--d:220ms"></div>
@@ -3490,12 +3491,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
             </div>
           </div>`;
       }).join("");
-      const sourceLine = sources.slice(0, 4).map(s => `${escHtml(s.label)} ${Number(s.pct || 0).toFixed(0)}%`).join("  ·  ");
+      const sourceLine = sources.slice(0, 4).map(s => `${escHtml(s.label)} ${Number(s.pct || 0).toFixed(0)}%`).join(" · ");
       html = `
-        <div class="s-kicker s-anim" style="--d:40ms">${L("最常用模型", "Top Model")}</div>
+        <div class="s-kicker s-anim" style="--d:40ms">${L("最常用的模型", "Most Used Model")}</div>
         <div class="s-mega s-pop" style="--d:110ms;font-size:56px">${escHtml(d.topModel.family)}<span class="s-mega-unit" style="font-size:24px">${Number(d.topModel.displayPct || 0).toFixed(1)}%</span></div>
         <div class="s-bars s-anim" style="--d:180ms">${barsHtml || `<div class="s-metric-lbl">${L("暂无模型数据", "No model data")}</div>`}</div>
-        ${sourceLine ? `<div class="s-inline-list s-anim" style="--d:350ms">${sourceLine}</div>` : ""}`;
+        ${sourceLine ? `<div class="s-inline-list s-anim" style="--d:350ms">${L("常用工具：", "Tools: ")}${sourceLine}</div>` : ""}`;
     } else if (idx === 3) {
       const hMax = Math.max(1, ...hourly);
       const bars = hourly.map((v, hi) => {
@@ -3506,26 +3507,26 @@ const REPORT = /*__WRAPPED_DATA__*/;
       }).join("");
       const latestDateText = fmtDateShort(d.latest.date) ? `${fmtDateShort(d.latest.date)} · ` : "";
       html = `
-        <div class="s-kicker s-anim" style="--d:40ms">${L("最晚的一晚", "Latest Night")}</div>
+        <div class="s-kicker s-anim" style="--d:40ms">${L("熬得最晚的一晚", "Latest Night")}</div>
         <div class="s-mega accent2 s-pop" style="--d:110ms;font-size:74px">${escHtml(d.latest.time || "--:--")}</div>
-        <div class="s-sub s-anim" style="--d:170ms">${escHtml(latestDateText)}${L(`凌晨 ${dp.late}% · 高峰 ${String(peakH).padStart(2, "0")}:00`, `Late ${dp.late}% · Peak ${String(peakH).padStart(2, "0")}:00`)}</div>
+        <div class="s-sub s-anim" style="--d:170ms">${escHtml(latestDateText)}${L(`熬夜占 ${dp.late}% · 最忙 ${String(peakH).padStart(2, "0")}:00`, `Late Nights ${dp.late}% · Peak ${String(peakH).padStart(2, "0")}:00`)}</div>
         <div class="s-anim" style="--d:230ms">
           <div class="s-spectrum">${bars}</div>
-          <div class="s-spec-axis"><span>0h</span><span>12h</span><span>23h</span></div>
+          <div class="s-spec-axis"><span>${L("0点", "12 AM")}</span><span>${L("中午12点", "12 PM")}</span><span>${L("23点", "11 PM")}</span></div>
         </div>
         <div class="s-divider s-anim" style="--d:310ms"></div>
         <div class="s-anim" style="--d:350ms;display:flex;align-items:baseline;justify-content:space-between;gap:12px">
           <div class="s-metric-val a1" style="font-size:42px"><span data-count-to="${Number(d.longest.turns || 0)}">0</span><span style="font-size:20px;margin-left:4px;color:var(--story-text)">${L("轮", "turns")}</span></div>
-          <div class="s-metric-lbl" style="margin-top:0;font-size:14px">${L("单次最长", "Longest")} · ${escHtml(d.longest.source || "AI")}</div>
+          <div class="s-metric-lbl" style="margin-top:0">${L("聊得最长的一次", "Longest Chat")} · ${escHtml(d.longest.source || "AI")}</div>
         </div>`;
     } else if (idx === 4) {
       html = `
-        <div class="s-kicker s-anim" style="--d:40ms">${L("AI 眼里的你", "To Your AI")}</div>
+        <div class="s-kicker s-anim" style="--d:40ms">${L("在 AI 眼里你是", "Your AI Vibe")}</div>
         <div class="s-mega s-pop" style="--d:110ms;font-size:50px">${escHtml(styleLabel)}</div>
         <div class="s-anim" style="--d:180ms;margin-top:16px">
-          <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px">
-            <span class="s-metric-val" style="font-size:34px">${d.politePct}%<span style="font-size:14px;font-weight:800;color:var(--story-muted);margin-left:6px">${L("礼貌率", "Polite")}</span></span>
-            <span style="font-size:13px;font-weight:800;color:var(--story-sub);text-shadow:var(--story-text-shadow)"><span style="color:${P.polite}">${escHtml(d.topPolite.word)} ${fmtNum(d.topPolite.count)}</span> · <span style="color:${P.impatient}">${escHtml(d.topImp.word)} ${fmtNum(d.topImp.count)}</span></span>
+          <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px;gap:8px">
+            <span class="s-metric-val" style="font-size:34px">${d.politePct}%<span style="font-size:15px;font-weight:800;color:var(--story-sub);margin-left:6px">${L("很客气", "Polite")}</span></span>
+            <span style="font-size:14px;font-weight:800;color:var(--story-sub);text-shadow:var(--story-text-shadow)"><span style="color:${P.polite}">${isEn() ? `"${escHtml(d.topPolite.word)}"` : `「${escHtml(d.topPolite.word)}」`}${fmtNum(d.topPolite.count)}</span> · <span style="color:${P.impatient}">${isEn() ? `"${escHtml(d.topImp.word)}"` : `「${escHtml(d.topImp.word)}」`}${fmtNum(d.topImp.count)}</span></span>
           </div>
           <div class="s-bar-track" style="display:flex;gap:3px;height:10px;background:transparent">
             <div class="s-bar-fill" style="width:${politeBarPct}%;background:${P.polite};--d:240ms"></div>
@@ -3535,7 +3536,7 @@ const REPORT = /*__WRAPPED_DATA__*/;
         <div class="s-divider s-anim" style="--d:320ms"></div>
         <div class="s-anim" style="--d:360ms">
           <div class="s-catchphrase" style="${isEn() ? "" : "text-indent:-0.45em"}">${isEn() ? `"${escHtml(d.topPhrase.phrase)}"` : `「${escHtml(d.topPhrase.phrase)}」`}</div>
-          <div class="s-metric-lbl" style="font-size:16px;margin-top:8px;color:var(--story-sub)">× ${fmtNum(d.topPhrase.count)}</div>
+          <div class="s-metric-lbl" style="margin-top:8px">${L(`口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`, `Top Phrase · ${fmtNum(d.topPhrase.count)} times`)}</div>
         </div>`;
     } else {
       const roastHtml = d.roastLine
@@ -3928,8 +3929,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
     }
 
     if (sceneIdx === 0) {
-      ctx.fillStyle = P.sub; ctx.font = `800 44px ${font}`;
-      ctx.fillText(L(`${year} 与 AI 并肩`, `${year} With AI`), pad, 468);
+      ctx.fillStyle = P.text; ctx.font = `800 46px ${font}`;
+      ctx.fillText(L(`${year} 和 AI 一起`, `${year} With AI`), pad, 468);
       const daysVal = Math.round(Number(ov.active_days || 0) * countP);
       ctx.fillStyle = P.a1; ctx.font = `900 198px ${font}`;
       ctx.fillText(`${fmtNum(daysVal)}`, pad, 690);
@@ -3940,10 +3941,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
       drawHairline(776);
 
       const stats = [
-        [fmtNum(Math.round(Number(ov.total_sessions || 0) * countP)), L("会话", "Sessions"), P.text],
-        [fmtNum(Math.round(Number(ov.total_turns || 0) * countP)), L("对话", "Turns"), P.text],
-        [L(`${fmtNum(Math.round(Number(ov.longest_streak || 0) * countP))} 天`, `${fmtNum(Math.round(Number(ov.longest_streak || 0) * countP))}d`), L("最长连击", "Streak"), P.text],
-        [fmtNum(Math.round(Number(ov.tool_calls || 0) * countP)), L("工具调用", "Tool Calls"), P.a2]
+        [fmtNum(Math.round(Number(ov.total_sessions || 0) * countP)), L("聊天次数", "Total Chats"), P.text],
+        [fmtNum(Math.round(Number(ov.total_turns || 0) * countP)), L("对话轮数", "Total Turns"), P.text],
+        [L(`${fmtNum(Math.round(Number(ov.longest_streak || 0) * countP))} 天`, `${fmtNum(Math.round(Number(ov.longest_streak || 0) * countP))}d`), L("最长连续", "Longest Streak"), P.text],
+        [fmtNum(Math.round(Number(ov.tool_calls || 0) * countP)), L("AI 动用工具", "Tool Runs"), P.a2]
       ];
       const colW = innerW / 2;
       stats.forEach(([v, l, col], si) => {
@@ -3953,12 +3954,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
         const sz = fitFontSize(ctx, v, colW - 36, 98, 56, font, 900);
         ctx.font = `900 ${sz}px ${font}`;
         ctx.fillText(v, cx, cy);
-        ctx.fillStyle = P.muted; ctx.font = `800 34px ${font}`;
-        ctx.fillText(l, cx, cy + 54);
+        ctx.fillStyle = P.sub; ctx.font = `800 38px ${font}`;
+        ctx.fillText(l, cx, cy + 56);
       });
     } else if (sceneIdx === 1) {
-      ctx.fillStyle = P.sub; ctx.font = `800 44px ${font}`;
-      ctx.fillText(L("全年燃烧", "Tokens Burned"), pad, 468);
+      ctx.fillStyle = P.text; ctx.font = `800 46px ${font}`;
+      ctx.fillText(L("这一年用掉", "Total Usage"), pad, 468);
       const tokStr = fmtTokensZh(Number(ov.estimated_tokens || 0) * countP);
       const tSz = fitFontSize(ctx, tokStr, innerW - 190, 166, 92, font, 900);
       ctx.fillStyle = P.a1; ctx.font = `900 ${tSz}px ${font}`;
@@ -3971,34 +3972,34 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillStyle = P.sub; ctx.font = `800 44px ${font}`;
       ctx.fillText(
         books >= 0.5
-          ? L(`≈ ${books.toFixed(1)} 套《三体》`, `≈ ${books.toFixed(1)}× Three-Body`)
-          : L(`输出 ${fmtCharsZh(d.aiOutChars)}`, `${fmtCharsZh(d.aiOutChars)} Output`),
+          ? L(`相当于读完 ${books.toFixed(1)} 套《三体》`, `≈ ${books.toFixed(1)}× The Three-Body Problem`)
+          : L(`AI 一共写了 ${fmtCharsZh(d.aiOutChars)}`, `AI Wrote ${fmtCharsZh(d.aiOutChars)}`),
         pad, 756
       );
 
       drawHairline(846);
 
       const costVal = maskSensitive ? (d.heroTokenBadge || L("高强度", "High")) : d.costDisplay;
-      const costLbl = maskSensitive ? L("已脱敏", "Masked") : L("API 等价", "API Value");
+      const costLbl = maskSensitive ? L("金额已隐藏", "Cost Hidden") : L("API 价格", "API Cost");
       const savedDays = Number(fun.saved_workdays || 0);
-      const rightVal = savedDays >= 1 ? L(`${savedDays.toFixed(1)} 天`, `${savedDays.toFixed(1)}d`) : `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`;
-      const rightLbl = savedDays >= 1 ? L("省下工时", "Time Saved") : L("AI / 我", "AI / Me");
+      const rightVal = savedDays >= 1 ? L(`${savedDays.toFixed(1)} 天`, `${savedDays.toFixed(1)} days`) : `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`;
+      const rightLbl = savedDays >= 1 ? L("省下时间", "Time Saved") : L("AI 回复字数比", "AI Reply Ratio");
 
       const halfW = innerW / 2;
       ctx.fillStyle = P.a1;
       ctx.font = `900 ${fitFontSize(ctx, costVal, halfW - 36, 114, 64, font, 900)}px ${font}`;
       ctx.fillText(costVal, pad, 1020);
-      ctx.fillStyle = P.muted; ctx.font = `800 36px ${font}`;
-      ctx.fillText(costLbl, pad, 1084);
+      ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
+      ctx.fillText(costLbl, pad, 1086);
 
       ctx.fillStyle = P.a2;
       ctx.font = `900 ${fitFontSize(ctx, rightVal, halfW - 36, 114, 64, font, 900)}px ${font}`;
       ctx.fillText(rightVal, pad + halfW, 1020);
-      ctx.fillStyle = P.muted; ctx.font = `800 36px ${font}`;
-      ctx.fillText(rightLbl, pad + halfW, 1084);
+      ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
+      ctx.fillText(rightLbl, pad + halfW, 1086);
     } else if (sceneIdx === 2) {
-      ctx.fillStyle = P.sub; ctx.font = `800 44px ${font}`;
-      ctx.fillText(L("最常用模型", "Top Model"), pad, 444);
+      ctx.fillStyle = P.text; ctx.font = `800 46px ${font}`;
+      ctx.fillText(L("最常用的模型", "Most Used Model"), pad, 444);
       const mSz = fitFontSize(ctx, d.topModel.family, innerW - 250, 146, 78, font, 900);
       ctx.fillStyle = P.a1; ctx.font = `900 ${mSz}px ${font}`;
       ctx.fillText(d.topModel.family, pad, 610);
@@ -4028,19 +4029,19 @@ const REPORT = /*__WRAPPED_DATA__*/;
         ctx.restore();
       });
 
-      const srcLine = sources.slice(0, 4).map(s => `${s.label} ${Number(s.pct || 0).toFixed(0)}%`).join("  ·  ");
+      const srcLine = sources.slice(0, 4).map(s => `${s.label} ${Number(s.pct || 0).toFixed(0)}%`).join(" · ");
       if (srcLine) {
         ctx.fillStyle = P.sub; ctx.font = `800 34px ${font}`;
-        ctx.fillText(srcLine, pad, 1326);
+        ctx.fillText(`${L("常用工具：", "Tools: ")}${srcLine}`, pad, 1326);
       }
     } else if (sceneIdx === 3) {
-      ctx.fillStyle = P.sub; ctx.font = `800 44px ${font}`;
-      ctx.fillText(L("最晚的一晚", "Latest Night"), pad, 444);
+      ctx.fillStyle = P.text; ctx.font = `800 46px ${font}`;
+      ctx.fillText(L("熬得最晚的一晚", "Latest Night"), pad, 444);
       ctx.fillStyle = P.a2; ctx.font = `900 194px ${font}`;
       ctx.fillText(d.latest.time || "--:--", pad, 654);
       ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
       const ld = fmtDateShort(d.latest.date) ? `${fmtDateShort(d.latest.date)} · ` : "";
-      ctx.fillText(L(`${ld}凌晨 ${dp.late}% · 高峰 ${String(peakH).padStart(2, "0")}:00`, `${ld}Late ${dp.late}% · Peak ${String(peakH).padStart(2, "0")}:00`), pad, 742);
+      ctx.fillText(L(`${ld}熬夜占 ${dp.late}% · 最忙 ${String(peakH).padStart(2, "0")}:00`, `${ld}Late Nights ${dp.late}% · Peak ${String(peakH).padStart(2, "0")}:00`), pad, 742);
 
       const hMax = Math.max(1, ...hourly);
       const bw = Math.floor((innerW - 23 * 8) / 24);
@@ -4057,10 +4058,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
       });
       ctx.restore();
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = P.muted; ctx.font = `700 28px ${font}`;
-      ctx.fillText("0h", pad, 1086);
-      ctx.textAlign = "center"; ctx.fillText("12h", W / 2, 1086);
-      ctx.textAlign = "right"; ctx.fillText("23h", W - pad, 1086);
+      ctx.fillStyle = P.sub; ctx.font = `700 28px ${font}`;
+      ctx.fillText(L("0点", "12 AM"), pad, 1086);
+      ctx.textAlign = "center"; ctx.fillText(L("中午12点", "12 PM"), W / 2, 1086);
+      ctx.textAlign = "right"; ctx.fillText(L("23点", "11 PM"), W - pad, 1086);
       ctx.textAlign = "left";
 
       drawHairline(1152);
@@ -4072,12 +4073,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillStyle = P.text; ctx.font = `800 50px ${font}`;
       ctx.fillText(L("轮", "turns"), pad + lw + 18, 1292);
       ctx.textAlign = "right";
-      ctx.fillStyle = P.muted; ctx.font = `800 36px ${font}`;
-      ctx.fillText(`${L("单次最长", "Longest")} · ${d.longest.source || "AI"}`, W - pad, 1292);
+      ctx.fillStyle = P.sub; ctx.font = `800 36px ${font}`;
+      ctx.fillText(`${L("聊得最长的一次", "Longest Chat")} · ${d.longest.source || "AI"}`, W - pad, 1292);
       ctx.textAlign = "left";
     } else if (sceneIdx === 4) {
-      ctx.fillStyle = P.sub; ctx.font = `800 44px ${font}`;
-      ctx.fillText(L("AI 眼里的你", "To Your AI"), pad, 444);
+      ctx.fillStyle = P.text; ctx.font = `800 46px ${font}`;
+      ctx.fillText(L("在 AI 眼里你是", "Your AI Vibe"), pad, 444);
       const stSz = fitFontSize(ctx, d.styleLabel, innerW, 134, 72, font, 900);
       ctx.fillStyle = P.a1; ctx.font = `900 ${stSz}px ${font}`;
       ctx.fillText(d.styleLabel, pad, 600);
@@ -4090,12 +4091,17 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillStyle = P.text; ctx.font = `900 88px ${font}`;
       ctx.fillText(`${d.politePct}%`, pad, 766);
       const pwLbl = ctx.measureText(`${d.politePct}%`).width;
-      ctx.fillStyle = P.muted; ctx.font = `800 36px ${font}`;
-      ctx.fillText(L("礼貌率", "Polite"), pad + pwLbl + 16, 760);
+      ctx.fillStyle = P.sub; ctx.font = `800 38px ${font}`;
+      ctx.fillText(L("很客气", "Polite"), pad + pwLbl + 16, 760);
 
       ctx.textAlign = "right";
       ctx.fillStyle = P.sub; ctx.font = `800 34px ${font}`;
-      ctx.fillText(`${d.topPolite.word} ${fmtNum(d.topPolite.count)}  ·  ${d.topImp.word} ${fmtNum(d.topImp.count)}`, W - pad, 760);
+      ctx.fillText(
+        isEn()
+          ? `"${d.topPolite.word}" ${fmtNum(d.topPolite.count)} · "${d.topImp.word}" ${fmtNum(d.topImp.count)}`
+          : `「${d.topPolite.word}」${fmtNum(d.topPolite.count)} · 「${d.topImp.word}」${fmtNum(d.topImp.count)}`,
+        W - pad, 760
+      );
       ctx.textAlign = "left";
 
       const pW = Math.round(innerW * pRatio * countP);
@@ -4113,8 +4119,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const phSz = fitFontSize(ctx, phStr, innerW, 110, 62, font, 900);
       ctx.fillStyle = P.a2; ctx.font = `900 ${phSz}px ${font}`;
       ctx.fillText(phStr, isEn() ? pad : (pad - 24), 1104);
-      ctx.fillStyle = P.sub; ctx.font = `800 46px ${font}`;
-      ctx.fillText(`× ${fmtNum(d.topPhrase.count)}`, pad, 1188);
+      ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
+      ctx.fillText(L(`口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`, `Top Phrase · ${fmtNum(d.topPhrase.count)} times`), pad, 1188);
     } else if (sceneIdx === 5) {
       const pSz = fitFontSize(ctx, d.personaTitle, innerW, 132, 74, font, 900);
       ctx.fillStyle = P.a1; ctx.font = `900 ${pSz}px ${font}`;
