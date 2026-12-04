@@ -461,12 +461,19 @@
     .story-orb { animation: none; }
   }
   .s-inline-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
     font-size: 14px;
     font-weight: 800;
-    line-height: 1.6;
-    color: var(--story-sub, #cbd5e1);
-    margin-top: 22px;
+    line-height: 1.5;
+    color: var(--story-sub, #e2e8f0);
+    margin-top: 8px;
     text-shadow: var(--story-text-shadow, 0 2px 14px rgba(3, 6, 18, 0.85));
+  }
+  .s-inline-item {
+    white-space: nowrap;
   }
   .s-catchphrase {
     font-size: 40px;
@@ -3491,12 +3498,12 @@ const REPORT = /*__WRAPPED_DATA__*/;
             </div>
           </div>`;
       }).join("");
-      const sourceLine = sources.slice(0, 4).map(s => `${escHtml(s.label)} ${Number(s.pct || 0).toFixed(0)}%`).join(" · ");
+      const sourceItems = sources.slice(0, 4).map(s => `<span class="s-inline-item">${escHtml(s.label)} <strong style="color:var(--story-text)">${Number(s.pct || 0).toFixed(0)}%</strong></span>`).join("");
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L("最常用的模型", "Most Used Model")}</div>
         <div class="s-mega s-pop" style="--d:110ms;font-size:56px">${escHtml(d.topModel.family)}<span class="s-mega-unit" style="font-size:24px">${Number(d.topModel.displayPct || 0).toFixed(1)}%</span></div>
         <div class="s-bars s-anim" style="--d:180ms">${barsHtml || `<div class="s-metric-lbl">${L("暂无模型数据", "No model data")}</div>`}</div>
-        ${sourceLine ? `<div class="s-inline-list s-anim" style="--d:350ms">${L("常用工具：", "Tools: ")}${sourceLine}</div>` : ""}`;
+        ${sourceItems ? `<div class="s-divider s-anim" style="--d:310ms"></div><div class="s-anim" style="--d:350ms"><div class="s-metric-lbl" style="margin-top:0">${L("常用工具", "Top Tools")}</div><div class="s-inline-list">${sourceItems}</div></div>` : ""}`;
     } else if (idx === 3) {
       const hMax = Math.max(1, ...hourly);
       const bars = hourly.map((v, hi) => {
@@ -4029,10 +4036,14 @@ const REPORT = /*__WRAPPED_DATA__*/;
         ctx.restore();
       });
 
-      const srcLine = sources.slice(0, 4).map(s => `${s.label} ${Number(s.pct || 0).toFixed(0)}%`).join(" · ");
+      const srcLine = sources.slice(0, 4).map(s => `${s.label} ${Number(s.pct || 0).toFixed(0)}%`).join("   ");
       if (srcLine) {
-        ctx.fillStyle = P.sub; ctx.font = `800 34px ${font}`;
-        ctx.fillText(`${L("常用工具：", "Tools: ")}${srcLine}`, pad, 1326);
+        drawHairline(1278);
+        ctx.fillStyle = P.sub; ctx.font = `800 32px ${font}`;
+        ctx.fillText(L("常用工具", "Top Tools"), pad, 1344);
+        const sSz = fitFontSize(ctx, srcLine, innerW, 38, 26, font, 800);
+        ctx.fillStyle = P.text; ctx.font = `800 ${sSz}px ${font}`;
+        ctx.fillText(srcLine, pad, 1404);
       }
     } else if (sceneIdx === 3) {
       ctx.fillStyle = P.text; ctx.font = `800 46px ${font}`;
