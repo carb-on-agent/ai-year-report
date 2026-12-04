@@ -3529,16 +3529,14 @@ const REPORT = /*__WRAPPED_DATA__*/;
         </div>`;
     } else {
       const roastHtml = d.roastLine
-        ? `<div class="s-roast-quote s-anim" style="--d:190ms">${escHtml(d.roastLine)}</div>`
+        ? `<div class="s-roast-quote s-anim" style="--d:170ms">${escHtml(d.roastLine)}</div>`
         : "";
-      const metaSub = [d.tierLabel, styleLabel].filter(Boolean).join(" · ");
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L(`${year} 年度总结`, `${year} Summary`)}</div>
         <div class="s-mega s-pop" style="--d:90ms;font-size:50px;line-height:1.08">${escHtml(d.personaTitle)}</div>
-        ${metaSub ? `<div class="s-sub s-anim" style="--d:140ms;font-size:15px">${escHtml(metaSub)}</div>` : ""}
         ${roastHtml}
-        <div class="s-divider s-anim" style="--d:250ms"></div>
-        <div class="s-metrics s-anim" style="--d:290ms;gap:18px 16px">
+        <div class="s-divider s-anim" style="--d:230ms"></div>
+        <div class="s-metrics s-anim" style="--d:270ms;gap:18px 16px">
           <div class="s-metric"><div class="s-metric-val" style="font-size:32px">${fmtNum(ov.active_days || 0)}<span style="font-size:16px;margin-left:3px">${L("天", "d")}</span></div><div class="s-metric-lbl">${L("和 AI 一起", "With AI")}</div></div>
           <div class="s-metric"><div class="s-metric-val a1" style="font-size:32px">${escHtml(fmtTokensZh(ov.estimated_tokens || 0))}</div><div class="s-metric-lbl">${L("用掉 Token", "Tokens Used")}</div></div>
           <div class="s-metric"><div class="s-metric-val" style="font-size:30px">${escHtml(d.topModel.family)}</div><div class="s-metric-lbl">${L("最常用模型", "Top Model")}</div></div>
@@ -4106,15 +4104,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillText(L(`口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`, `Top Phrase · ${fmtNum(d.topPhrase.count)} times`), pad, 1188);
     } else if (sceneIdx === 5) {
       ctx.fillStyle = P.text; ctx.font = `800 44px ${font}`;
-      ctx.fillText(L(`${year} 年度总结`, `${year} Summary`), pad, 412);
+      ctx.fillText(L(`${year} 年度总结`, `${year} Summary`), pad, 432);
       const pSz = fitFontSize(ctx, d.personaTitle, innerW, 128, 72, font, 900);
       ctx.fillStyle = P.a1; ctx.font = `900 ${pSz}px ${font}`;
-      ctx.fillText(d.personaTitle, pad, 562);
-      const metaSub = [d.tierLabel, d.styleLabel].filter(Boolean).join(" · ");
-      if (metaSub) {
-        ctx.fillStyle = P.sub; ctx.font = `800 38px ${font}`;
-        ctx.fillText(metaSub, pad, 642);
-      }
+      ctx.fillText(d.personaTitle, pad, 586);
 
       const qText = d.roastLine
         ? d.roastLine
@@ -4124,13 +4117,13 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const barH = Math.max(80, lines.length * 70 - 16);
       ctx.save();
       ctx.shadowBlur = 0;
-      rr(ctx, pad, 724, 10, barH, 5);
+      rr(ctx, pad, 676, 10, barH, 5);
       ctx.fillStyle = P.a1;
       ctx.fill();
       ctx.restore();
-      lines.forEach((ln, li) => ctx.fillText(ln, pad + 38, 778 + li * 70));
+      lines.forEach((ln, li) => ctx.fillText(ln, pad + 38, 730 + li * 70));
 
-      const divY = 758 + barH + 54;
+      const divY = 710 + barH + 56;
       drawHairline(divY);
       const sumStats = [
         [L(`${fmtNum(ov.active_days || 0)} 天`, `${fmtNum(ov.active_days || 0)}d`), L("和 AI 一起", "With AI"), P.text],
