@@ -636,6 +636,12 @@ class TestCLI(unittest.TestCase):
         self.assertIn("万次指挥官", ach_titles)
         ms_tags = [m["tag"] for m in report.milestones]
         self.assertIn("双十一彩蛋", ms_tags)
+        mbti = fs["ai_mbti"]
+        self.assertEqual(len(mbti["code"]), 4)
+        self.assertEqual(len(mbti["axes_zh"]), 4)
+        self.assertEqual(len(mbti["axes_en"]), 4)
+        self.assertTrue(10 <= mbti["power_score"] <= 99)
+        self.assertEqual(fs["holiday_egg"]["name"], "双十一")
 
 
 if __name__ == "__main__":

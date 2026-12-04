@@ -1019,7 +1019,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const tierLabel = tierObj.level && tierObj.title
       ? (isEn() ? `${tierObj.level} Tier` : `${tierObj.level} ${tierObj.title}`)
       : "";
-    const roastLine = String(comm.roast_line || persona.summary || "").trim();
+    const roastRaw = String((isEn() && comm.roast_line_en) ? comm.roast_line_en : (comm.roast_line || persona.summary || "")).trim();
+    const roastLine = (isEn() && /[\u4e00-\u9fff]/.test(roastRaw))
+      ? `Still shipping with AI at ${latest.time || "late night"} while keeping ${politePct}% politeness — a gentle boss to silicon workers.`
+      : roastRaw;
     const inTok = Number(ov.input_tokens || 0);
     const cachedTok = Number(ov.cached_input_tokens || 0);
     const cacheHitPct = (inTok > 0 && cachedTok > 0) ? Math.min(99.9, Math.round((cachedTok / inTok) * 1000) / 10) : 0;
@@ -1028,17 +1031,60 @@ const REPORT = /*__WRAPPED_DATA__*/;
       : (Number(ov.books_equivalent || 0) >= 0.5
         ? L(`≈ ${Number(ov.books_equivalent).toFixed(1)} 套《三体》`, `≈ ${Number(ov.books_equivalent).toFixed(1)}× Three-Body`)
         : "");
+    const costUsdNum = Number(ov.estimated_cost_usd || 0);
+    const coffeeCups = Number(fun.coffee_cups || (costUsdNum > 0 ? Math.max(1, Math.round(costUsdNum * 7.2 / 15)) : 0));
     const costDisplay = maskSensitive
       ? L("已隐藏", "Hidden")
-      : `$${Math.round(Number(ov.estimated_cost_usd || 0)).toLocaleString("en-US")}`;
+      : `$${Math.round(costUsdNum).toLocaleString("en-US")}`;
+
+    // 16 型 AI-MBTI 四字母码 + 协同分（优先后端结果，兼容旧 JSON 客户端回算）
+    let aiMbti = fun.ai_mbti && fun.ai_mbti.code ? fun.ai_mbti : null;
+    if (!aiMbti) {
+      const peakHVal = late.peak_hour != null ? Number(late.peak_hour) : hourly.indexOf(Math.max(...hourly));
+      const isNight = Number(late.late_pct || 0) >= 12 || [0, 1, 2, 3, 4, 21, 22, 23].includes(peakHVal);
+      const isPolite = Number(tone.polite_ratio || 0.5) >= 0.55;
+      const isMono = Number(topModel.displayPct || 0) >= 60;
+      const isDeep = Number(longest.turns || 0) >= 50 || Number(ov.avg_turns_per_session || 0) >= 10;
+      const radarArr = Array.isArray(fun.radar) && fun.radar.length ? fun.radar : [];
+      const pScore = radarArr.length
+        ? Math.round(radarArr.reduce((s, r) => s + Number(r.score || 60), 0) / radarArr.length)
+        : Math.min(96, Math.max(58, Math.round(55 + Math.min(25, Number(ov.active_days || 0) / 10) + Math.min(16, politePct / 6))));
+      aiMbti = {
+        code: (isNight ? "N" : "D") + (isPolite ? "P" : "B") + (isMono ? "M" : "H") + (isDeep ? "S" : "F"),
+        axes_zh: [isNight ? "夜猫" : "白昼", isPolite ? "礼貌" : "甲方", isMono ? "专一" : "端水", isDeep ? "死磕" : "速战"],
+        axes_en: [isNight ? "Night" : "Day", isPolite ? "Polite" : "Boss", isMono ? "Mono" : "Hybrid", isDeep ? "Deep" : "Flash"],
+        power_score: pScore
+      };
+    }
+    const holidayEgg = fun.holiday_egg && fun.holiday_egg.name ? fun.holiday_egg : null;
+    const busiestDay = fun.busiest_day && fun.busiest_day.date ? fun.busiest_day : null;
+    const rawAch = Array.isArray(fun.achievements) ? fun.achievements : [];
+    const EN_ACH_MAP = {
+      "修仙大成": "Night Owl",
+      "赛博圣人": "Cyber Saint",
+      "铁血甲方": "Tough Boss",
+      "算力吞金兽": "Token Titan",
+      "千万级玩家": "10M+ Club",
+      "万次指挥官": "Tool Master",
+      "百轮死磕王": "Marathoner",
+      "多模型端水大师": "Multi-Model",
+      "连击不掉线": "Streak Master",
+      "周末也在卷": "Weekend Grinder"
+    };
+    const topBadges = rawAch.slice(0, 3).map(a => ({
+      icon: a.icon || "✦",
+      title: isEn() ? (EN_ACH_MAP[a.title] || a.title) : a.title
+    }));
+
     const rawShareCopy = comm.share_copy ||
-      `我的 ${year} AI 年度报告：年度人格【${personaTitleRaw}】，总消耗 ${fmtTokensZh(ov.estimated_tokens)} Token，最晚用到 ${latest.time || "--:--"}，礼貌用语占比 ${politePct}%。\n评论区晒出你的 Token 量和礼貌率 👇 #AIYearReport${year}`;
+      `我的 ${year} AI 年度报告：年度人格【${personaTitleRaw}】(${aiMbti.code})，总消耗 ${fmtTokensZh(ov.estimated_tokens)} Token，最晚用到 ${latest.time || "--:--"}，礼貌用语占比 ${politePct}%。\n评论区报出你的四字母代码和最晚时间 👇 #AIYearReport${year}`;
     const shareCopy = maskSensitive
       ? rawShareCopy.replace(/（API\s*等价约?\s*\$[\d,.]+）/g, "").replace(/\$[\d,.]+/g, "***")
       : rawShareCopy;
     return {
       latest, longest, modelView, topModel, topSource, topPolite, topImp, topPhrase,
-      politePct, aiOutChars, personaTitle, styleLabel, tierLabel, roastLine, heroTokenBadge, costDisplay, shareCopy
+      politePct, aiOutChars, personaTitle, styleLabel, tierLabel, roastLine, heroTokenBadge,
+      costDisplay, coffeeCups, aiMbti, holidayEgg, busiestDay, topBadges, shareCopy
     };
   }
 
@@ -1372,7 +1418,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fill();
 
       const quoteText = d.roastLine ? (isEn() ? `"${d.roastLine}"` : `「${d.roastLine}」`) : "";
-      const pTag = L(`年度人格 · ${d.personaTitle}`, `PERSONA · ${d.personaTitle}`);
+      const mbtiCode = d.aiMbti && d.aiMbti.code ? ` · ${d.aiMbti.code}` : "";
+      const pTag = L(`年度人格 · ${d.personaTitle}${mbtiCode}`, `PERSONA · ${d.personaTitle}${mbtiCode}`);
       const pillH = isWide ? 36 : 38;
       const pillFont = `800 ${isWide ? 21 : 22}px ${font}`;
       ctx.font = pillFont;
@@ -1970,44 +2017,51 @@ const REPORT = /*__WRAPPED_DATA__*/;
     const booksZh = books >= 0.5 ? `（≈读完 ${books.toFixed(1)} 套《三体》）` : "";
     const booksEn = books >= 0.5 ? ` (≈ ${books.toFixed(1)}× The Three-Body Problem)` : "";
     const costUsd = `$${Math.round(Number(ov.estimated_cost_usd || 0)).toLocaleString("en-US")}`;
-    const costZh = maskSensitive ? "" : `，API 等价约 ${costUsd}`;
-    const costEn = maskSensitive ? "" : `, ~${costUsd} API value`;
+    const coffeeStrZh = !maskSensitive && d.coffeeCups >= 5 ? `（≈ ${d.coffeeCups.toLocaleString("zh-CN")} 杯咖啡）` : "";
+    const coffeeStrEn = !maskSensitive && d.coffeeCups >= 5 ? ` (≈ ${d.coffeeCups.toLocaleString("en-US")} coffees)` : "";
+    const costZh = maskSensitive ? "" : `，API 价格 ${costUsd}${coffeeStrZh}`;
+    const costEn = maskSensitive ? "" : `, ${costUsd} API cost${coffeeStrEn}`;
     const latestTime = d.latest.time || "--:--";
     const personaRaw = String(comm.persona_title || (REPORT.persona || {}).title || "AI 协作者").trim();
     const personaEn = EN_PERSONA_MAP[personaRaw] || personaRaw;
     const styleZh = tone.style_label || "冷静指挥官";
     const styleEn = EN_STYLE_MAP[styleZh] || styleZh;
+    const mbtiCode = d.aiMbti ? d.aiMbti.code : "NPHS";
+    const mbtiAxesZh = d.aiMbti && d.aiMbti.axes_zh ? d.aiMbti.axes_zh.join("·") : "";
+    const mbtiAxesEn = d.aiMbti && d.aiMbti.axes_en ? d.aiMbti.axes_en.join(" · ") : "";
+    const pScore = d.aiMbti ? d.aiMbti.power_score : 84;
     const roastQuote = d.roastLine ? `「${d.roastLine}」` : "";
     const activeDays = Number(ov.active_days || 0).toLocaleString("zh-CN");
     const turns = Number(ov.total_turns || 0).toLocaleString("zh-CN");
     const topModelStr = `${d.topModel.family}（${Number(d.topModel.displayPct || 0).toFixed(1)}%）`;
 
     const xhs = [
-      `让我的 AI 给我写了份 ${year} 年度报告，结果被它当场锐评……😭`,
+      `测出我的 ${year} AI 性格码是【${mbtiCode} · ${personaRaw}】，结果被 AI 当场锐评……😭`,
       "",
-      roastQuote ? `AI 给我的年度评语：${roastQuote}` : "",
-      `📊 年度人格：【${personaRaw}】· ${styleZh}`,
-      `⚡ 全年并肩 ${activeDays} 天 / ${turns} 轮对话，狂烧 ${tokZh} Token${booksZh}${costZh}`,
-      `🤖 最离不开：${topModelStr} + ${d.topSource.label}`,
-      `🌙 最晚爆肝到凌晨 ${latestTime}，礼貌用语占比 ${d.politePct}%，年度口头禅「${d.topPhrase.phrase}」`,
+      roastQuote ? `AI 锐评：${roastQuote}` : "",
+      `🧬 AI 性格码：${mbtiCode}${mbtiAxesZh ? `（${mbtiAxesZh}）` : ""} · 协同分 ${pScore}/100`,
+      `⚡ 和 AI 一起 ${activeDays} 天 / ${turns} 轮对话，用掉 ${tokZh} Token${booksZh}${costZh}`,
+      `🤖 最常用：${topModelStr} · ${d.topSource.label}`,
+      `🌙 熬得最晚 ${latestTime}，${d.politePct}% 很客气，口头禅「${d.topPhrase.phrase}」`,
       "",
-      `✨ 100% 本地离线统计，不上传原始对话！想测测你的 AI 会怎么嘴你？把这句发给 Claude Code / Cursor / Codex：`,
+      `✨ 100% 本地离线统计，不上传原始对话！把这句发给 Claude Code / Cursor / Codex 即可生成同款：`,
       `npx skills add carb-on-agent/ai-year-report --skill ai-year-report`,
       "",
-      `👇 评论区晒出你的年度人格和 Token 量，看看谁把 20 刀订阅榨得最干！`,
+      `👇 评论区报出你的四字母 AI 性格码 + 熬夜最晚时间，看看谁和我是同款！`,
       `#AI年度报告 #ClaudeCode #Cursor #程序员日常 #AI工具`
     ].filter((line, idx, arr) => !(line === "" && arr[idx - 1] === "")).join("\n");
 
     const xCopy = [
-      `My ${year} AI Wrapped 🤖⚡`,
+      `My ${year} AI Wrapped: ${mbtiCode} · ${personaEn} (${pScore}/100) 🤖⚡`,
       "",
-      `• Persona: ${personaEn} (${styleEn})`,
+      `• AI-MBTI: ${mbtiCode}${mbtiAxesEn ? ` (${mbtiAxesEn})` : ""} · ${styleEn}`,
       `• Usage: ${tokEn} Tokens${booksEn}${costEn}`,
       `• Top Stack: ${d.topModel.family} (${Number(d.topModel.displayPct || 0).toFixed(1)}%) + ${d.topSource.label}`,
-      `• Latest Coding Night: ${latestTime} · Polite Rate: ${d.politePct}%`,
+      `• Latest Night: ${latestTime} · Polite: ${d.politePct}%`,
       d.roastLine ? `• AI Roast: "${d.roastLine}"` : "",
       "",
-      `100% local-first, zero pip deps, auto-scans 11 local AI coding tools:`,
+      `What's your 4-letter AI code? Reply with yours 👇`,
+      `100% local-first, zero pip deps:`,
       `npx skills add carb-on-agent/ai-year-report --skill ai-year-report`,
       `https://github.com/carb-on-agent/ai-year-report`,
       "",
@@ -2015,10 +2069,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
     ].filter((line, idx, arr) => !(line === "" && arr[idx - 1] === "")).join("\n");
 
     const douyin = [
-      `今年和 AI 聊了 ${turns} 轮、烧掉 ${tokZh} Token${costZh}，结果它给我的年度人格是【${personaRaw}】！`,
+      `测出我的 ${year} AI 性格码是 ${mbtiCode}【${personaRaw}】，协同分 ${pScore}！今年聊了 ${turns} 轮、用掉 ${tokZh} Token${costZh}！`,
       roastQuote ? `AI 当场锐评：${roastQuote}` : "",
-      `最晚凌晨 ${latestTime} 还没睡，礼貌率 ${d.politePct}%，你猜自己是赛博圣人还是赛博包工头？`,
-      `GitHub 搜 ai-year-report 本地离线 1 分钟生成同款，评论区交出你的年度报告 👇`,
+      `熬得最晚 ${latestTime}，${d.politePct}% 很客气——评论区报出你的四字母代码和咖啡杯数 PK 一下 👇`,
+      `GitHub 搜 ai-year-report 本地离线 1 分钟生成同款`,
       `#AI年度报告 #程序员 #人工智能 #打工人日常`
     ].filter(Boolean).join("\n");
 
@@ -3843,7 +3897,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
         ? L(`相当于读完 ${books.toFixed(1)} 套《三体》`, `≈ ${books.toFixed(1)}× The Three-Body Problem`)
         : L(`AI 一共写了 ${fmtCharsZh(d.aiOutChars)}`, `AI Wrote ${fmtCharsZh(d.aiOutChars)}`);
       const costVal = maskSensitive ? (d.heroTokenBadge || L("高强度", "High")) : d.costDisplay;
-      const costLbl = maskSensitive ? L("金额已隐藏", "Cost Hidden") : L("API 价格", "API Cost");
+      const coffeeHint = !maskSensitive && d.coffeeCups >= 5
+        ? L(` · ≈ ${fmtNum(d.coffeeCups)} 杯咖啡`, ` · ≈ ${fmtNum(d.coffeeCups)} coffees`)
+        : "";
+      const costLbl = maskSensitive ? L("金额已隐藏", "Cost Hidden") : `${L("API 价格", "API Cost")}${coffeeHint}`;
       const rightVal = savedDays >= 1
         ? L(`${savedDays.toFixed(1)}<span style="font-size:18px;margin-left:4px">天</span>`, `${savedDays.toFixed(1)}<span style="font-size:18px;margin-left:4px">days</span>`)
         : `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`;
@@ -3894,6 +3951,11 @@ const REPORT = /*__WRAPPED_DATA__*/;
         return `<div class="s-spec-bar" style="height:${pxH}px;background:${col};opacity:${op};--d:${150 + hi * 15}ms"></div>`;
       }).join("");
       const latestDateText = fmtDateShort(d.latest.date) ? `${fmtDateShort(d.latest.date)} · ` : "";
+      const memHook = d.holidayEgg
+        ? L(`${d.holidayEgg.name}也在写代码 · 当天聊了 ${fmtNum(d.holidayEgg.turns)} 轮`, `Still coding on ${fmtDateShort(d.holidayEgg.date)} · ${fmtNum(d.holidayEgg.turns)} turns`)
+        : (d.busiestDay && Number(d.busiestDay.turns || 0) >= 20
+          ? L(`最狠的一天 ${fmtDateShort(d.busiestDay.date)} · 单日 ${fmtNum(d.busiestDay.turns)} 轮`, `Peak day ${fmtDateShort(d.busiestDay.date)} · ${fmtNum(d.busiestDay.turns)} turns`)
+          : "");
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L("熬得最晚的一晚", "Latest Night")}</div>
         <div class="s-mega accent2 s-pop" style="--d:110ms;font-size:74px">${escHtml(d.latest.time || "--:--")}</div>
@@ -3906,7 +3968,8 @@ const REPORT = /*__WRAPPED_DATA__*/;
         <div class="s-anim" style="--d:350ms;display:flex;align-items:baseline;justify-content:space-between;gap:12px">
           <div class="s-metric-val a1" style="font-size:42px"><span data-count-to="${Number(d.longest.turns || 0)}">0</span><span style="font-size:20px;margin-left:4px;color:var(--story-text)">${L("轮", "turns")}</span></div>
           <div class="s-metric-lbl" style="margin-top:0">${L("聊得最长的一次", "Longest Chat")} · ${escHtml(d.longest.source || "AI")}</div>
-        </div>`;
+        </div>
+        ${memHook ? `<div class="s-metric-lbl s-anim" style="--d:390ms;margin-top:10px;font-size:14px">${escHtml(memHook)}</div>` : ""}`;
     } else if (idx === 4) {
       html = `
         <div class="s-kicker s-anim" style="--d:40ms">${L("在 AI 眼里你是", "Your AI Vibe")}</div>
@@ -3930,18 +3993,25 @@ const REPORT = /*__WRAPPED_DATA__*/;
       const roastHtml = d.roastLine
         ? `<div class="s-roast-quote s-anim" style="--d:170ms">${escHtml(d.roastLine)}</div>`
         : "";
+      const mbtiTag = d.aiMbti
+        ? ` · <span style="color:var(--story-a1);letter-spacing:0.06em">${escHtml(d.aiMbti.code)}</span> · ${L(`协同分 ${d.aiMbti.power_score}`, `${d.aiMbti.power_score}/100`)}`
+        : "";
+      const badgesHtml = d.topBadges && d.topBadges.length
+        ? `<div class="s-inline-list s-anim" style="--d:310ms;margin-top:16px">${d.topBadges.map(b => `<span class="s-inline-item">${escHtml(b.icon)} ${escHtml(b.title)}</span>`).join("")}</div>`
+        : "";
       html = `
-        <div class="s-kicker s-anim" style="--d:40ms">${L(`${year} 年度总结`, `${year} Summary`)}</div>
+        <div class="s-kicker s-anim" style="--d:40ms">${L(`${year} 年度总结`, `${year} Summary`)}${mbtiTag}</div>
         <div class="s-mega s-pop" style="--d:90ms;font-size:50px;line-height:1.08">${escHtml(d.personaTitle)}</div>
         ${roastHtml}
         <div class="s-divider s-anim" style="--d:230ms"></div>
-        <div class="s-metrics s-anim" style="--d:270ms;gap:18px 16px">
+        <div class="s-metrics s-anim" style="--d:270ms;gap:16px 16px">
           <div class="s-metric"><div class="s-metric-val" style="font-size:32px">${fmtNum(ov.active_days || 0)}<span style="font-size:16px;margin-left:3px">${L("天", "d")}</span></div><div class="s-metric-lbl">${L("和 AI 一起", "With AI")}</div></div>
           <div class="s-metric"><div class="s-metric-val a1" style="font-size:32px">${escHtml(fmtTokensZh(ov.estimated_tokens || 0))}</div><div class="s-metric-lbl">${L("用掉 Token", "Tokens Used")}</div></div>
           <div class="s-metric"><div class="s-metric-val" style="font-size:30px">${escHtml(d.topModel.family)}</div><div class="s-metric-lbl">${L("最常用模型", "Top Model")}</div></div>
           <div class="s-metric"><div class="s-metric-val a2" style="font-size:32px">${escHtml(d.latest.time || "--:--")}</div><div class="s-metric-lbl">${L("熬得最晚", "Latest Night")}</div></div>
         </div>
-        <button type="button" class="s-reveal-cue s-anim" id="storyRevealCue" style="--d:350ms">
+        ${badgesHtml}
+        <button type="button" class="s-reveal-cue s-anim" id="storyRevealCue" style="--d:360ms">
           <span class="s-reveal-arrow">↑</span>
           <span>${L("上滑或点击 · 展开完整年度海报", "Swipe up or tap · Open Full HD Poster")}</span>
         </button>`;
@@ -4398,7 +4468,10 @@ const REPORT = /*__WRAPPED_DATA__*/;
       drawHairline(846);
 
       const costVal = maskSensitive ? (d.heroTokenBadge || L("高强度", "High")) : d.costDisplay;
-      const costLbl = maskSensitive ? L("金额已隐藏", "Cost Hidden") : L("API 价格", "API Cost");
+      const coffeeHint = !maskSensitive && d.coffeeCups >= 5
+        ? L(` · ≈ ${fmtNum(d.coffeeCups)} 杯咖啡`, ` · ≈ ${fmtNum(d.coffeeCups)} coffees`)
+        : "";
+      const costLbl = maskSensitive ? L("金额已隐藏", "Cost Hidden") : `${L("API 价格", "API Cost")}${coffeeHint}`;
       const savedDays = Number(fun.saved_workdays || 0);
       const rightVal = savedDays >= 1 ? L(`${savedDays.toFixed(1)} 天`, `${savedDays.toFixed(1)} days`) : `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`;
       const rightLbl = savedDays >= 1 ? L("省下时间", "Time Saved") : L("AI 回复字数比", "AI Reply Ratio");
@@ -4407,13 +4480,13 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillStyle = P.a1;
       ctx.font = `900 ${fitFontSize(ctx, costVal, halfW - 36, 114, 64, font, 900)}px ${font}`;
       ctx.fillText(costVal, pad, 1020);
-      ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
+      ctx.fillStyle = P.sub; ctx.font = `800 ${fitFontSize(ctx, costLbl, halfW - 24, 38, 26, font, 800)}px ${font}`;
       ctx.fillText(costLbl, pad, 1086);
 
       ctx.fillStyle = P.a2;
       ctx.font = `900 ${fitFontSize(ctx, rightVal, halfW - 36, 114, 64, font, 900)}px ${font}`;
       ctx.fillText(rightVal, pad + halfW, 1020);
-      ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
+      ctx.fillStyle = P.sub; ctx.font = `800 38px ${font}`;
       ctx.fillText(rightLbl, pad + halfW, 1086);
     } else if (sceneIdx === 2) {
       ctx.fillStyle = P.text; ctx.font = `800 46px ${font}`;
@@ -4544,8 +4617,9 @@ const REPORT = /*__WRAPPED_DATA__*/;
       ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
       ctx.fillText(L(`口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`, `Top Phrase · ${fmtNum(d.topPhrase.count)} times`), pad, 1188);
     } else if (sceneIdx === 5) {
-      ctx.fillStyle = P.text; ctx.font = `800 44px ${font}`;
-      ctx.fillText(L(`${year} 年度总结`, `${year} Summary`), pad, 432);
+      const mbtiLine = d.aiMbti ? ` · ${d.aiMbti.code} · ${L(`协同分 ${d.aiMbti.power_score}`, `${d.aiMbti.power_score}/100`)}` : "";
+      ctx.fillStyle = P.text; ctx.font = `800 42px ${font}`;
+      ctx.fillText(`${L(`${year} 年度总结`, `${year} Summary`)}${mbtiLine}`, pad, 432);
       const pSz = fitFontSize(ctx, d.personaTitle, innerW, 128, 72, font, 900);
       ctx.fillStyle = P.a1; ctx.font = `900 ${pSz}px ${font}`;
       ctx.fillText(d.personaTitle, pad, 586);

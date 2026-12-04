@@ -1300,6 +1300,52 @@ def _build_fun_stats_and_milestones(
         achievements.append({"icon": "🗓️", "title": "周末也在卷", "proof": f"{weekend_pct}% 互动献给周末"})
     achievements = achievements[:6]
 
+    # 16 型 AI-MBTI 四字母社交性格码（基于客观行为四维二元切分，零虚构全网排名）
+    peak_hour_val = int(late_night.get("peak_hour") or 0)
+    avg_turns_val = float(overview.get("avg_turns_per_session") or 0.0)
+    is_night = late_pct_val >= 12.0 or peak_hour_val in (0, 1, 2, 3, 4, 21, 22, 23)
+    is_polite = polite_ratio_val >= 0.55
+    is_mono = top_model_pct >= 60.0
+    is_deep = longest_turns_val >= 50 or avg_turns_val >= 10.0
+
+    mbti_code = (
+        ("N" if is_night else "D")
+        + ("P" if is_polite else "B")
+        + ("M" if is_mono else "H")
+        + ("S" if is_deep else "F")
+    )
+    mbti_axes_zh = [
+        "夜猫" if is_night else "白昼",
+        "礼貌" if is_polite else "甲方",
+        "专一" if is_mono else "端水",
+        "死磕" if is_deep else "速战",
+    ]
+    mbti_axes_en = [
+        "Night" if is_night else "Day",
+        "Polite" if is_polite else "Boss",
+        "Mono" if is_mono else "Hybrid",
+        "Deep" if is_deep else "Flash",
+    ]
+    power_score = int(round(sum(item["score"] for item in radar) / max(1, len(radar))))
+    ai_mbti = {
+        "code": mbti_code,
+        "axes_zh": mbti_axes_zh,
+        "axes_en": mbti_axes_en,
+        "power_score": power_score,
+    }
+
+    holiday_egg: Dict[str, Any] = {}
+    for mmdd, h_name, h_line in _SPECIAL_HOLIDAYS:
+        h_date = f"{year}-{mmdd}"
+        if daily_counts.get(h_date, 0) > 0:
+            holiday_egg = {
+                "date": h_date,
+                "name": h_name,
+                "turns": int(daily_counts[h_date]),
+                "line": h_line,
+            }
+            break
+
     fun_stats: Dict[str, Any] = {
         "weekend_pct": weekend_pct,
         "weekend_label": weekend_label,
@@ -1323,6 +1369,8 @@ def _build_fun_stats_and_milestones(
         "radar": radar,
         "achievements": achievements,
         "busiest_day": busiest_day,
+        "ai_mbti": ai_mbti,
+        "holiday_egg": holiday_egg,
     }
 
     # 组装年度客观数据节点（零抽象煽情词、优先选取不同日期的真实极值）
