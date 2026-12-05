@@ -6016,7 +6016,6 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       acc += scenes[i];
     }
     const dur = scenes[sceneIdx];
-    const p = Math.max(0, Math.min(1, localMs / dur));
     const slideSec = localMs * 0.001;
     const elapsedSec = elapsedMs * 0.001;
     const morphT = Math.max(0, Math.min(1, localMs / 940));
@@ -6107,35 +6106,11 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     }
     ctx.restore();
 
-    // 2) 顶部 7 段式 Story 进度条 + 品牌 & 章节角标
+    // 2) 章节角标
     const pad = 74;
     const innerW = W - pad * 2;
-    const segGap = 12;
-    const segW = (innerW - segGap * (scenes.length - 1)) / scenes.length;
-    for (let i = 0; i < scenes.length; i++) {
-      const sx = pad + i * (segW + segGap);
-      rr(ctx, sx, 64, segW, 7, 3.5);
-      ctx.fillStyle = isLight ? "rgba(15,23,42,0.14)" : "rgba(148,163,184,0.24)";
-      ctx.fill();
-      const fillRatio = i < sceneIdx ? 1 : (i === sceneIdx ? p : 0);
-      if (fillRatio > 0) {
-        const fw = Math.max(8, segW * fillRatio);
-        ctx.save();
-        if (i === sceneIdx && !isLight) {
-          ctx.shadowColor = P.a1;
-          ctx.shadowBlur = 12;
-        }
-        rr(ctx, sx, 64, fw, 7, 3.5);
-        ctx.fillStyle = P.a1;
-        ctx.fill();
-        ctx.restore();
-      }
-    }
 
     ctx.save();
-    ctx.fillStyle = P.muted;
-    ctx.font = `800 25px ${font}`;
-    ctx.fillText(`${year} AI YEAR REPORT`, pad, 120);
     ctx.textAlign = "right";
     ctx.fillStyle = sceneIdx < 6 ? P.a1 : P.muted;
     ctx.font = `800 24px ${font}`;
