@@ -93,17 +93,20 @@
 
 | 图标 | 勋章名 | 解锁条件 |
 | :---: | :--- | :--- |
-| 🌙 | 修仙大成 | `latest_moment.time < "05:00"` |
-| 😇 | 赛博圣人 | `polite_ratio >= 0.72` 且 `polite_count + impatient_count >= 5` |
-| 💢 | 铁血甲方 | 未命中赛博圣人，且 `impatient_count >= 30` |
-| 🌌 | 算力吞金兽 | `estimated_tokens >= 100,000,000` |
-| ⚡ | 千万级玩家 | 未命中算力吞金兽，且 `estimated_tokens >= 10,000,000` |
-| 🔧 | 万次指挥官 | `tool_calls >= 10,000` |
-| 🛠️ | 工具指挥官 | 未命中万次指挥官，且 `tool_calls >= 2,000` |
-| 🐉 | 百轮死磕王 | `longest_session.turns >= 100` |
-| 🎭 | 多模型端水大师 | `len(models) >= 2` 且第二模型占比 `>= 15.0%` |
-| 🔥 | 连击不掉线 | `longest_streak >= 7` |
-| 🗓️ | 周末也在卷 | `weekend_pct >= 20.0` |
+| 🌙 | 最晚记录 | `latest_moment.time < "06:00"` |
+| 🎭 | 看人下菜碟 | 至少 2 个模型各有 ≥5 条语气样本，且分模型礼貌率极差 `>= 18.0%` |
+| 😇 | 习惯客气 | 未命中看人下菜碟，且 `polite_ratio >= 0.72`、`polite_count + impatient_count >= 5` |
+| 💢 | 频繁纠偏 | 未命中上述两项，且 `impatient_count >= 30` |
+| 🌌 | 亿级用量 | `estimated_tokens >= 100,000,000` |
+| ⚡ | 千万用量 | 未命中亿级用量，且 `estimated_tokens >= 10,000,000` |
+| 🥊 | 硬核拉扯 | 单次会话纠偏词命中 `>= 5` 次 |
+| 🎯 | 一击必中 | 未命中硬核拉扯，有效会话 `>= 10` 且 1–2 轮零纠偏占比 `>= 55.0%` |
+| 🔧 | 重度工具 | `tool_calls >= 10,000` |
+| 🛠️ | 高频工具 | 未命中重度工具，且 `tool_calls >= 2,000` |
+| 🐉 | 超长对话 | `longest_session.turns >= 100` |
+| 🧩 | 多模型并用 | `len(models) >= 2` 且第二模型占比 `>= 15.0%` |
+| 🔥 | 连续打卡 | `longest_streak >= 7` |
+| 🗓️ | 周末常用 | `weekend_pct >= 20.0` |
 
 ### 2.7 特殊节日彩蛋（`fun_stats.holiday_egg`）
 检测 6 个固定公历日期：`01-01`（元旦）、`02-14`（情人节）、`05-01`（劳动节）、`10-01`（国庆节）、`11-11`（双十一）、`12-25`（圣诞节）。命中多个节日时选取**当日对话轮数最高**的节日（轮数相同时按公历先后），并与 `milestones` 中的节日彩蛋保持一致。
@@ -193,11 +196,11 @@
 - `persona`: `code`, `title`, `title_en`, `badge`, `traits`, `summary`
 - `top_keywords` / `projects_raw` / `projects_safe`
 - `ai_commentary`: 见 4.3
-- `fun_stats`: 25 个扩展趣味统计字段（`weekend_pct`, `daypart_pct`, `tier`, `radar`, `achievements`, `busiest_day`, `synergy_score`, `synergy_breakdown`, `holiday_egg` 等）
+- `fun_stats`: 30 个扩展趣味与深度统计字段（`weekend_pct`, `weekday_turns`, `daypart_pct`, `tier`, `radar`, `achievements`, `busiest_day`, `synergy_score`, `synergy_breakdown`, `holiday_egg`, `longest_break`, `code_stats`, `companion_time`, `interaction_vibe`, `cache_stats` 等）
 - `milestones`: 双语年度客观节点列表 `[{date, tag, tag_en, headline, headline_en, detail, detail_en}]`
 
 ### 4.2 `digest.json`（喂给宿主 Agent 的脱敏摘要）
-顶层字段：`year`, `sources_found`, `overview`, `models`, `sources`, `tone`, `late_night`（已剔除 `*_raw`）, `persona_default`, `fun_summary`（含 `synergy_score`, `synergy_breakdown`, `achievements`, `holiday_egg`, `tier`, `weekend_pct`, `busiest_weekday`, `busiest_day`, `coffee_cups`）, `top_keywords`, `projects_safe`, `monthly_samples`, `notable_sessions`。
+顶层字段：`year`, `sources_found`, `overview`, `models`, `sources`, `tone`, `late_night`（已剔除 `*_raw`）, `persona_default`, `fun_summary`（含 `synergy_score`, `synergy_breakdown`, `achievements`, `holiday_egg`, `tier`, `weekend_pct`, `busiest_weekday`, `busiest_day`, `coffee_cups`, `longest_break`, `code_stats`, `companion_time`, `interaction_vibe`, `cache_stats`）, `top_keywords`, `projects_safe`, `monthly_samples`, `notable_sessions`。
 
 ### 4.3 `commentary.json`（宿主 Agent 生成并回灌的点评契约）
 

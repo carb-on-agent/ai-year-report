@@ -6,19 +6,20 @@ Generate a local year-in-review from your AI coding agent logs: HD PNG posters, 
 
 <table>
   <tr>
-    <td><img src="assets/demo-3x4-cyber-en.png" alt="Cyber Neon 3:4 English Poster Demo" /></td>
-    <td><img src="assets/demo-3x4-cyber-en-p2.png" alt="Cyber Neon 3:4 English Usage Breakdown Demo" /></td>
+    <td><img src="assets/demo-3x4-cyber-en.png" alt="Cyber Neon 3:4 English Report Demo" /></td>
+    <td><img src="assets/demo-3x4-cyber-en-p2.png" alt="Cyber Neon 3:4 English Usage Profile Demo" /></td>
     <td><img src="assets/demo-story-cyber-en.png" alt="Interactive 6-Chapter Story Animation Demo" /></td>
   </tr>
 </table>
 
-*Previews above use synthetic data. The generated single-file HTML supports switching between English/Chinese, 5 themes (Cyber Neon / Obsidian Gold / Crimson Night / Editorial Light / Retro Terminal), 3 aspect ratios (`3:4` / `9:16` / `16:9`), a Hide Cost & Dates toggle, interactive 3D playback, and local 9:16 video export.*
+*Previews above use synthetic data. The generated single-file HTML supports switching between English/Chinese, 5 themes (Cyber Neon / Obsidian Gold / Crimson Night / Editorial Light / Retro Terminal), 3 aspect ratios (`3:4` / `9:16` / `16:9`), a Privacy Mask toggle, HD exports (single PNG, combined 2-page long PNG, 8-image 3:4 story pack ZIP), and local 9:16 `MP4` rendering (23s full recap or 6s motion poster).*
 
 ---
 
 ## Features
 
-- **Offline & Local**: Log parsing, analytics, poster rendering, native WebGL 3D particle morphing (4,100 particles across 6 scenes), and video capture all run on your machine.
+- **Offline & Local**: Log parsing, analytics, dual-page poster rendering, native WebGL 3D particle morphing (4,100 particles across 6 scenes), zero-dependency ZIP story pack export, and video capture all run on your machine.
+- **Deep Real-Log Insights**: Beyond tokens, heatmaps, and the 5-axis score, automatically mines Prompt Cache hit rate & savings, longest offline break, AI code lines & top languages, pasted error count, active companion hours, one-shot rate, and per-model politeness contrast.
 - **Zero External Dependencies**: Pure Python 3.9+ standard library. Automatically exports crisp PNGs headlessly when Chrome or Edge is present.
 - **Multi-Tool Aggregation**: Discovers and deduplicates logs from 11 local AI coding tools (including multi-account and multi-profile setups), plus `.zip` / `.json` archive imports for 5 chat clients.
 - **Optional Agent Commentary**: Produces a redacted summary digest (`≤ 7.5 KB`) so your host agent can write tailored bilingual commentary and re-render in seconds.
@@ -51,7 +52,9 @@ uvx --from git+https://github.com/carb-on-agent/ai-year-report.git ai-year-repor
 python3 skills/ai-year-report/scripts/run.py --year 2026 --lang en --no-open
 ```
 
-This writes `ai-year-report-<year>.html` alongside an HD `.png`. Open the HTML in Chrome, Edge, or Safari and click **Export Video** to render and download a 23-second 9:16 `MP4` locally with the built-in warm retrospective soundtrack and beat-synced sound effects (Story Mode and UI controls also include offline tactile SFX).
+This writes `ai-year-report-<year>.html` alongside an HD `.png`. Open the HTML in Chrome, Edge, or Safari:
+- Click **Save PNG ▾** in the top toolbar to save the current HD PNG, stitch a **Combined 2-Page Long PNG**, or download an **8-Image Story Pack (ZIP)** (6 3:4 story slides + P1/P2 posters);
+- Click **Video** to switch between **Full Recap (23s)** and **Motion Poster (6s)** and render a 9:16 `MP4` locally with the built-in warm retrospective soundtrack and beat-synced SFX (Story Mode and UI controls also include offline tactile SFX).
 
 ---
 

@@ -6,20 +6,21 @@
 
 <table>
   <tr>
-    <td><img src="assets/demo-3x4-cyber.png" alt="暗黑霓虹 3:4 主海报示例" /></td>
-    <td><img src="assets/demo-3x4-cyber-p2.png" alt="暗黑霓虹 3:4 使用明细示例" /></td>
+    <td><img src="assets/demo-3x4-cyber.png" alt="暗黑霓虹 3:4 年度报告示例" /></td>
+    <td><img src="assets/demo-3x4-cyber-p2.png" alt="暗黑霓虹 3:4 使用画像示例" /></td>
     <td><img src="assets/demo-3x4-light.png" alt="极简杂志白 3:4 示例海报" /></td>
     <td><img src="assets/demo-story-cyber.png" alt="6 幕 3D 粒子动画示例" /></td>
   </tr>
 </table>
 
-*示例图由合成数据生成。打开生成的单文件 HTML 可切换中/英文、5 套主题（暗黑霓虹 / 黑曜黑金 / 绯红暗夜 / 极简杂志白 / 复古终端）、3 种比例（`3:4` / `9:16` / `16:9`）、隐去金额与日期视图，并播放 3D 粒子动画或导出 9:16 短视频。*
+*示例图由合成数据生成。打开生成的单文件 HTML 可切换中/英文、5 套主题（暗黑霓虹 / 黑曜黑金 / 绯红暗夜 / 极简杂志白 / 复古终端）、3 种比例（`3:4` / `9:16` / `16:9`）、脱敏视图，一键导出单页高清 PNG、合并双页长图、8 张 3:4 故事套图（ZIP），或本地合成 23 秒完整回顾 / 6 秒动态海报 `MP4` 视频。*
 
 ---
 
 ## 特性
 
-- **本地离线运行**：日志扫描、统计聚合、海报绘制、WebGL 3D 粒子动画（4,100 粒子 / 6 幕形态）与短视频录制均在本机完成。
+- **本地离线运行**：日志扫描、统计聚合、双页海报绘制、WebGL 3D 粒子动画（4,100 粒子 / 6 幕形态）、零依赖纯 JS 套图 ZIP 打包与短视频合成均在本机完成。
+- **深度真实挖掘**：除 Token、热力图、5 维综合分与勋章外，自动挖掘 Prompt Cache 命中率与省钱额、最长离线失联期、AI 帮写代码行数与主语言、甩报错次数、真实陪伴时长、一击必中率与分模型礼貌度反差。
 - **零第三方依赖**：纯 Python 3.9+ 标准库实现；检测到本机 Chrome / Edge 时自动导出高清 PNG。
 - **多端聚合去重**：自动发现本机 11 款主流 AI 编程工具日志（含多账号 / 多 Profile），支持通过 `--extra-file` 导入 5 种常见客户端的 `.zip` / `.json` 导出包。
 - **Agent 评语协作**：可将脱敏压缩后的指标摘要（`≤ 7.5 KB`）交由宿主 Agent 生成中英双语年度评语，再秒级回灌渲染。
@@ -52,7 +53,9 @@ uvx --from git+https://github.com/carb-on-agent/ai-year-report.git ai-year-repor
 python3 skills/ai-year-report/scripts/run.py --year 2026 --no-open
 ```
 
-生成完成后会输出 `ai-year-report-<year>.html` 和同名高清 `.png`。用 Chrome、Edge 或 Safari 打开 HTML，点击顶栏 **「导出短视频」** 即可在本地录制并下载 23 秒 9:16 `MP4` 视频（内置温情回顾配乐与卡点音效，Story 剧场与交互按钮同样支持离线音效反馈）。
+生成完成后会输出 `ai-year-report-<year>.html` 和同名高清 `.png`。用 Chrome、Edge 或 Safari 打开 HTML：
+- 点击顶栏 **「保存 PNG ▾」** 可保存当前高清 PNG、一键**合并双页长图**，或打包下载 **8 张高清故事套图（ZIP）**（6 张 3:4 故事分镜 + P1/P2 双页海报）；
+- 点击顶栏 **「短视频」** 可在 **23 秒 6 幕完整回顾** 与 **6 秒高清动态海报** 间切换并本地合成 9:16 `MP4` 视频（内置温情回顾配乐与卡点音效，Story 剧场与交互按钮同样支持离线音效反馈）。
 
 ---
 

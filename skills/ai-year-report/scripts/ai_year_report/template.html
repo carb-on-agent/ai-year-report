@@ -2490,7 +2490,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     return {
       latest, longest, modelView, topModel, topSource, topPolite, topImp, topPhrase,
       politePct, aiOutChars, personaTitle, personaTitleEn: personaTitleEnCand, styleLabel, tierLabel,
-      roastLine, roastLineEn, heroTokenBadge, costDisplay, coffeeCups, synergyScore,
+      roastLine, roastLineEn, heroTokenBadge, cacheHitPct, costDisplay, coffeeCups, synergyScore,
       holidayEgg, busiestDay, topBadges, shareCopy
     };
   }
@@ -5751,6 +5751,38 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
   // 第 2 幕右栏副指标智能选择：优先「省下时间」，次选「回复字数比 (>0.1)」，兜底「AI 总输出」或「场均轮数」，杜绝尴尬 0.0×
   function getScene1RightMetric(d) {
+    const codeSt = fun.code_stats && typeof fun.code_stats === "object" ? fun.code_stats : {};
+    const codeLines = Number(codeSt.total_lines || 0);
+    if (codeLines >= 200) {
+      const topLang = Array.isArray(codeSt.top_languages) && codeSt.top_languages[0]
+        ? String(codeSt.top_languages[0].lang || "").replace("JavaScript", "JS").replace("TypeScript", "TS")
+        : "";
+      const valPlain = isEn()
+        ? (codeLines >= 1000 ? `${(codeLines / 1000).toFixed(1)}K ln` : `${fmtNum(codeLines)} ln`)
+        : (codeLines >= 10000 ? `${(codeLines / 10000).toFixed(1)}万行` : `${fmtNum(codeLines)}行`);
+      const valHtml = isEn()
+        ? (codeLines >= 1000
+          ? `${(codeLines / 1000).toFixed(1)}K<span style="font-size:17px;margin-left:4px">ln</span>`
+          : `${fmtNum(codeLines)}<span style="font-size:17px;margin-left:4px">ln</span>`)
+        : (codeLines >= 10000
+          ? `${(codeLines / 10000).toFixed(1)}<span style="font-size:17px;margin-left:3px">万行</span>`
+          : `${fmtNum(codeLines)}<span style="font-size:17px;margin-left:3px">行</span>`);
+      return {
+        valHtml,
+        valPlain,
+        lbl: topLang ? L(`AI 写代码 · 主力 ${topLang}`, `AI Code · ${topLang}`) : L("AI 帮写代码", "AI Code Written")
+      };
+    }
+    const compSt = fun.companion_time && typeof fun.companion_time === "object" ? fun.companion_time : {};
+    const compHours = Number(compSt.total_hours || 0);
+    if (compHours >= 2) {
+      const hNum = compHours >= 10 ? String(Math.round(compHours)) : compHours.toFixed(1);
+      return {
+        valHtml: `${hNum}<span style="font-size:17px;margin-left:3px">h</span>`,
+        valPlain: `${hNum}h`,
+        lbl: L("真实陪伴时长", "Active Time")
+      };
+    }
     const savedDays = Number(fun.saved_workdays || 0);
     if (savedDays >= 1) {
       return {
@@ -5781,6 +5813,23 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       valPlain: L(`${avgT.toFixed(1)} 轮`, `${avgT.toFixed(1)} turns`),
       lbl: L("平均单次深度", "Avg Depth")
     };
+  }
+
+  function getScene4VibeLine() {
+    const vibe = fun.interaction_vibe && typeof fun.interaction_vibe === "object" ? fun.interaction_vibe : {};
+    const contrast = vibe.model_politeness_contrast && typeof vibe.model_politeness_contrast === "object"
+      ? vibe.model_politeness_contrast
+      : null;
+    if (contrast && contrast.nicest_model && contrast.strictest_model) {
+      const nM = String(contrast.nicest_model).replace("/GPT", "");
+      const sM = String(contrast.strictest_model).replace("/GPT", "");
+      return L(`看人下菜碟 · 对 ${nM} 客气，对 ${sM} 急`, `Model bias · nice to ${nM}, strict on ${sM}`);
+    }
+    const oneShot = Number(vibe.one_shot_pct || 0);
+    if (oneShot >= 25 && Number(vibe.valid_sessions || 0) >= 5) {
+      return L(`${Math.round(oneShot)}% 的对话 1–2 轮直接搞定`, `${Math.round(oneShot)}% of chats solved in 1–2 turns`);
+    }
+    return L("AI 最熟悉你发来的这一句", "The line AI knew best from you");
   }
 
   function applyStoryPalette() {
@@ -6031,7 +6080,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
           ${inTok + outTok > 0 ? `
           <div class="s-divider"></div>
           <div class="s-bar-meta" style="font-size:12px;margin-bottom:6px;color:var(--story-sub)">
-            <span>${L("输入", "Input")} ${fmtTokensZh(inTok)}</span>
+            <span>${L("输入", "Input")} ${fmtTokensZh(inTok)}${d.cacheHitPct >= 15 ? ` · ${escHtml(d.heroTokenBadge)}` : ""}</span>
             <span>${L("输出", "Output")} ${fmtTokensZh(outTok)}</span>
           </div>
           <div class="s-bar-track" style="display:flex;gap:3px;height:7px;background:transparent">
@@ -6076,11 +6125,15 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       }).join("");
       const latestDateText = fmtDateShort(d.latest.date) ? `${fmtDateShort(d.latest.date)} · ` : "";
       const hNameEn = d.holidayEgg ? (d.holidayEgg.name_en || EN_HOLIDAY_MAP[d.holidayEgg.name] || "the holiday") : "";
+      const brkDays = Number((fun.longest_break && fun.longest_break.days) || 0);
+      const brkHint = brkDays >= 3 ? L(` · 最长离线 ${brkDays} 天`, ` · Longest break ${brkDays}d`) : "";
       const memHook = d.holidayEgg
-        ? L(`${d.holidayEgg.name}也在写代码 · 当天聊了 ${fmtNum(d.holidayEgg.turns)} 轮`, `Still coding on ${hNameEn} · ${fmtNum(d.holidayEgg.turns)} turns`)
-        : (d.busiestDay && Number(d.busiestDay.turns || 0) >= 20
-          ? L(`最忙的一天 ${fmtDateShort(d.busiestDay.date)} · 单日 ${fmtNum(d.busiestDay.turns)} 轮`, `Peak day ${fmtDateShort(d.busiestDay.date)} · ${fmtNum(d.busiestDay.turns)} turns`)
-          : "");
+        ? `${L(`${d.holidayEgg.name}也在写代码 · 当天 ${fmtNum(d.holidayEgg.turns)} 轮`, `Still coding on ${hNameEn} · ${fmtNum(d.holidayEgg.turns)} turns`)}${brkHint}`
+        : (brkDays >= 3
+          ? L(`全年最长离线 ${brkDays} 天 · 难得的彻底放假`, `Longest offline break: ${brkDays} days`)
+          : (d.busiestDay && Number(d.busiestDay.turns || 0) >= 20
+            ? L(`最忙的一天 ${fmtDateShort(d.busiestDay.date)} · 单日 ${fmtNum(d.busiestDay.turns)} 轮`, `Peak day ${fmtDateShort(d.busiestDay.date)} · ${fmtNum(d.busiestDay.turns)} turns`)
+            : ""));
       html = `
         ${chapterHeader}
         <div class="s-kicker s-anim" style="--d:60ms">${L("熬得最晚的一晚", "Latest Night")}</div>
@@ -6114,6 +6167,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
           <div class="s-divider"></div>
           <div class="s-metric-lbl" style="margin-top:0;margin-bottom:6px">${L(`年度口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`, `Top Catchphrase · ${fmtNum(d.topPhrase.count)} times`)}</div>
           <div class="s-catchphrase" style="${isEn() ? "" : "text-indent:-0.42em"}">${isEn() ? `"${escHtml(d.topPhrase.phrase)}"` : `「${escHtml(d.topPhrase.phrase)}」`}</div>
+          <div class="s-metric-lbl" style="margin-top:8px;color:var(--story-sub)">${escHtml(getScene4VibeLine())}</div>
         </div>
         <div class="s-whisper s-anim" style="--d:880ms">${escHtml(ch.whisper)}</div>`;
     } else {
@@ -7661,10 +7715,10 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.fillStyle = P.a2; ctx.fill();
 
       ctx.fillStyle = P.muted; ctx.font = `700 28px ${font}`;
-      ctx.fillText(
-        L(`输入占 ${Math.round(inR * 100)}% · 输出占 ${100 - Math.round(inR * 100)}%`, `Input ${Math.round(inR * 100)}% · Output ${100 - Math.round(inR * 100)}%`),
-        pad + cPad, cardY + 572
-      );
+      const ioFooter = d.cacheHitPct >= 15
+        ? `${L(`输入 ${Math.round(inR * 100)}% · 输出 ${100 - Math.round(inR * 100)}%`, `In ${Math.round(inR * 100)}% · Out ${100 - Math.round(inR * 100)}%`)}  ·  ${d.heroTokenBadge}`
+        : L(`输入占 ${Math.round(inR * 100)}% · 输出占 ${100 - Math.round(inR * 100)}%`, `Input ${Math.round(inR * 100)}% · Output ${100 - Math.round(inR * 100)}%`);
+      ctx.fillText(ioFooter, pad + cPad, cardY + 572);
 
       drawBottomWhisper(1);
     } else if (sceneIdx === 2) {
@@ -7777,11 +7831,15 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.textAlign = "left";
 
       const hNameEn = d.holidayEgg ? (d.holidayEgg.name_en || EN_HOLIDAY_MAP[d.holidayEgg.name] || "the holiday") : "";
+      const brkDaysV = Number((fun.longest_break && fun.longest_break.days) || 0);
+      const brkHintV = brkDaysV >= 3 ? L(` · 最长离线 ${brkDaysV} 天`, ` · Longest break ${brkDaysV}d`) : "";
       const memHook = d.holidayEgg
-        ? L(`${d.holidayEgg.name}也在并肩作战 · 当天聊了 ${fmtNum(d.holidayEgg.turns)} 轮`, `Still building on ${hNameEn} · ${fmtNum(d.holidayEgg.turns)} turns`)
-        : (d.busiestDay && Number(d.busiestDay.turns || 0) >= 20
-          ? L(`最忙的一天 ${fmtDateShort(d.busiestDay.date)} · 单日 ${fmtNum(d.busiestDay.turns)} 轮`, `Peak day ${fmtDateShort(d.busiestDay.date)} · ${fmtNum(d.busiestDay.turns)} turns`)
-          : "");
+        ? `${L(`${d.holidayEgg.name}也在并肩作战 · ${fmtNum(d.holidayEgg.turns)} 轮`, `Still building on ${hNameEn} · ${fmtNum(d.holidayEgg.turns)} turns`)}${brkHintV}`
+        : (brkDaysV >= 3
+          ? L(`全年最长离线 ${brkDaysV} 天 · 难得的彻底放假`, `Longest offline break: ${brkDaysV} days`)
+          : (d.busiestDay && Number(d.busiestDay.turns || 0) >= 20
+            ? L(`最忙的一天 ${fmtDateShort(d.busiestDay.date)} · 单日 ${fmtNum(d.busiestDay.turns)} 轮`, `Peak day ${fmtDateShort(d.busiestDay.date)} · ${fmtNum(d.busiestDay.turns)} turns`)
+            : ""));
       if (memHook) {
         ctx.fillStyle = P.muted; ctx.font = `700 30px ${font}`;
         ctx.fillText(memHook, pad + cPad, cardY + 686);
@@ -7839,11 +7897,10 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.fillText(phStr, isEn() ? (pad + cPad) : (pad + cPad - 22), cardY + 536);
       ctx.restore();
 
-      ctx.fillStyle = P.sub; ctx.font = `700 32px ${font}`;
-      ctx.fillText(
-        L("AI 最熟悉你发来的这一句", "The line AI knew best from you"),
-        pad + cPad, cardY + 638
-      );
+      const vibeLine = getScene4VibeLine();
+      ctx.fillStyle = P.sub;
+      ctx.font = `700 ${fitFontSize(ctx, vibeLine, barInnerW, 32, 24, font, 700)}px ${font}`;
+      ctx.fillText(vibeLine, pad + cPad, cardY + 638);
 
       drawBottomWhisper(4);
     } else if (sceneIdx === 5) {
