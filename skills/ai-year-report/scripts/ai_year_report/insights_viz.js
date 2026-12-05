@@ -1147,7 +1147,8 @@
         weight: fontWeight,
         color,
         alpha,
-        isHero: i === 0
+        isHero: i === 0,
+        rank: i
       });
     }
 
@@ -1163,9 +1164,9 @@
       ctx.font = `${p.weight} ${p.fs}px ${font}`;
       ctx.fillStyle = p.color;
       ctx.globalAlpha = p.alpha;
-      if (p.isHero && !isLight) {
-        ctx.shadowColor = colorWithAlpha(P.a1, 0.45);
-        ctx.shadowBlur = 10;
+      if (p.rank < 3 && !isLight) {
+        ctx.shadowColor = colorWithAlpha(p.color, p.isHero ? 0.50 : 0.34);
+        ctx.shadowBlur = p.isHero ? 18 : 12;
       }
       ctx.fillText(p.word, p.cx, p.cy);
       ctx.restore();
@@ -1895,4 +1896,5 @@
   }
 
   global.drawInsightsSection = drawInsightsSection;
+  global.drawWordCloudCard = drawWordCloudCard;
 })(typeof window !== "undefined" ? window : globalThis);

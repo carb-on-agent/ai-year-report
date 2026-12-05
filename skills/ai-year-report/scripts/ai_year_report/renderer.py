@@ -157,6 +157,7 @@ def export_png_headless(
     theme: str = "cyber",
     lang: str = "zh",
     timeout: int = 25,
+    include_p2: bool = False,
 ) -> Tuple[bool, str]:
     """调用本机无头 Chrome/Edge 静默将海报 HTML 导出为无损高清 PNG（不弹窗、不抢焦点）。"""
     browser = _find_headless_browser()
@@ -206,8 +207,8 @@ def export_png_headless(
         return False, f"无头导出超时或失败: {exc}"
 
     if rc == 0 and png_dest.is_file() and png_dest.stat().st_size > 1024:
-        # 3:4 与 16:9 采用严格比例双图（P1 主报告 + P2 详细数据洞察放大页），自动同步导出 P2
-        if ratio_key in ("3:4", "16:9"):
+        # 3:4 与 16:9 默认输出单张全覆盖社交主图；仅在显式请求 include_p2=True 时附带导出 P2 明细页
+        if include_p2 and ratio_key in ("3:4", "16:9"):
             p2_dest = png_dest.with_name(f"{png_dest.stem}-p2{png_dest.suffix}")
             try:
                 rc2, _ = _capture(p2_dest, {"page": "2"})

@@ -231,6 +231,8 @@ class TestRenderer(unittest.TestCase):
             "s-glass-panel",
             "playStorySfx",
             "playUiSfx",
+            "drawStyledText",
+            "detailsToggleBtn",
             "AI Year in Review",
             "drawRoastBanner",
             "API 等价账单",

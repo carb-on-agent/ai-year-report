@@ -227,7 +227,7 @@ _EN_STOPWORDS = frozenset(
         "especially", "usually", "typically", "normally", "generally", "currently",
         "recently", "previously", "finally", "initially", "locally", "globally",
         "publicly", "whenever", "whatever", "beyond", "toward", "towards", "against",
-        "inside", "outside", "versus",
+        "inside", "outside", "versus", "settled", "selection", "preamble", "topics",
     }
 )
 
