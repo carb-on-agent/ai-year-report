@@ -201,6 +201,44 @@
     }
   }
 
+  /**
+   * 裁去 AAC/M4A 编解码器首尾 priming 静音填充帧，并尽量对齐 8 小节（25.600s）整数拍，
+   * 避免 Story 循环接缝出现轻微停顿或咔哒声。
+   */
+  function computeSeamlessLoopBounds(audioBuffer) {
+    const dur = audioBuffer && Number.isFinite(audioBuffer.duration) ? audioBuffer.duration : 0;
+    if (dur <= 0.2) return { start: 0, end: Math.max(0.1, dur) };
+    let start = 0;
+    try {
+      const sr = audioBuffer.sampleRate || 44100;
+      const ch = audioBuffer.getChannelData(0);
+      const maxProbe = Math.min(ch.length, Math.floor(sr * 0.06));
+      let firstNonSilent = 0;
+      for (let i = 0; i < maxProbe; i++) {
+        if (Math.abs(ch[i]) > 0.0008) {
+          firstNonSilent = i;
+          break;
+        }
+      }
+      // 仅去除编解码前导静音（通常 ~1024 samples ≈ 23.2ms），保留原曲渐入
+      if (firstNonSilent > 64 && firstNonSilent < maxProbe) {
+        start = Math.max(0, (firstNonSilent - 32) / sr);
+      }
+    } catch (_) {
+      start = 0;
+    }
+    let end = dur;
+    const rem = dur - start;
+    // 内置 75 BPM 8 小节配乐净时长为 25.600s，对齐整小节循环更丝滑
+    if (rem >= 25.55 && rem <= 25.85) {
+      end = Math.min(dur, start + 25.6);
+    }
+    if (end - start < 0.5) {
+      return { start: 0, end: dur };
+    }
+    return { start, end };
+  }
+
   // ===== 离线物理/声学建模 SFX 合成基元（实时交互与短视频离线渲染共用） =====
 
   function createNoiseBuffer(ctx, durationSec) {
@@ -293,14 +331,24 @@
   }
 
   /**
-   * 琉璃钟琴 / 温润竖琴单音（基频正弦 + 柔和泛音 + 极轻木槌瞬态）。
+   * 琉璃钟琴 / 温润竖琴单音（基频正弦 + 柔和泛音 + 可选立体声声像展开）。
    */
-  function scheduleBellNote(ctx, dest, when, freq, gainPeak, decaySec, brightness) {
+  function scheduleBellNote(ctx, dest, when, freq, gainPeak, decaySec, brightness, pan) {
     if (!ctx || !dest || !Number.isFinite(freq) || freq <= 20) return;
     const t = Math.max(ctx.currentTime, when);
     const dur = Math.max(0.08, decaySec || 0.75);
     const peak = Math.max(0.001, gainPeak || 0.08);
     const bright = Number.isFinite(brightness) ? brightness : 0.25;
+
+    let noteOut = dest;
+    if (Number.isFinite(pan) && Math.abs(pan) > 0.01 && typeof ctx.createStereoPanner === "function") {
+      try {
+        const panner = ctx.createStereoPanner();
+        panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), t);
+        panner.connect(dest);
+        noteOut = panner;
+      } catch (_) {}
+    }
 
     // 1) 主基频（温润正弦）
     const osc1 = ctx.createOscillator();
@@ -311,7 +359,7 @@
     g1.gain.linearRampToValueAtTime(peak, t + 0.012);
     g1.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc1.connect(g1);
-    g1.connect(dest);
+    g1.connect(noteOut);
     osc1.start(t);
     osc1.stop(t + dur + 0.04);
 
@@ -325,7 +373,7 @@
       g2.gain.linearRampToValueAtTime(peak * bright, t + 0.008);
       g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.42);
       osc2.connect(g2);
-      g2.connect(dest);
+      g2.connect(noteOut);
       osc2.start(t);
       osc2.stop(t + dur * 0.45 + 0.03);
     }
@@ -456,7 +504,8 @@
       const delay = isClimax ? (i * 0.048) : (i * 0.055);
       const decay = isClimax ? (1.25 - i * 0.06) : (0.88 - i * 0.08);
       const peak = (isClimax ? 0.072 : 0.064) * (1 - i * 0.08) * scale;
-      scheduleBellNote(ctx, dest, t + delay, notes[i], peak, decay, isClimax ? 0.30 : 0.22);
+      const pan = notes.length > 1 ? (-0.26 + (0.52 * i) / (notes.length - 1)) : 0;
+      scheduleBellNote(ctx, dest, t + delay, notes[i], peak, decay, isClimax ? 0.30 : 0.22, pan);
     }
     // 极其克制的温润低频托底，让大字落地既有高级感又有空间冲击力
     scheduleWarmSubBloom(
@@ -477,8 +526,9 @@
     const t = Math.max(ctx.currentTime, when);
     const sc = Number.isFinite(gainScale) ? gainScale : 1.0;
     const seq = [D_MAJOR.D5, D_MAJOR.Fs5, D_MAJOR.A5];
+    const pans = [-0.22, 0, 0.22];
     for (let i = 0; i < seq.length; i++) {
-      scheduleBellNote(ctx, dest, t + i * 0.058, seq[i], 0.028 * sc, 0.34, 0.16);
+      scheduleBellNote(ctx, dest, t + i * 0.058, seq[i], 0.028 * sc, 0.34, 0.16, pans[i]);
     }
   }
 
@@ -493,9 +543,43 @@
     scheduleAirWhoosh(ctx, dest, noiseBuf, t, 1, 1.15 * sc);
     const arp = [D_MAJOR.D4, D_MAJOR.A4, D_MAJOR.E5, D_MAJOR.Fs5, D_MAJOR.A5, D_MAJOR.D6];
     for (let i = 0; i < arp.length; i++) {
-      scheduleBellNote(ctx, dest, t + 0.05 + i * 0.052, arp[i], (0.066 - i * 0.005) * sc, 1.45, 0.28);
+      const pan = -0.36 + (0.72 * i) / (arp.length - 1);
+      scheduleBellNote(ctx, dest, t + 0.05 + i * 0.052, arp[i], (0.066 - i * 0.005) * sc, 1.45, 0.28, pan);
     }
     scheduleWarmSubBloom(ctx, dest, t + 0.04, D_MAJOR.D2 * 2, 0.12 * sc, 1.25);
+  }
+
+  /**
+   * 在短视频高潮 SFX 瞬间对 BGM 施加轻柔动态闪避（约 -2.1 dB），保持音色通透不闷糊。
+   */
+  function scheduleVideoBgmDucking(gainParam, baseGain, t0, fadeInEnd, fadeOutStart, sceneDurationsMs) {
+    if (!gainParam) return;
+    const scenes = Array.isArray(sceneDurationsMs) && sceneDurationsMs.length >= 6
+      ? sceneDurationsMs
+      : DEFAULT_VIDEO_SCENES_MS;
+    const hits = [];
+    let accSec = 0;
+    for (let i = 0; i < scenes.length; i++) {
+      const durSec = Math.max(0.5, Number(scenes[i]) / 1000);
+      if (i < 6) {
+        hits.push({ t: t0 + accSec + 0.56, depth: i === 5 ? 0.74 : 0.80, hold: 0.14, rel: 0.46 });
+      } else {
+        hits.push({ t: t0 + accSec, depth: 0.72, hold: 0.20, rel: 0.58 });
+      }
+      accSec += durSec;
+    }
+    for (let i = 0; i < hits.length; i++) {
+      const h = hits[i];
+      const dipStart = h.t - 0.03;
+      const dipEnd = h.t + h.hold + h.rel;
+      if (dipStart <= fadeInEnd + 0.04 || dipEnd >= fadeOutStart - 0.05) continue;
+      try {
+        gainParam.setValueAtTime(baseGain, dipStart);
+        gainParam.linearRampToValueAtTime(baseGain * h.depth, h.t + 0.02);
+        gainParam.setValueAtTime(baseGain * h.depth, h.t + h.hold);
+        gainParam.linearRampToValueAtTime(baseGain, dipEnd);
+      } catch (_) {}
+    }
   }
 
   /**
@@ -582,7 +666,11 @@
       audioTracks: [],
       hasAudio: false,
       start() {},
-      stop() {}
+      stop() {},
+      setMonitor() {},
+      getLevels(barCount) {
+        return new Array(Math.max(1, Number(barCount) || 8)).fill(0);
+      }
     };
   }
 
@@ -653,8 +741,42 @@
       let bgmGainNode = null;
       let sfxBus = null;
       let limiterNode = null;
+      let analyserNode = null;
+      let freqBuf = null;
+      let monitorGainNode = null;
+      let monitorEnabled = false;
       let started = false;
       let stopped = false;
+
+      function setMonitor(on) {
+        monitorEnabled = Boolean(on);
+        if (monitorGainNode && ctx && ctx.state !== "closed") {
+          try {
+            const now = ctx.currentTime;
+            monitorGainNode.gain.cancelScheduledValues(now);
+            monitorGainNode.gain.setTargetAtTime(monitorEnabled ? 0.85 : 0.0001, now, 0.03);
+          } catch (_) {}
+        }
+      }
+
+      function getLevels(barCount) {
+        const count = Math.max(1, Math.min(16, Number(barCount) || 8));
+        const out = new Array(count).fill(0);
+        if (!analyserNode || !freqBuf || stopped || !started) return out;
+        try {
+          analyserNode.getByteFrequencyData(freqBuf);
+          const usable = Math.max(count, Math.floor(freqBuf.length * 0.72));
+          const step = Math.max(1, Math.floor(usable / count));
+          for (let i = 0; i < count; i++) {
+            let sum = 0;
+            for (let j = 0; j < step; j++) {
+              sum += freqBuf[Math.min(freqBuf.length - 1, i * step + j)] || 0;
+            }
+            out[i] = Math.min(1, (sum / step) / 210);
+          }
+        } catch (_) {}
+        return out;
+      }
 
       function start() {
         if (started || stopped || !ctx || ctx.state === "closed") return;
@@ -668,13 +790,30 @@
             limiterNode.connect(dest);
           }
 
-          // 1) 温情回顾配乐轨
+          // 并联轻量实时频谱分析与默认静音的监听支路（供录制弹窗音波条 + 可选边录边听）
+          try {
+            if (typeof ctx.createAnalyser === "function") {
+              analyserNode = ctx.createAnalyser();
+              analyserNode.fftSize = 64;
+              analyserNode.smoothingTimeConstant = 0.72;
+              freqBuf = new Uint8Array(analyserNode.frequencyBinCount);
+              masterTarget.connect(analyserNode);
+            }
+            monitorGainNode = ctx.createGain();
+            monitorGainNode.gain.setValueAtTime(monitorEnabled ? 0.85 : 0.0001, ctx.currentTime);
+            masterTarget.connect(monitorGainNode);
+            monitorGainNode.connect(ctx.destination);
+          } catch (_) {}
+
+          // 1) 温情回顾配乐轨（跳过 AAC priming 前导静音，首帧即精确落拍）
+          const loopBounds = computeSeamlessLoopBounds(audioBuffer);
+          const usableDur = loopBounds.end - loopBounds.start;
           source = ctx.createBufferSource();
           source.buffer = audioBuffer;
-          if (audioBuffer.duration < totalSec) {
+          if (usableDur < totalSec) {
             source.loop = true;
-            source.loopStart = 0;
-            source.loopEnd = audioBuffer.duration;
+            source.loopStart = loopBounds.start;
+            source.loopEnd = loopBounds.end;
           } else {
             source.loop = false;
           }
@@ -692,10 +831,13 @@
           bgmGainNode.gain.cancelScheduledValues(t0);
           bgmGainNode.gain.setValueAtTime(0.0001, t0);
           bgmGainNode.gain.linearRampToValueAtTime(DEFAULT_VIDEO_BGM_GAIN, t0 + fadeInSec);
+          if (enableSfx) {
+            scheduleVideoBgmDucking(bgmGainNode.gain, DEFAULT_VIDEO_BGM_GAIN, t0, t0 + fadeInSec, fadeOutStart, sceneDurationsMs);
+          }
           bgmGainNode.gain.setValueAtTime(DEFAULT_VIDEO_BGM_GAIN, fadeOutStart);
           bgmGainNode.gain.linearRampToValueAtTime(0.0001, tEnd);
 
-          source.start(t0, 0);
+          source.start(t0, loopBounds.start);
           source.stop(tEnd + 0.08);
 
           // 2) 同调电影级转场/结晶/终幕音效轨（同步混流进入导出视频）
@@ -722,6 +864,15 @@
           try { sfxBus.dispose(); } catch (_) {}
           sfxBus = null;
         }
+        if (analyserNode) {
+          try { analyserNode.disconnect(); } catch (_) {}
+          analyserNode = null;
+          freqBuf = null;
+        }
+        if (monitorGainNode) {
+          try { monitorGainNode.disconnect(); } catch (_) {}
+          monitorGainNode = null;
+        }
         if (limiterNode) {
           try { limiterNode.disconnect(); } catch (_) {}
           limiterNode = null;
@@ -738,7 +889,9 @@
         audioTracks,
         hasAudio: true,
         start,
-        stop
+        stop,
+        setMonitor,
+        getLevels
       };
     } catch (_) {
       safeCloseContext(ctx);
@@ -944,15 +1097,17 @@
         }
       }
 
+      const loopBounds = computeSeamlessLoopBounds(this._buffer);
       const source = this._ctx.createBufferSource();
       source.buffer = this._buffer;
       source.loop = true;
-      source.loopStart = 0;
-      source.loopEnd = this._buffer.duration;
+      source.loopStart = loopBounds.start;
+      source.loopEnd = loopBounds.end;
       source.connect(this._gain);
 
-      const dur = this._buffer.duration || 1;
-      const offset = ((this._offsetSec % dur) + dur) % dur;
+      const span = Math.max(0.5, loopBounds.end - loopBounds.start);
+      const relOff = ((this._offsetSec % span) + span) % span;
+      const offset = loopBounds.start + relOff;
       const now = this._ctx.currentTime;
       const targetVol = this._muted ? 0.0001 : this._volume;
 
@@ -962,7 +1117,7 @@
 
       source.start(now, offset);
       this._source = source;
-      this._startedAtCtxTime = now - offset;
+      this._startedAtCtxTime = now - relOff;
       return true;
     } catch (_) {
       return false;
@@ -1276,6 +1431,27 @@
     if (this._audioEl) {
       try { this._audioEl.volume = this._volume; } catch (_) {}
     }
+  };
+
+  /**
+   * 播放高潮音效时平滑短时闪避 BGM，让钟琴与竖琴泛音更通透清晰。
+   */
+  StoryBgmController.prototype.duck = function (depth, holdSec, releaseSec) {
+    if (this._muted || !this._playing || this._paused) return;
+    if (!this._gain || !this._ctx || this._ctx.state !== "running") return;
+    try {
+      const now = this._ctx.currentTime;
+      const d = Math.max(0.45, Math.min(0.95, Number(depth) || 0.78));
+      const hold = Math.max(0.05, Number(holdSec) || 0.14);
+      const rel = Math.max(0.15, Number(releaseSec) || 0.45);
+      const base = this._volume;
+      const dipped = Math.max(0.0001, base * d);
+      this._gain.gain.cancelScheduledValues(now);
+      this._gain.gain.setValueAtTime(Math.max(0.0001, this._gain.gain.value || base), now);
+      this._gain.gain.linearRampToValueAtTime(dipped, now + 0.035);
+      this._gain.gain.setValueAtTime(dipped, now + 0.035 + hold);
+      this._gain.gain.linearRampToValueAtTime(base, now + 0.035 + hold + rel);
+    } catch (_) {}
   };
 
   /**

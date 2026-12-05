@@ -1101,6 +1101,37 @@
     color: var(--story-muted, #94a3b8);
     text-shadow: var(--story-text-shadow, 0 2px 12px rgba(3, 6, 18, 0.85));
   }
+  .s-reveal-row {
+    position: relative;
+    z-index: 8;
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .s-reveal-row .s-reveal-cue { margin-top: 0; }
+  .s-replay-btn {
+    position: relative;
+    z-index: 8;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 9px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--story-glass-border, rgba(148, 163, 184, 0.28));
+    background: var(--story-pill, rgba(15, 23, 42, 0.56));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: var(--story-sub, #cbd5e1);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 150ms ease, color 160ms ease, border-color 160ms ease;
+  }
+  .s-replay-btn:hover { color: var(--story-text, #ffffff); border-color: var(--story-a1, #38bdf8); }
+  .s-replay-btn:active { transform: scale(0.96); }
+
   .s-reveal-cue {
     position: relative;
     z-index: 8;
@@ -1434,6 +1465,53 @@
     background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
     transition: width 120ms linear;
   }
+  .video-audio-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: var(--rail);
+    border: 1px solid var(--border);
+  }
+  .video-audio-row[hidden] { display: none; }
+  .video-vu-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .video-vu-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 16px;
+  }
+  .video-vu-bar {
+    width: 3px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--act);
+    opacity: 0.85;
+    transition: height 65ms linear;
+  }
+  .video-vu-lbl {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .video-keep-hint {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: center;
+  }
+  .video-keep-hint.warn {
+    color: #fbbf24;
+  }
 
   .toast {
     position: fixed;
@@ -1667,8 +1745,24 @@
     </div>
     <div class="video-preview-wrap">
       <canvas id="videoPreviewCanvas" width="270" height="480"></canvas>
+      <div class="video-audio-row" id="videoAudioRow" hidden>
+        <div class="video-vu-wrap">
+          <div class="video-vu-bars" id="videoVuBars" aria-hidden="true">
+            <span class="video-vu-bar"></span><span class="video-vu-bar"></span>
+            <span class="video-vu-bar"></span><span class="video-vu-bar"></span>
+            <span class="video-vu-bar"></span><span class="video-vu-bar"></span>
+            <span class="video-vu-bar"></span><span class="video-vu-bar"></span>
+          </div>
+          <span class="video-vu-lbl" id="videoVuLabel">实时混音中</span>
+        </div>
+        <button type="button" class="toggle-pill" id="videoMonitorBtn" style="height:26px;padding:0 9px;font-size:11px">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="videoMonitorLabel">边录边听</span>
+        </button>
+      </div>
       <div class="video-bar-track"><div class="video-bar-fill" id="videoProgressFill"></div></div>
       <div class="hint" id="videoStatusText">正在初始化离线渲染引擎…</div>
+      <div class="video-keep-hint" id="videoKeepHint">录制期间请保持当前标签页在前台（约 23 秒），避免切后台导致掉帧</div>
     </div>
   </div>
 </div>
@@ -2405,13 +2499,14 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const cols = Math.ceil((padS + cells.length) / 7);
 
     const gridAreaW = isTrimmed ? Math.floor((w - 112) * 0.50) : (w - 64);
-    const gridAreaH = h - 118;
+    const hasLegend = !isTrimmed && h >= 210;
+    const gridAreaH = h - (hasLegend ? 132 : 118);
     const cellGap = isTrimmed ? 6 : 4;
     const cell = Math.max(10, Math.min(26, Math.floor((gridAreaW - (cols - 1) * cellGap) / cols), Math.floor((gridAreaH - 6 * cellGap) / 7)));
     const step = cell + cellGap;
     const gridH = 7 * step - cellGap;
     const ox = x + 32;
-    const oy = y + 92 + Math.max(0, Math.floor((gridAreaH - gridH) / 2));
+    const oy = y + 90 + Math.max(0, Math.floor((gridAreaH - gridH) / 2));
 
     let prevM = "", prevMX = -99;
     cells.forEach((c, idx) => {
@@ -2428,6 +2523,32 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.fillStyle = P.hm[Math.min(4, Number(c.level || 0))];
       ctx.fill();
     });
+
+    // 底部右下角补齐 GitHub 风格 5 阶色块图例（少 □□□□□ 多），让色深含义一目了然
+    if (hasLegend) {
+      const legY = Math.min(y + h - 18, oy + gridH + 24);
+      const sw = Math.max(11, Math.min(14, cell - 2));
+      const swGap = 5;
+      const moreTxt = L("多", "More");
+      const lessTxt = L("少", "Less");
+      ctx.font = `700 18px ${font}`;
+      ctx.textAlign = "right";
+      ctx.fillStyle = P.muted;
+      let lx = x + w - 32;
+      ctx.fillText(moreTxt, lx, legY);
+      lx -= ctx.measureText(moreTxt).width + 9;
+      for (let li = 4; li >= 0; li--) {
+        lx -= sw;
+        rr(ctx, lx, legY - sw + 2, sw, sw, 3);
+        ctx.fillStyle = P.hm[li];
+        ctx.fill();
+        lx -= swGap;
+      }
+      lx -= 4;
+      ctx.fillStyle = P.muted;
+      ctx.fillText(lessTxt, lx, legY);
+      ctx.textAlign = "left";
+    }
 
     if (isTrimmed) {
       const actualGridW = cols * step - cellGap;
@@ -2705,7 +2826,11 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.fillStyle = barG;
       ctx.fill();
 
-      const quoteText = d.roastLine ? (isEn() ? `"${d.roastLine}"` : `「${d.roastLine}」`) : "";
+      // 中文外层使用「」时，将内层嵌套的「」规范替换为双直角引号『』
+      const normalizedRoast = d.roastLine
+        ? (isEn() ? d.roastLine : String(d.roastLine).replace(/「/g, "『").replace(/」/g, "』"))
+        : "";
+      const quoteText = normalizedRoast ? (isEn() ? `"${normalizedRoast}"` : `「${normalizedRoast}」`) : "";
       const scoreSuffix = d.synergyScore > 0 ? L(` · 综合分 ${d.synergyScore}/99`, ` · ${d.synergyScore}/99`) : "";
       const pTag = L(`${d.personaTitle}${scoreSuffix}`, `${d.personaTitle}${scoreSuffix}`);
       const pillH = isWide ? 36 : 38;
@@ -2975,8 +3100,12 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
           lead: L("AI 总输出", "AI Output"),
           val: fmtCharsZh(d.aiOutChars),
           col: P.text,
-          left: L("输出 / 输入", "Out / In"),
-          right: L(`${Number(fun.ai_reply_ratio || 0).toFixed(1)} 倍`, `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`),
+          left: Number(fun.ai_reply_ratio || 0) >= 0.1
+            ? L("输出 / 输入", "Out / In")
+            : L("均轮输出", "Per Turn"),
+          right: Number(fun.ai_reply_ratio || 0) >= 0.1
+            ? L(`${Number(fun.ai_reply_ratio).toFixed(1)} 倍`, `${Number(fun.ai_reply_ratio).toFixed(1)}×`)
+            : L(`${fmtNum(Math.round(d.aiOutChars / Math.max(1, Number(ov.total_turns || 1))))} 字`, `${fmtNum(Math.round(d.aiOutChars / Math.max(1, Number(ov.total_turns || 1))))} ch`),
           leftCol: P.muted,
           rightCol: P.a1
         },
@@ -3256,8 +3385,12 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
           lead: L("AI 累计输出", "AI Output"),
           val: fmtCharsZh(d.aiOutChars),
           col: P.text, grad: P.titleGrad, glow: "",
-          left: savedHrsInt >= 10 ? L(`省时 ${fmtNum(savedHrsInt)}h`, `Saved ${fmtNum(savedHrsInt)}h`) : L("输出 / 输入", "Out / In"),
-          right: L(`输出/输入 ${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`, `Out/In ${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`),
+          left: savedHrsInt >= 10
+            ? L(`省时 ${fmtNum(savedHrsInt)}h`, `Saved ${fmtNum(savedHrsInt)}h`)
+            : L(`均轮 ${fmtNum(Math.round(d.aiOutChars / Math.max(1, Number(ov.total_turns || 1))))} 字`, `${fmtNum(Math.round(d.aiOutChars / Math.max(1, Number(ov.total_turns || 1))))} ch/turn`),
+          right: Number(fun.ai_reply_ratio || 0) >= 0.1
+            ? L(`输出/输入 ${Number(fun.ai_reply_ratio).toFixed(1)}×`, `Out/In ${Number(fun.ai_reply_ratio).toFixed(1)}×`)
+            : L(`共 ${fmtNum(ov.total_turns || 0)} 轮`, `${fmtNum(ov.total_turns || 0)} turns`),
           leftCol: P.a1, rightCol: P.muted
         }
       ];
@@ -3563,10 +3696,13 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   function scheduleSlideAudioCues(idx, immediate) {
     clearStorySfxTimers();
     if (immediate) return;
-    // 与粒子融墨 + 变形扫光 1:1 卡点触发大字落定钟琴 + 光学闪扫
+    // 与粒子融墨 + 变形扫光 1:1 卡点触发大字落定钟琴 + 光学闪扫 + 轻柔 BGM 闪避
     const tHero = setTimeout(() => {
       if (!storyOpen || storyIndex !== idx) return;
       triggerStoryLensFlare();
+      if (storyBgm && typeof storyBgm.duck === "function") {
+        storyBgm.duck(idx === 5 ? 0.72 : 0.80, 0.14, 0.45);
+      }
       playStorySfx("heroReveal", idx);
     }, 460);
     storySfxTimers.push(tHero);
@@ -5324,7 +5460,11 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
   // ===== 沉浸式 6 幕年度故事动画播放器（Story Mode） =====
   const STORY_SLIDE_COUNT = 6;
-  const STORY_DURATION_MS = 5800;
+  // 按每幕信息密度差异化节奏（开场利落、24h 频谱与总结幕留足停顿）
+  const STORY_SLIDE_DURATIONS = [4400, 5200, 5400, 6200, 5600, 6800];
+  function getSlideDurationMs(idx) {
+    return STORY_SLIDE_DURATIONS[Math.max(0, Math.min(STORY_SLIDE_DURATIONS.length - 1, idx))] || 5600;
+  }
   let storyOpen = false;
   let storyIndex = 0;
   let storyPaused = false;
@@ -5758,10 +5898,16 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
           </div>
           ${badgesHtml}
         </div>
-        <button type="button" class="s-reveal-cue s-anim" id="storyRevealCue" style="--d:880ms">
-          <span class="s-reveal-arrow">↑</span>
-          <span>${L("上滑或点击 · 展开完整年度海报", "Swipe up or tap · Open Full HD Poster")}</span>
-        </button>`;
+        <div class="s-reveal-row s-anim" style="--d:880ms">
+          <button type="button" class="s-reveal-cue" id="storyRevealCue">
+            <span class="s-reveal-arrow">↑</span>
+            <span>${L("上滑或点击 · 展开完整年度海报", "Swipe up or tap · Open Full HD Poster")}</span>
+          </button>
+          <button type="button" class="s-replay-btn" id="storyReplayBtn" title="${L("从第 1 幕重新播放", "Replay from Chapter 1")}">
+            <span>↺</span>
+            <span>${L("重播", "Replay")}</span>
+          </button>
+        </div>`;
     }
 
     body.innerHTML = html;
@@ -5772,6 +5918,17 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       revealCue.addEventListener("click", (e) => {
         e.stopPropagation();
         revealFinalPoster();
+      });
+    }
+    const replayBtn = document.getElementById("storyReplayBtn");
+    if (replayBtn) {
+      replayBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        playStorySfx("click", "open");
+        storyPaused = false;
+        syncStoryBgmPause();
+        applyStoryPalette();
+        goToStorySlide(0, false);
       });
     }
 
@@ -5792,9 +5949,10 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       if (i < storyIndex) {
         fill.style.width = "100%";
       } else if (i === storyIndex) {
+        const slideDur = getSlideDurationMs(storyIndex);
         const pct = storyIndex === STORY_SLIDE_COUNT - 1
           ? 100
-          : Math.min(100, (storyElapsed / STORY_DURATION_MS) * 100);
+          : Math.min(100, (storyElapsed / slideDur) * 100);
         fill.style.width = pct + "%";
       } else {
         fill.style.width = "0%";
@@ -5852,6 +6010,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   function revealFinalPoster() {
     if (!storyOpen) return;
     clearStorySfxTimers();
+    if (storyBgm && typeof storyBgm.duck === "function") {
+      storyBgm.duck(0.68, 0.22, 0.55);
+    }
     playStorySfx("finalePoster");
     const overlay = document.getElementById("storyOverlay");
     const finish = () => {
@@ -5876,7 +6037,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     }
     if (!storyPaused && !storyExitActive && storyIndex < STORY_SLIDE_COUNT - 1) {
       storyElapsed += Math.min(100, Math.max(0, now - storyLastTick));
-      if (storyElapsed >= STORY_DURATION_MS) {
+      if (storyElapsed >= getSlideDurationMs(storyIndex)) {
         goToStorySlide(storyIndex + 1);
       } else {
         updateStoryProgressBars();
@@ -7599,6 +7760,10 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const st = videoExportState;
     st.cancelled = true;
     cancelAnimationFrame(st.raf);
+    if (st.visHandler) {
+      document.removeEventListener("visibilitychange", st.visHandler);
+      st.visHandler = null;
+    }
     try {
       if (st.audioSession && typeof st.audioSession.stop === "function") {
         st.audioSession.stop();
@@ -7625,7 +7790,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const probeCanvas = document.createElement("canvas");
     if (!initialPicked || typeof probeCanvas.captureStream !== "function") {
       showToast(L(
-        "当前浏览器不支持内置录像，可点「▶ 播放年度动画」配合系统录屏",
+        "当前浏览器不支持内置录像，可点「年度动画」配合系统录屏",
         "Built-in video recording is unavailable in this browser; opening Story Mode for screen recording"
       ));
       openStoryMode(0, { autoSound: true });
@@ -7637,9 +7802,45 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const fillEl = document.getElementById("videoProgressFill");
     const prevCanvas = document.getElementById("videoPreviewCanvas");
     const prevCtx = prevCanvas.getContext("2d");
+    const audioRow = document.getElementById("videoAudioRow");
+    const vuBars = document.querySelectorAll("#videoVuBars .video-vu-bar");
+    const monitorBtn = document.getElementById("videoMonitorBtn");
+    const keepHint = document.getElementById("videoKeepHint");
 
-    const state = { recorder: null, audioSession: null, raf: 0, cancelled: false };
+    const state = { recorder: null, audioSession: null, raf: 0, cancelled: false, monitorOn: false, backgrounded: false, visHandler: null };
     videoExportState = state;
+
+    if (audioRow) audioRow.hidden = true;
+    if (monitorBtn) {
+      monitorBtn.classList.remove("active");
+      monitorBtn.setAttribute("aria-pressed", "false");
+    }
+    if (keepHint) {
+      keepHint.classList.remove("warn");
+      keepHint.textContent = L(
+        "录制期间请保持当前标签页在前台（约 23 秒），避免切后台导致掉帧",
+        "Keep this tab in the foreground (~23s) so frames stay smooth"
+      );
+    }
+
+    // 监听切后台事件，提醒用户切走标签页可能导致 rAF 降频掉帧
+    let hiddenAt = 0;
+    state.visHandler = () => {
+      if (state.cancelled) return;
+      if (document.hidden) {
+        hiddenAt = performance.now();
+      } else if (hiddenAt && performance.now() - hiddenAt > 400) {
+        state.backgrounded = true;
+        if (keepHint) {
+          keepHint.classList.add("warn");
+          keepHint.textContent = L(
+            "检测到刚才切到后台，导出视频可能掉帧，建议点「取消」后重新录制",
+            "Tab went into background — frames may drop; consider cancelling and re-recording"
+          );
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", state.visHandler);
 
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
@@ -7662,7 +7863,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       const d = getData();
       const totalMs = VIDEO_TOTAL_MS;
 
-      let audioSession = { stream: null, audioTracks: [], hasAudio: false, start() {}, stop() {} };
+      let audioSession = { stream: null, audioTracks: [], hasAudio: false, start() {}, stop() {}, setMonitor() {}, getLevels() { return []; } };
       if (audioEngine && typeof audioEngine.createVideoAudioSession === "function") {
         try {
           audioSession = await audioEngine.createVideoAudioSession(
@@ -7671,7 +7872,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
             { sceneDurationsMs: VIDEO_SCENES_MS, enableSfx: true }
           );
         } catch (_) {
-          audioSession = { stream: null, audioTracks: [], hasAudio: false, start() {}, stop() {} };
+          audioSession = { stream: null, audioTracks: [], hasAudio: false, start() {}, stop() {}, setMonitor() {}, getLevels() { return []; } };
         }
       }
       if (state.cancelled) {
@@ -7698,6 +7899,8 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         }
       }
 
+      if (audioRow) audioRow.hidden = !hasMuxedAudio;
+
       const chunks = [];
       let recorder;
       try {
@@ -7714,6 +7917,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         if (hasMuxedAudio) {
           try { audioSession.stop(); } catch (__) {}
           hasMuxedAudio = false;
+          if (audioRow) audioRow.hidden = true;
           recordStream = videoStream;
           picked = pickWithAudio(false);
         }
@@ -7733,6 +7937,10 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       recorder.onstop = () => {
         videoStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
         try { audioSession.stop(); } catch (_) {}
+        if (state.visHandler) {
+          document.removeEventListener("visibilitychange", state.visHandler);
+          state.visHandler = null;
+        }
         if (state.cancelled) return;
         videoExportState = null;
         modal.classList.remove("open");
@@ -7755,6 +7963,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       };
 
       const startAt = performance.now();
+      let frameIdx = 0;
       recorder.start(250);
       if (hasMuxedAudio) {
         try { audioSession.start(); } catch (_) {}
@@ -7764,8 +7973,20 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         if (state.cancelled) return;
         const elapsed = Math.min(totalMs, now - startAt);
         drawStoryVideoFrame(offCtx, W, H, elapsed, totalMs, P, d, posterImg);
-        prevCtx.clearRect(0, 0, prevCanvas.width, prevCanvas.height);
-        prevCtx.drawImage(offCanvas, 0, 0, prevCanvas.width, prevCanvas.height);
+
+        // 缩略预览画布隔帧刷新，把主线程算力优先留给 1080x1920 主录制编码
+        if ((frameIdx & 1) === 0 || elapsed >= totalMs) {
+          prevCtx.clearRect(0, 0, prevCanvas.width, prevCanvas.height);
+          prevCtx.drawImage(offCanvas, 0, 0, prevCanvas.width, prevCanvas.height);
+          if (hasMuxedAudio && vuBars.length && typeof audioSession.getLevels === "function") {
+            const lvls = audioSession.getLevels(vuBars.length);
+            for (let bi = 0; bi < vuBars.length; bi++) {
+              const hPx = Math.max(3, Math.round(3 + (lvls[bi] || 0) * 13));
+              vuBars[bi].style.height = hPx + "px";
+            }
+          }
+        }
+        frameIdx += 1;
 
         const pct = Math.min(100, Math.round((elapsed / totalMs) * 100));
         const secLeft = Math.max(0, Math.ceil((totalMs - elapsed) / 1000));
@@ -7902,6 +8123,17 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       videoTitle.textContent = hasStoryBgm()
         ? L("本地离线合成 9:16 竖屏短视频（含配乐与音效）", "Render 9:16 Vertical Video Locally (With Music & SFX)")
         : L("本地离线合成 9:16 竖屏短视频", "Render 9:16 Vertical Video Locally");
+    }
+    const vuLbl = document.getElementById("videoVuLabel");
+    if (vuLbl) vuLbl.textContent = L("配乐与音效混流中", "Music & SFX Live Mix");
+    const monLbl = document.getElementById("videoMonitorLabel");
+    if (monLbl) monLbl.textContent = L("边录边听", "Monitor");
+    const keepHint = document.getElementById("videoKeepHint");
+    if (keepHint && !keepHint.classList.contains("warn")) {
+      keepHint.textContent = L(
+        "录制期间请保持当前标签页在前台（约 23 秒），避免切后台导致掉帧",
+        "Keep this tab in the foreground (~23s) so frames stay smooth"
+      );
     }
     document.getElementById("cancelVideoBtn").textContent = L("取消", "Cancel");
   }
@@ -8266,11 +8498,40 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   const lightboxSaveBtn = document.getElementById("lightboxSaveBtn");
   if (lightboxSaveBtn) lightboxSaveBtn.addEventListener("click", () => downloadSinglePage(lightboxPage));
 
-  // 短视频导出取消
+  // 短视频导出取消 & 边录边听监听开关
   document.getElementById("cancelVideoBtn").addEventListener("click", () => {
     playUiSfx("soft");
     cancelVideoExport();
   });
+  const videoMonitorBtn = document.getElementById("videoMonitorBtn");
+  if (videoMonitorBtn) {
+    videoMonitorBtn.addEventListener("click", () => {
+      if (!videoExportState || !videoExportState.audioSession) return;
+      videoExportState.monitorOn = !videoExportState.monitorOn;
+      videoMonitorBtn.classList.toggle("active", videoExportState.monitorOn);
+      videoMonitorBtn.setAttribute("aria-pressed", videoExportState.monitorOn ? "true" : "false");
+      if (typeof videoExportState.audioSession.setMonitor === "function") {
+        videoExportState.audioSession.setMonitor(videoExportState.monitorOn);
+      }
+    });
+  }
+
+  // Story 剧场桌面端极轻柔鼠标微视差（不干扰移动端与无障碍降动效）
+  const storyShellEl = document.getElementById("storyShell");
+  const storyBodyEl = document.getElementById("storyBody");
+  if (storyShellEl && storyBodyEl && window.matchMedia && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    storyShellEl.addEventListener("mousemove", (e) => {
+      if (!storyOpen || storyExitActive) return;
+      const rect = storyShellEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      storyBodyEl.style.transform = `translate3d(${(-nx * 4).toFixed(2)}px, ${(-ny * 3.5).toFixed(2)}px, 0)`;
+    }, { passive: true });
+    storyShellEl.addEventListener("mouseleave", () => {
+      storyBodyEl.style.transform = "";
+    }, { passive: true });
+  }
 
   // 键盘快捷键（Story 播放、弹窗关闭、主题快速切换）
   const THEME_KEYS = ["cyber", "obsidian", "netease", "light", "terminal"];
