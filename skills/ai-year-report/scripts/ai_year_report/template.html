@@ -1419,7 +1419,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const topImp = (tone.top_impatient_words || [])[0] || { word: L("不对", "wrong"), count: tone.impatient_count || 0 };
     const topPhrase = (tone.catchphrases || [])[0] || { phrase: L("继续", "continue"), count: 0 };
     const politePct = Math.round(Number(tone.polite_ratio || 0) * 1000) / 10;
-    const aiOutChars = Number(fun.ai_output_chars || Math.max(0, Number(ov.total_chars || 0) * 0.7));
+    const aiOutChars = Number(fun.ai_output_chars ?? Math.max(0, Number(ov.total_chars || 0) * 0.7));
     const persona = REPORT.persona || {};
     const personaTitleRaw = String(comm.persona_title || persona.title || "常用 AI").trim();
     const personaTitleZh = LEGACY_ZH_CLEAN[personaTitleRaw] || personaTitleRaw;
@@ -2733,7 +2733,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const pScore = Number(d.synergyScore || 0);
 
     const enSummary = [
-      `${year} AI Year in Review: ${personaEn} · Synergy Score ${pScore}/100`,
+      `${year} AI Year in Review: ${personaEn} · Synergy Score ${pScore}/99`,
       `• Usage: ${tokEn} Tokens${booksEn}${costEn}`,
       `• Top Stack: ${d.topModel.family} (${Number(d.topModel.displayPct || 0).toFixed(1)}%) + ${d.topSource.label}`,
       `• Latest Active: ${latestTime} · Polite: ${d.politePct}% (${styleEn})`,

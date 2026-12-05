@@ -20,6 +20,36 @@ from ai_year_report.schema import MessageRecord, SessionRecord
 
 
 class TestSanitizer(unittest.TestCase):
+    def test_private_terms_in_messages_and_legacy_reports(self) -> None:
+        token = "sk-proj-" + "example" * 5
+        email = "a@example.com"
+        prompts = [f"使用{token}测试", f"联系{email}确认", "请检查 IndigoFalcon", "继续检查接口"]
+        session = SessionRecord(
+            "example", "codex", "Codex CLI", started_at="2026-03-01T12:00:00",
+            project_raw="/Users/example/IndigoFalcon",
+            messages=[MessageRecord("user", text) for text in prompts * 2],
+        )
+        report = analyze_sessions([session], 2026).to_dict()
+        self.assertEqual(report["tone"]["catchphrases"], [{"phrase": "继续检查接口", "count": 2}])
+        self.assertNotIn("indigofalcon", str(report["top_keywords"]).lower())
+        digest = build_llm_digest([session], report)
+        self.assertIn("[REDACTED_KEY]", str(digest))
+        self.assertIn("[REDACTED_EMAIL]", str(digest))
+        # 从修复前生成的 JSON 再次渲染，也要过滤已提取的词条和路径告警。
+        report["tone"]["catchphrases"].append({"phrase": "请检查 IndigoFalcon", "count": 2})
+        report["top_keywords"].append({"word": "indigofalcon", "count": 2})
+        report["meta"]["warnings"] = ["导出文件不存在: /Users/example/PrivateClient/absent.zip"]
+        with tempfile.TemporaryDirectory() as tmp:
+            src, html, summary = (Path(tmp) / name for name in ("old.json", "out.html", "digest.json"))
+            src.write_text(json.dumps(report), encoding="utf-8")
+            rc = cli_main(["--from-json", str(src), "--digest-out", str(summary),
+                           "--output", str(html), "--no-png", "--no-open"])
+            self.assertEqual(rc, 0)
+            for text in (str(digest), html.read_text(encoding="utf-8"), summary.read_text(encoding="utf-8")):
+                for private in (token, email, "IndigoFalcon", "PrivateClient"):
+                    self.assertNotIn(private.lower(), text.lower())
+                self.assertIn("继续检查接口", text)
+
     def test_sanitize_text_redacts_secrets_and_pii(self) -> None:
         raw = (
             "key1=sk-proj-1234567890abcdef1234567890 "
@@ -261,6 +291,23 @@ class TestSanitizer(unittest.TestCase):
 
 
 class TestAnalytics(unittest.TestCase):
+    def test_monthly_turns_use_message_date(self) -> None:
+        session = SessionRecord(
+            "example", "codex", "Codex CLI", started_at="2026-01-31T23:59:00",
+            messages=[
+                MessageRecord("user", "一月底提交", "2026-01-31T23:59:00"),
+                MessageRecord("user", "二月初复核", "2026-02-01T00:01:00"),
+            ],
+        )
+        report = analyze_sessions([session], 2026)
+        jan, feb = report.monthly[:2]
+        self.assertEqual([jan["turns"], feb["turns"]], [1, 1])
+        self.assertEqual([jan["sessions"], feb["sessions"]], [1, 0])
+        self.assertEqual(feb["top_source"], "Codex CLI")
+        self.assertEqual(feb["top_model"], jan["top_model"])
+        samples = build_llm_digest([session], report)["monthly_samples"]
+        self.assertEqual([s["sample_prompts"] for s in samples], [["一月底提交"], ["二月初复核"]])
+
     def _sample_sessions(self) -> list[SessionRecord]:
         return [
             SessionRecord(
@@ -796,6 +843,20 @@ class TestAnalytics(unittest.TestCase):
 
 
 class TestCLI(unittest.TestCase):
+    def test_digest_size_on_disk(self) -> None:
+        sessions = [
+            SessionRecord(str(month), "codex", "Codex CLI", started_at=f"2026-{month:02d}-02T13:00:00",
+                          messages=[MessageRecord("user", f"请复核第 {month} 组的计算结果。" * 4)])
+            for month in range(1, 13)
+        ]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch(
+            "ai_year_report.adapters.collect_sessions", return_value=(sessions, {})
+        ):
+            path = Path(tmp) / "digest.json"
+            self.assertEqual(cli_main(["--year", "2026", "--digest-out", str(path), "--no-html"]), 0)
+            self.assertLessEqual(path.stat().st_size, 7500)
+            self.assertEqual(len(json.loads(path.read_bytes())["monthly_samples"]), 12)
+
     def test_cli_from_json_with_commentary_and_outputs(self) -> None:
         report = analyze_sessions([], year=2026).to_dict()
         commentary = {

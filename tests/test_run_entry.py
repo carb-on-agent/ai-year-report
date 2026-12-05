@@ -47,6 +47,9 @@ class TestRunEntry(unittest.TestCase):
         m_ver = re.search(r'(?m)^version\s*=\s*"([^"]+)"', pyproject_text)
         self.assertIsNotNone(m_ver)
         self.assertEqual(m_ver.group(1), __version__)
+        package_data = pyproject_text.split("[tool.setuptools.package-data]")[1]
+        for name in ("template.html", "insights_viz.js", "story_audio.js", "bgm.m4a"):
+            self.assertIn(f'"{name}"', package_data)
         self.assertRegex(pyproject_text, r"(?m)^dependencies\s*=\s*\[\s*\]\s*$")
 
         marketplace = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))

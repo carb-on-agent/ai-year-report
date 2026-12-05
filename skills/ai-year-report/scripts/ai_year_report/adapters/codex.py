@@ -264,13 +264,19 @@ def parse_file(
     tool_calls_total = 0
 
     # Token 统计采用三层优先级，防止重复计费：
-    # 1) event_msg:token_count.info.total_token_usage（会话累计最大值）
+    # 1) event_msg:token_count.info.total_token_usage（当年累计增量）
     # 2) token_usage_record.payload.usage（逐响应累加）
     # 3) event_msg:token_count.info.last_token_usage（逐轮累加）
-    max_total_in = 0
-    max_total_cached = 0
-    max_total_out = 0
-    has_total_usage = False
+    prior_total = (0, 0, 0)
+    year_total: Optional[Tuple[int, int, int]] = None
+
+    def collect_total(usage: Tuple[int, int, int], event_year: int) -> None:
+        # 累计快照可能重复、乱序。按字段取峰值，再扣除年初以前的累计量。
+        nonlocal prior_total, year_total
+        if event_year < year:
+            prior_total = tuple(map(max, prior_total, usage))
+        elif event_year == year:
+            year_total = tuple(map(max, year_total or (0, 0, 0), usage))
 
     record_in = 0
     record_cached = 0
@@ -283,7 +289,7 @@ def parse_file(
     has_last_usage = False
 
     bad_json_count = 0
-    last_total_token_line: Optional[bytes] = None
+    current_year = year
 
     try:
         for raw_line in _iter_raw_lines(path, zstd_bin=zstd_bin):
@@ -291,11 +297,17 @@ def parse_file(
             if not line:
                 continue
             head = line[:240]
-            # 工具调用仅统计次数，直接按行首计数，跳过巨型参数 JSON 解析
-            if b'"response_item"' in head and any(m in head for m in _TOOL_CALL_HEAD_MARKERS):
-                tool_calls_total += 1
-                continue
-            if not any(m in head for m in _PARSE_HEAD_MARKERS):
+            # 工具参数可能很大，常见格式只需读取行首的时间戳。
+            is_tool = b'"response_item"' in head and any(m in head for m in _TOOL_CALL_HEAD_MARKERS)
+            if is_tool:
+                ts_m = _TS_FIELD_RE.search(head)
+                if ts_m:
+                    _, event_year = parse_timestamp(ts_m.group(1).decode("ascii", errors="ignore"))
+                    current_year = event_year or current_year
+                    if current_year == year:
+                        tool_calls_total += 1
+                    continue
+            if not is_tool and not any(m in head for m in _PARSE_HEAD_MARKERS):
                 continue
             if b'"role":"developer"' in head or b'"role": "developer"' in head:
                 continue
@@ -313,18 +325,14 @@ def parse_file(
                         u_in = int(in_m.group(1)) if in_m else 0
                         u_cached = min(u_in, int(cached_m.group(1))) if cached_m else 0
                         u_out = int(out_m.group(1)) if out_m else 0
-                        has_total_usage = True
-                        max_total_in = max(max_total_in, u_in)
-                        max_total_cached = max(max_total_cached, u_cached)
-                        max_total_out = max(max_total_out, u_out)
                         ts_m = _TS_FIELD_RE.search(head)
                         if ts_m:
-                            ts_iso_fast, _ = parse_timestamp(ts_m.group(1).decode("ascii", errors="ignore"))
+                            ts_iso_fast, event_year = parse_timestamp(ts_m.group(1).decode("ascii", errors="ignore"))
+                            current_year = event_year or current_year
                             if ts_iso_fast:
                                 fallback_timestamps.append(ts_iso_fast)
-                        continue
-                    last_total_token_line = line
-                    continue
+                            collect_total((u_in, u_cached, u_out), current_year)
+                            continue
             try:
                 obj = json.loads(line)
             except (json.JSONDecodeError, UnicodeDecodeError):
@@ -333,7 +341,8 @@ def parse_file(
             if not isinstance(obj, dict):
                 continue
 
-            ts_iso, _ = parse_timestamp(obj.get("timestamp"))
+            ts_iso, event_year = parse_timestamp(obj.get("timestamp"))
+            current_year = event_year or current_year
             if ts_iso:
                 fallback_timestamps.append(ts_iso)
 
@@ -350,7 +359,8 @@ def parse_file(
                     session_id = sid.strip()
                 if isinstance(payload.get("cwd"), str) and payload["cwd"].strip():
                     cwd = payload["cwd"].strip()
-                meta_ts, _ = parse_timestamp(payload.get("timestamp"))
+                meta_ts, meta_year = parse_timestamp(payload.get("timestamp"))
+                current_year = event_year or meta_year or current_year
                 if meta_ts:
                     fallback_timestamps.append(meta_ts)
                 base_inst = payload.get("base_instructions")
@@ -369,7 +379,7 @@ def parse_file(
                 if not cwd and isinstance(payload.get("cwd"), str) and payload["cwd"].strip():
                     cwd = payload["cwd"].strip()
 
-            elif entry_type == "token_usage_record":
+            elif entry_type == "token_usage_record" and current_year == year:
                 usage = payload.get("usage")
                 if isinstance(usage, dict):
                     has_record_usage = True
@@ -395,13 +405,9 @@ def parse_file(
                     if isinstance(info, dict):
                         tot = info.get("total_token_usage")
                         if isinstance(tot, dict):
-                            has_total_usage = True
-                            u_in, u_cached, u_out = _extract_usage_tokens(tot)
-                            max_total_in = max(max_total_in, u_in)
-                            max_total_cached = max(max_total_cached, u_cached)
-                            max_total_out = max(max_total_out, u_out)
+                            collect_total(_extract_usage_tokens(tot), current_year)
                         last = info.get("last_token_usage")
-                        if isinstance(last, dict):
+                        if isinstance(last, dict) and current_year == year:
                             has_last_usage = True
                             u_in, u_cached, u_out = _extract_usage_tokens(last)
                             last_in_sum += u_in
@@ -451,29 +457,13 @@ def parse_file(
                                     model=current_model,
                                 )
                             )
-                elif p_type in _TOOL_CALL_PAYLOAD_TYPES:
+                elif p_type in _TOOL_CALL_PAYLOAD_TYPES and current_year == year:
                     tool_calls_total += 1
     except _ZstdUnavailableError:
         raise
     except OSError as exc:
         warnings.append(f"读取 Codex 日志失败 ({path.name}): {exc}")
         return None, warnings
-
-    if last_total_token_line is not None:
-        try:
-            tok_obj = json.loads(last_total_token_line)
-            ts_iso, _ = parse_timestamp(tok_obj.get("timestamp"))
-            if ts_iso:
-                fallback_timestamps.append(ts_iso)
-            tot = ((tok_obj.get("payload") or {}).get("info") or {}).get("total_token_usage")
-            if isinstance(tot, dict):
-                has_total_usage = True
-                u_in, u_cached, u_out = _extract_usage_tokens(tot)
-                max_total_in = max(max_total_in, u_in)
-                max_total_cached = max(max_total_cached, u_cached)
-                max_total_out = max(max_total_out, u_out)
-        except (json.JSONDecodeError, UnicodeDecodeError, AttributeError):
-            bad_json_count += 1
 
     if bad_json_count > 0:
         warnings.append(f"Codex 日志含 {bad_json_count} 行损坏 JSON，已跳过 ({path.name})")
@@ -488,8 +478,10 @@ def parse_file(
         messages.extend(event_assistant_messages)
     messages.sort(key=lambda m: m.timestamp or "")
 
-    if has_total_usage:
-        in_override, cached_override, out_override = max_total_in, max_total_cached, max_total_out
+    if year_total is not None:
+        in_override, cached_override, out_override = (
+            max(0, total - prior) for total, prior in zip(year_total, prior_total)
+        )
     elif has_record_usage:
         in_override, cached_override, out_override = record_in, record_cached, record_out
     elif has_last_usage:

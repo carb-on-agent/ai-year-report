@@ -40,4 +40,4 @@ package-dir = { "" = "skills/ai-year-report/scripts" }
 where = ["skills/ai-year-report/scripts"]
 
 [tool.setuptools.package-data]
-ai_year_report = ["template.html"]
+ai_year_report = ["template.html", "insights_viz.js", "story_audio.js", "bgm.m4a"]

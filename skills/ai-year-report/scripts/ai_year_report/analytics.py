@@ -13,6 +13,8 @@ from ai_year_report import __version__
 from ai_year_report.sanitizer import (
     build_safe_project_map,
     is_synthetic_user_message,
+    project_name_pattern,
+    public_terms,
     sanitize_text,
 )
 from ai_year_report.schema import (
@@ -1052,15 +1054,12 @@ def analyze_sessions(
         # 时间维度统计（月度、每日热力图、24小时分布、凌晨会话与最晚时刻）
         session_is_late = False
         if start_dt is not None and start_dt.year == year:
-            m_key = start_dt.strftime("%Y-%m")
-            monthly_sessions[m_key] += 1
-            monthly_turns[m_key] += s_turns
-            monthly_source_turns[m_key][src_label] += max(1, s_turns)
-            monthly_model_turns[m_key][fam] += max(1, s_turns)
+            # 会话按开始月份计一次，轮数和主力工具、模型按每条消息的本地月份统计。
+            monthly_sessions[start_dt.strftime("%Y-%m")] += 1
             if s_turns > 0 and 0 <= start_dt.hour < 6:
                 session_is_late = True
 
-        dated_user_msgs = 0
+        session_months: Counter[str] = Counter()
         for m in counted_user_msgs:
             text_raw = (m.text or "").strip()
             is_real_user_msg = not is_synthetic_user_message(text_raw)
@@ -1068,8 +1067,8 @@ def analyze_sessions(
                 user_texts.append(text_raw)
             m_dt = _parse_iso_datetime(m.timestamp) or start_dt
             if m_dt is not None and m_dt.year == year:
-                dated_user_msgs += 1
                 day_key = m_dt.date().isoformat()
+                session_months[day_key[:7]] += 1
                 daily_counts[day_key] += 1
                 active_date_objs.append(m_dt.date())
                 hourly[m_dt.hour] += 1
@@ -1105,11 +1104,17 @@ def analyze_sessions(
                         best_late_moment = candidate
 
         # 若会话存在有效轮数但无带时间戳的用户消息，则按会话开始时间计入当日与小时分布
-        if dated_user_msgs == 0 and s_turns > 0 and start_dt is not None and start_dt.year == year:
+        if not session_months and s_turns > 0 and start_dt is not None and start_dt.year == year:
             day_key = start_dt.date().isoformat()
+            session_months[day_key[:7]] = s_turns
             daily_counts[day_key] += s_turns
             active_date_objs.append(start_dt.date())
             hourly[start_dt.hour] += s_turns
+
+        for month, turns in session_months.items():
+            monthly_turns[month] += turns
+            monthly_source_turns[month][src_label] += turns
+            monthly_model_turns[month][fam] += turns
 
         if session_is_late:
             late_sessions += 1
@@ -1280,7 +1285,10 @@ def analyze_sessions(
         sources=sources_list,
         avg_user_prompt_chars=avg_user_prompt_chars,
     )
-    top_keywords = _extract_keywords(user_texts)
+    # 此处仍有全部项目名，导出的 projects_raw 只含前 12 项。
+    projects = project_name_pattern(safe_project_map)
+    tone["catchphrases"] = public_terms(tone["catchphrases"], "phrase", projects)
+    top_keywords = public_terms(_extract_keywords(user_texts), "word", projects)
 
     fun_stats, milestones = _build_fun_stats_and_milestones(
         filtered_sessions=filtered_sessions,

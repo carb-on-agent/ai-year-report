@@ -24,18 +24,18 @@ _SECRET_PATTERNS: Tuple[Tuple[re.Pattern[str], str], ...] = (
         re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----", re.IGNORECASE),
         "[REDACTED_PRIVATE_KEY]",
     ),
-    # JWT Token
+    # 凭据和邮箱按 ASCII 单词边界匹配，中文紧贴标识符时也能脱敏。
     (
-        re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"),
+        re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}", re.ASCII),
         "[REDACTED_JWT]",
     ),
     # Bearer / Basic 认证凭据
     (
-        re.compile(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/-]{12,}=*"),
+        re.compile(r"(?i)(?a:\b)(Bearer\s+)[A-Za-z0-9._~+/-]{12,}=*"),
         r"\1[REDACTED_TOKEN]",
     ),
     (
-        re.compile(r"(?i)\b(Basic\s+)[A-Za-z0-9+/]{12,}={0,2}"),
+        re.compile(r"(?i)(?a:\b)(Basic\s+)[A-Za-z0-9+/]{12,}={0,2}"),
         r"\1[REDACTED_TOKEN]",
     ),
     # URL 内嵌用户名密码（如 postgres://user:pass@host、https://user:token@github.com）
@@ -45,31 +45,31 @@ _SECRET_PATTERNS: Tuple[Tuple[re.Pattern[str], str], ...] = (
     ),
     # OpenAI / Anthropic / DeepSeek 等 sk- 开头密钥
     (
-        re.compile(r"\bsk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{16,}\b"),
+        re.compile(r"\bsk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{16,}", re.ASCII),
         "[REDACTED_KEY]",
     ),
     # GitHub Personal Access / OAuth / App Token
     (
-        re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b"),
+        re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b", re.ASCII),
         "[REDACTED_KEY]",
     ),
     (
-        re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"),
+        re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b", re.ASCII),
         "[REDACTED_KEY]",
     ),
     # Google API Key
     (
-        re.compile(r"\bAIza[0-9A-Za-z_-]{20,}\b"),
+        re.compile(r"\bAIza[0-9A-Za-z_-]{20,}", re.ASCII),
         "[REDACTED_KEY]",
     ),
     # AWS Access Key ID
     (
-        re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+        re.compile(r"\bAKIA[0-9A-Z]{16}\b", re.ASCII),
         "[REDACTED_KEY]",
     ),
     # Slack Token
     (
-        re.compile(r"\bxox[baprs]-[0-9A-Za-z-]{10,}\b"),
+        re.compile(r"\bxox[baprs]-[0-9A-Za-z-]{10,}", re.ASCII),
         "[REDACTED_KEY]",
     ),
     # URL 查询参数中的 token / key / secret 等敏感字段
@@ -82,7 +82,7 @@ _SECRET_PATTERNS: Tuple[Tuple[re.Pattern[str], str], ...] = (
     ),
     # 邮箱地址
     (
-        re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
+        re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", re.ASCII),
         "[REDACTED_EMAIL]",
     ),
     # 本机绝对路径：macOS /Users/xxx/... 与 Linux /home/xxx/...
@@ -180,13 +180,15 @@ def is_synthetic_user_message(text: str) -> bool:
     return False
 
 
-def sanitize_text(text: str) -> str:
+def sanitize_text(text: str, projects: Optional[re.Pattern[str]] = None) -> str:
     """剥离文本中的常见 API Key、私钥、Token、邮箱、手机号、IP、绝对路径与 URL 凭据。"""
     if not text:
         return ""
     result = str(text)
     for pattern, replacement in _SECRET_PATTERNS:
         result = pattern.sub(replacement, result)
+    if projects:
+        result = projects.sub("[REDACTED_PROJECT]", result)
     return result
 
 
@@ -215,9 +217,32 @@ def build_safe_project_map(projects: Iterable[str]) -> Dict[str, str]:
     return mapping
 
 
-def _compact_snippet(text: str, max_len: int = 96) -> str:
+def project_name_pattern(names: Iterable[str]) -> Optional[re.Pattern[str]]:
+    """匹配完整项目名，避免短英文项目名误伤普通单词。"""
+    ordered = sorted({name for name in names if name}, key=len, reverse=True)
+    if not ordered:
+        return None
+    alternatives = "|".join(re.escape(name) for name in ordered)
+    return re.compile(r"(?<![a-z0-9_])(?:" + alternatives + r")(?![a-z0-9_])", re.IGNORECASE)
+
+
+def public_terms(
+    items: List[Dict[str, Any]], field: str, projects: Optional[re.Pattern[str]]
+) -> List[Dict[str, Any]]:
+    """过滤含隐私的词条，兼容从旧报告重新生成的海报和摘要。"""
+    result = []
+    for item in items:
+        text = item.get(field, "")
+        if text and sanitize_text(text, projects) == text:
+            result.append(item)
+    return result
+
+
+def _compact_snippet(
+    text: str, max_len: int = 96, projects: Optional[re.Pattern[str]] = None
+) -> str:
     """将脱敏后的文本压缩为单行短片段。"""
-    cleaned = sanitize_text(text)
+    cleaned = sanitize_text(text, projects)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     if len(cleaned) <= max_len:
         return cleaned
@@ -261,7 +286,9 @@ def _extract_month_and_date(session: SessionRecord) -> Tuple[str, str, Optional[
     return "", "", None
 
 
-def _session_user_snippets(session: SessionRecord, limit: int = 2, max_len: int = 88) -> List[str]:
+def _session_user_snippets(
+    session: SessionRecord, projects: Optional[re.Pattern[str]], limit: int = 2, max_len: int = 88
+) -> List[str]:
     """从单个会话中抽取脱敏后的代表性真实用户提问片段（跳过系统注入消息）。"""
     snippets: List[str] = []
     seen = set()
@@ -270,7 +297,7 @@ def _session_user_snippets(session: SessionRecord, limit: int = 2, max_len: int 
             continue
         if is_synthetic_user_message(msg.text):
             continue
-        frag = _compact_snippet(msg.text, max_len=max_len)
+        frag = _compact_snippet(msg.text, max_len=max_len, projects=projects)
         if len(frag) < 4 or frag in seen:
             continue
         seen.add(frag)
@@ -303,6 +330,7 @@ def build_llm_digest(
     ln_src = rep.get("late_night") or {}
     latest_src = ln_src.get("latest_moment") or {}
     longest_src = ln_src.get("longest_session") or {}
+    projects = project_name_pattern([*safe_map, normalize_project_key(longest_src.get("project_raw"))])
     late_night_safe = {
         "late_sessions": ln_src.get("late_sessions", 0),
         "late_pct": ln_src.get("late_pct", 0.0),
@@ -312,7 +340,7 @@ def build_llm_digest(
             "date": latest_src.get("date", ""),
             "time": latest_src.get("time", ""),
             "source": latest_src.get("source", ""),
-            "snippet_safe": sanitize_text(latest_src.get("snippet_safe", "")),
+            "snippet_safe": sanitize_text(latest_src.get("snippet_safe", ""), projects),
         },
         "longest_session": {
             "date": longest_src.get("date", ""),
@@ -335,14 +363,20 @@ def build_llm_digest(
         turns = len(counted) if counted else len(s.messages)
         s_tools = max(max(0, int(s.tool_calls or 0)), sum(max(0, int(m.tool_calls or 0)) for m in s.messages))
         session_rankings.append((turns, s_tools, s, month, date_str))
-        if month and len(month_prompts[month]) < 2:
-            for snip in _session_user_snippets(s, limit=1, max_len=72):
-                if snip not in month_prompts[month] and len(month_prompts[month]) < 2:
-                    month_prompts[month].append(snip)
+        sampled_months = set()
+        for msg in real_user_msgs:
+            dt = _parse_local_dt(msg.timestamp)
+            msg_month = dt.strftime("%Y-%m") if dt else month
+            if not msg_month or msg_month in sampled_months or len(month_prompts[msg_month]) >= 2:
+                continue
+            snip = _compact_snippet(msg.text, max_len=72, projects=projects)
+            if len(snip) >= 4 and snip not in month_prompts[msg_month]:
+                month_prompts[msg_month].append(snip)
+                sampled_months.add(msg_month)
 
     monthly_samples: List[Dict[str, Any]] = []
     for m_item in rep.get("monthly") or []:
-        if m_item.get("sessions", 0) <= 0:
+        if m_item.get("sessions", 0) <= 0 and m_item.get("turns", 0) <= 0:
             continue
         m_key = m_item.get("month", "")
         monthly_samples.append(
@@ -370,20 +404,26 @@ def build_llm_digest(
                 "project_safe": proj_safe,
                 "turns": turns,
                 "tool_calls": tool_calls,
-                "sample_user_snippets": _session_user_snippets(s, limit=2, max_len=90),
+                "sample_user_snippets": _session_user_snippets(s, projects, limit=2, max_len=90),
             }
         )
 
     fun = rep.get("fun_stats") or {}
+    tone = dict(rep.get("tone") or {})
+    tone["catchphrases"] = public_terms(tone.get("catchphrases") or [], "phrase", projects)
+    persona = dict(rep.get("persona") or {})
+    for key in ("title", "title_en", "summary"):
+        if key in persona:
+            persona[key] = sanitize_text(persona[key], projects)
     digest: Dict[str, Any] = {
         "year": target_year,
         "sources_found": meta.get("sources_found", []),
         "overview": rep.get("overview", {}),
         "models": (rep.get("models") or [])[:6],
         "sources": (rep.get("sources") or [])[:6],
-        "tone": rep.get("tone", {}),
+        "tone": tone,
         "late_night": late_night_safe,
-        "persona_default": rep.get("persona", {}),
+        "persona_default": persona,
         "fun_summary": {
             "synergy_score": fun.get("synergy_score", 0),
             "synergy_breakdown": [
@@ -401,7 +441,7 @@ def build_llm_digest(
             "busiest_day": fun.get("busiest_day", {}),
             "coffee_cups": fun.get("coffee_cups", 0),
         },
-        "top_keywords": (rep.get("top_keywords") or [])[:15],
+        "top_keywords": public_terms(rep.get("top_keywords") or [], "word", projects)[:15],
         "projects_safe": (rep.get("projects_safe") or [])[:8],
         "monthly_samples": monthly_samples,
         "notable_sessions": notable_sessions,
@@ -434,5 +474,7 @@ def build_llm_digest(
         digest["projects_safe"] = digest["projects_safe"][:3]
     while _byte_size(digest) > max_bytes and digest["monthly_samples"]:
         digest["monthly_samples"].pop()
+    if _byte_size(digest) > max_bytes:
+        raise ValueError(f"摘要核心字段超过 {max_bytes} 字节，无法写入指定大小的摘要")
 
     return digest

@@ -13,7 +13,13 @@ from urllib.parse import urlencode
 
 from ai_year_report import __version__
 from ai_year_report.analytics import analyze_sessions, merge_commentary
-from ai_year_report.sanitizer import build_llm_digest
+from ai_year_report.sanitizer import (
+    build_llm_digest,
+    normalize_project_key,
+    project_name_pattern,
+    public_terms,
+    sanitize_text,
+)
 from ai_year_report.schema import SessionRecord
 
 
@@ -136,10 +142,11 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _write_json(path_str: str, payload: Dict[str, Any]) -> Path:
+def _write_json(path_str: str, payload: Dict[str, Any], *, compact: bool = False) -> Path:
     path = Path(path_str).expanduser()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    options = {"separators": (",", ":")} if compact else {"indent": 2}
+    path.write_text(json.dumps(payload, ensure_ascii=False, **options), encoding="utf-8")
     return path
 
 
@@ -166,6 +173,10 @@ def _parse_sources(raw: Optional[str]) -> Optional[List[str]]:
 def _strip_raw_fields(report_dict: Dict[str, Any]) -> Dict[str, Any]:
     """默认严格脱敏：渲染 HTML 前剥离所有 *_raw 隐私字段，确保源码零泄露。"""
     cleaned = json.loads(json.dumps(report_dict, ensure_ascii=False))
+    names = [normalize_project_key(p.get("name")) for p in cleaned.get("projects_raw") or []]
+    # 导入告警可能含绝对路径或文件名，只在本机终端和原始报告中保留。
+    if isinstance(cleaned.get("meta"), dict):
+        cleaned["meta"]["warnings"] = []
     cleaned["projects_raw"] = []
     late_night = cleaned.get("late_night")
     if isinstance(late_night, dict):
@@ -174,7 +185,17 @@ def _strip_raw_fields(report_dict: Dict[str, Any]) -> Dict[str, Any]:
             latest["snippet_raw"] = ""
         longest = late_night.get("longest_session")
         if isinstance(longest, dict):
+            names.append(normalize_project_key(longest.get("project_raw")))
             longest["project_raw"] = ""
+    projects = project_name_pattern(names)
+    cleaned["top_keywords"] = public_terms(cleaned.get("top_keywords") or [], "word", projects)
+    tone = cleaned.get("tone") or {}
+    tone["catchphrases"] = public_terms(tone.get("catchphrases") or [], "phrase", projects)
+    commentary = cleaned.get("ai_commentary") or {}
+    for fields in [cleaned.get("persona") or {}, commentary, *(commentary.get("highlights") or [])]:
+        for key, value in fields.items():
+            if isinstance(value, str) and key not in ("code", "month"):
+                fields[key] = sanitize_text(value, projects)
     return cleaned
 
 
@@ -240,7 +261,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
         if args.digest_out:
             digest = build_llm_digest(sessions=sessions, report=report_dict)
-            digest_path = _write_json(args.digest_out, digest)
+            digest_path = _write_json(args.digest_out, digest, compact=True)
             print(f"[ai-year-report] 已导出脱敏摘要 JSON: {digest_path}")
 
         output_path: Optional[Path] = None

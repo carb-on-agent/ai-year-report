@@ -180,6 +180,35 @@ class TestClaudeCodeAdapter(unittest.TestCase):
 
 
 class TestCodexAdapter(unittest.TestCase):
+    def test_cross_year_usage_and_tools_follow_local_time(self) -> None:
+        for mode in ("total_token_usage", "last_token_usage", "token_usage_record"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "rollout-2025-example.jsonl"
+                lines = []
+                for stamp, delta in (("2025-12-31T23:59:00", 1000), ("2026-01-01T00:01:00", 500)):
+                    amount = 1500 if mode == "total_token_usage" and delta == 500 else delta
+                    usage = {"input_tokens": amount, "cached_input_tokens": amount // 2, "output_tokens": amount // 10}
+                    events = [
+                        ("event_msg", {"type": "user_message", "message": "检查月报"}),
+                        ("response_item", {"type": "function_call", "name": "example"}),
+                    ]
+                    if mode == "token_usage_record":
+                        events.append((mode, {"usage": usage}))
+                    else:
+                        events.append(("event_msg", {"type": "token_count", "info": {mode: usage}}))
+                    for kind, payload in events:
+                        lines.append(json.dumps({"timestamp": stamp, "type": kind, "payload": payload}))
+                    if mode == "total_token_usage":
+                        lines.append(lines[-1])  # 同一快照重复上报
+                path.write_text("\n".join(lines), encoding="utf-8")
+                for year, expected in ((2025, 1000), (2026, 500)):
+                    session, warnings = codex.parse_file(path, year)
+                    self.assertEqual(warnings, [])
+                    self.assertEqual(session.input_tokens, expected)
+                    self.assertEqual(session.cached_input_tokens, expected // 2)
+                    self.assertEqual(session.output_tokens, expected // 10)
+                    self.assertEqual(session.tool_calls, 1)
+
     def test_parse_codex_session_and_token_dedup(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "sessions" / "2026" / "05"

@@ -219,6 +219,8 @@ class TestRenderer(unittest.TestCase):
             "window.__AI_WRAPPED_BGM_URI__",
             "含配乐",
             "computeSegmentWidths",
+            "fun.ai_output_chars ??",
+            "Synergy Score ${pScore}/99",
             "ui_defaults",
             "drawStoryVideoFrame",
             "drawVideoGlassCard",
