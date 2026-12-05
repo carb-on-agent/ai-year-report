@@ -180,6 +180,43 @@ class TestClaudeCodeAdapter(unittest.TestCase):
 
 
 class TestCodexAdapter(unittest.TestCase):
+    def test_cross_year_incomplete_baseline_uses_target_year_usage(self) -> None:
+        before = "2025-12-31T23:59:00"
+        after = "2026-01-01T00:01:00"
+        later = "2026-01-01T00:02:00"
+
+        def usage(amount: int) -> dict:
+            return {"input_tokens": amount, "cached_input_tokens": amount // 2, "output_tokens": amount // 5}
+
+        def entry(timestamp: str, event_type: str, **payload: object) -> dict:
+            return {"timestamp": timestamp, "type": "event_msg", "payload": {"type": event_type, **payload}}
+
+        for old_snapshot, old_delta, first_delta, expected in (
+            (None, None, 450, 550),
+            (None, 1200, 450, 550),
+            (1000, 200, 450, 550),
+            (None, 1200, None, 100),
+        ):
+            with self.subTest(old_snapshot=old_snapshot, old_delta=old_delta, first_delta=first_delta):
+                events = [entry(before, "user_message", message="检查年末备忘")]
+                if old_snapshot is not None:
+                    events.append(entry(before, "token_count", info={"total_token_usage": usage(old_snapshot)}))
+                if old_delta is not None:
+                    events.append(entry(before, "token_count", info={"last_token_usage": usage(old_delta)}))
+                events.append(entry(after, "user_message", message="检查年初备忘"))
+                first_info = {"total_token_usage": usage(1650)}
+                if first_delta is not None:
+                    first_info["last_token_usage"] = usage(first_delta)
+                first = entry(after, "token_count", info=first_info)
+                events.extend([first, first, entry(later, "token_count", info={"total_token_usage": usage(1750)})])
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = Path(tmp) / "rollout-2025-mixed.jsonl"
+                    path.write_text("\n".join(json.dumps(event) for event in events), encoding="utf-8")
+                    session, warnings = codex.parse_file(path, 2026)
+                self.assertEqual((session.input_tokens, session.cached_input_tokens, session.output_tokens),
+                                 (expected, expected // 2, expected // 5))
+                self.assertEqual(bool(warnings), first_delta is None)
+
     def test_cross_year_usage_and_tools_follow_local_time(self) -> None:
         for mode in ("total_token_usage", "last_token_usage", "token_usage_record"):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:

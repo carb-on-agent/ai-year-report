@@ -10,6 +10,23 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 from ai_year_report.schema import SessionRecord, WrappedReport
 
+_HOME_PATH_PREFIX = r"(?:[A-Za-z]:[/\\]Users[/\\]|/(?:Users|home)/)"
+_HOME_PATH_WORD = r"""(?:[^/\\\s"'“”‘’「」『』`<>|），。；;:=]|\\[ \t])+"""
+_HOME_PATH_PART = rf"{_HOME_PATH_WORD}(?:[ \t]+{_HOME_PATH_WORD})*"
+_HOME_PATH_SEPARATOR = r"(?:/|\\(?![ \t]))"
+_PATH_QUOTES = (('"', '"'), ("'", "'"), ("“", "”"), ("‘", "’"), ("「", "」"), ("『", "』"), ("`", "`"))
+_QUOTED_HOME_PATH = re.compile(
+    "|".join(
+        rf"(?<={re.escape(opening)}){_HOME_PATH_PREFIX}[^\r\n{re.escape(closing)}]+(?={re.escape(closing)})"
+        for opening, closing in _PATH_QUOTES
+    )
+)
+_BARE_HOME_PATH = re.compile(
+    rf"{_HOME_PATH_PREFIX}(?={_HOME_PATH_WORD})(?:{_HOME_PATH_PART}{_HOME_PATH_SEPARATOR})*"
+    rf"(?:(?:{_HOME_PATH_WORD}[ \t]+)*?{_HOME_PATH_WORD}\.[A-Za-z0-9]{{1,12}}(?![A-Za-z0-9._-])"
+    rf"|{_HOME_PATH_PART}(?=[ \t]*(?:$|[\r\n，。；;|]))|{_HOME_PATH_WORD}|(?<=[/\\]))"
+)
+
 # 常见敏感凭据、个人隐私与本机绝对路径的正则规则（按优先级从高到低执行）
 _SECRET_PATTERNS: Tuple[Tuple[re.Pattern[str], str], ...] = (
     # PEM 私钥区块（多行或单行头）
@@ -85,20 +102,9 @@ _SECRET_PATTERNS: Tuple[Tuple[re.Pattern[str], str], ...] = (
         re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", re.ASCII),
         "[REDACTED_EMAIL]",
     ),
-    # 本机绝对路径：macOS /Users/xxx/... 与 Linux /home/xxx/...
-    (
-        re.compile(r"/(?:Users|home)/[^/\s\"'`<>|）），。；;]+(?:/[^\s\"'`<>|）），。；;]*)?"),
-        "[REDACTED_PATH]",
-    ),
-    # 本机绝对路径：Windows C:\Users\xxx\... 或 C:/Users/xxx/...
-    (
-        re.compile(r"[A-Za-z]:\\Users\\[^\\\s\"'`<>|）），。；;]+(?:\\[^\s\"'`<>|）），。；;]*)?"),
-        "[REDACTED_PATH]",
-    ),
-    (
-        re.compile(r"[A-Za-z]:/Users/[^/\s\"'`<>|）），。；;]+(?:/[^\s\"'`<>|）），。；;]*)?"),
-        "[REDACTED_PATH]",
-    ),
+    # 引号可定界含空格的路径。裸路径的末段无扩展名时，以行尾或分隔符为界。
+    (_QUOTED_HOME_PATH, "[REDACTED_PATH]"),
+    (_BARE_HOME_PATH, "[REDACTED_PATH]"),
     # IPv4 地址（排除明显版本号前缀如 v1.2.3.4）
     (
         re.compile(
@@ -217,9 +223,14 @@ def build_safe_project_map(projects: Iterable[str]) -> Dict[str, str]:
     return mapping
 
 
-def project_name_pattern(names: Iterable[str]) -> Optional[re.Pattern[str]]:
-    """匹配完整项目名，避免短英文项目名误伤普通单词。"""
-    ordered = sorted({name for name in names if name}, key=len, reverse=True)
+def project_name_pattern(names: Iterable[str], *, include_words: bool = False) -> Optional[re.Pattern[str]]:
+    """匹配完整项目名，按需包含旧报告中的拆分词条。"""
+    terms = {name for name in names if name}
+    if include_words:
+        # 旧报告只有已拆开的关键词，渲染时需同时过滤已知项目名的各部分。
+        words = {word.strip("._-") for name in terms for word in re.findall(r"[\w+#.-]+", name)}
+        terms.update(word for word in words if len(word) > 1)
+    ordered = sorted(terms, key=len, reverse=True)
     if not ordered:
         return None
     alternatives = "|".join(re.escape(name) for name in ordered)
@@ -330,7 +341,9 @@ def build_llm_digest(
     ln_src = rep.get("late_night") or {}
     latest_src = ln_src.get("latest_moment") or {}
     longest_src = ln_src.get("longest_session") or {}
-    projects = project_name_pattern([*safe_map, normalize_project_key(longest_src.get("project_raw"))])
+    private_names = [*safe_map, normalize_project_key(longest_src.get("project_raw"))]
+    projects = project_name_pattern(private_names)
+    keyword_projects = project_name_pattern(private_names, include_words=True)
     late_night_safe = {
         "late_sessions": ln_src.get("late_sessions", 0),
         "late_pct": ln_src.get("late_pct", 0.0),
@@ -441,7 +454,7 @@ def build_llm_digest(
             "busiest_day": fun.get("busiest_day", {}),
             "coffee_cups": fun.get("coffee_cups", 0),
         },
-        "top_keywords": public_terms(rep.get("top_keywords") or [], "word", projects)[:15],
+        "top_keywords": public_terms(rep.get("top_keywords") or [], "word", keyword_projects)[:15],
         "projects_safe": (rep.get("projects_safe") or [])[:8],
         "monthly_samples": monthly_samples,
         "notable_sessions": notable_sessions,

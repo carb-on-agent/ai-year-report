@@ -1495,7 +1495,10 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       .split(/\r?\n/)
       .map(ln => ln.trim())
       .filter(ln => ln && !/(评论区|晒出你的|对一下账)/.test(ln));
-    const rawShareCopy = rawShareLines.join("\n");
+    const rawShareCopy = rawShareLines.join("\n").replace(
+      /((?:综合分|协作分|默契分|协作指数|得分|评分|\b(?:synergy[ \t]+)?score\b)[ \t]*(?:为|是|[:：])?[ \t]*)\d{1,3}[ \t]*[/／][ \t]*\d{1,3}(?!\d)/gi,
+      (_, label) => label + synergyScore + "/99"
+    ).replace(/^[ \t]*\d{1,3}[ \t]*[/／][ \t]*(?:99|100)(?:[ \t]*分)?[ \t]*$/gm, synergyScore + "/99");
     const shareCopy = maskSensitive
       ? rawShareCopy
           .replace(/（API\s*等价约?\s*[$¥￥][\d,.]+）/g, "")

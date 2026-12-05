@@ -188,7 +188,8 @@ def _strip_raw_fields(report_dict: Dict[str, Any]) -> Dict[str, Any]:
             names.append(normalize_project_key(longest.get("project_raw")))
             longest["project_raw"] = ""
     projects = project_name_pattern(names)
-    cleaned["top_keywords"] = public_terms(cleaned.get("top_keywords") or [], "word", projects)
+    keyword_projects = project_name_pattern(names, include_words=True)
+    cleaned["top_keywords"] = public_terms(cleaned.get("top_keywords") or [], "word", keyword_projects)
     tone = cleaned.get("tone") or {}
     tone["catchphrases"] = public_terms(tone.get("catchphrases") or [], "phrase", projects)
     commentary = cleaned.get("ai_commentary") or {}

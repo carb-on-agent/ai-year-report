@@ -20,6 +20,48 @@ from ai_year_report.schema import MessageRecord, SessionRecord
 
 
 class TestSanitizer(unittest.TestCase):
+    def test_spaced_paths_and_project_words_in_share_outputs(self) -> None:
+        project = "Cedar Falcon"
+        private_path = "/Users/example/Client Vault/ledger draft.txt"
+        timestamp = "2026-03-01T12:00:00"
+        session = SessionRecord(
+            "example", "codex", "Codex CLI", started_at=timestamp, project_raw=project,
+            messages=[MessageRecord("user", f'Check {project} and "{private_path}" with Python.', timestamp)],
+        )
+        report = analyze_sessions([session], 2026).to_dict()
+        self.assertEqual(report["top_keywords"], [{"word": "Python", "count": 1}])
+        digest = build_llm_digest([session], report)
+        snippet = digest["notable_sessions"][0]["sample_user_snippets"][0]
+        self.assertEqual(snippet, 'Check [REDACTED_PROJECT] and "[REDACTED_PATH]" with Python.')
+
+        report["top_keywords"].extend([{"word": "cedar", "count": 2}, {"word": "falcon", "count": 2}])
+        report["ai_commentary"]["roast_line"] = f'Open "{private_path}" again.'
+        with tempfile.TemporaryDirectory() as tmp:
+            src, html, summary = (Path(tmp) / name for name in ("old.json", "out.html", "digest.json"))
+            src.write_text(json.dumps(report), encoding="utf-8")
+            rc = cli_main(["--from-json", str(src), "--digest-out", str(summary),
+                           "--output", str(html), "--no-png", "--no-open"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(summary.read_text(encoding="utf-8"))["top_keywords"], report["top_keywords"][:1])
+            rendered = html.read_text(encoding="utf-8")
+            payload, _ = json.JSONDecoder().raw_decode(rendered.partition("const REPORT = ")[2])
+            self.assertEqual(payload["ai_commentary"]["roast_line"], 'Open "[REDACTED_PATH]" again.')
+            for private in ("Client Vault", "ledger draft", '"cedar"', '"falcon"'):
+                self.assertFalse(private.lower() in rendered.lower(), private)
+
+    def test_spaced_path_delimiters_preserve_surrounding_text(self) -> None:
+        cases = (
+            ('打开「/Users/example/Client Vault/ledger draft.txt」检查', '打开「[REDACTED_PATH]」检查'),
+            (r'Open "C:\Users\example\Client Vault\Draft Folder" again.', 'Open "[REDACTED_PATH]" again.'),
+            (r'Open /home/example/Client\ Vault/ledger\ draft.txt again.', 'Open [REDACTED_PATH] again.'),
+            ('Open C:/Users/example/Client Vault/ledger draft.txt again.', 'Open [REDACTED_PATH] again.'),
+            ('Open /home/example/Client Vault/ again.', 'Open [REDACTED_PATH] again.'),
+            ('检查 /home/example/Client Vault，然后继续。', '检查 [REDACTED_PATH]，然后继续。'),
+        )
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(sanitize_text(text), expected)
+
     def test_private_terms_in_messages_and_legacy_reports(self) -> None:
         token = "sk-proj-" + "example" * 5
         email = "a@example.com"

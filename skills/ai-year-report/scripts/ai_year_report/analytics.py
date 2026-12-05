@@ -497,13 +497,15 @@ def _build_heatmap(year: int, daily_counts: Dict[str, int]) -> List[Dict[str, An
     return result
 
 
-def _extract_catchphrases(user_texts: Sequence[str], limit: int = 6) -> List[Dict[str, Any]]:
+def _extract_catchphrases(
+    user_texts: Sequence[str], projects: Optional[re.Pattern[str]], limit: int = 6
+) -> List[Dict[str, Any]]:
     """从用户高频短句与句首口头禅中提取最具个人风格的表达。"""
     counter: Counter[str] = Counter()
     for raw in user_texts:
         if is_synthetic_user_message(raw):
             continue
-        safe = sanitize_text(raw)
+        safe = sanitize_text(raw, projects)
         # 仅取第一行或按中英文句读切分后的短句
         first_line = safe.strip().splitlines()[0].strip() if safe.strip() else ""
         if not first_line:
@@ -538,13 +540,15 @@ def _extract_catchphrases(user_texts: Sequence[str], limit: int = 6) -> List[Dic
     return fallback[:limit]
 
 
-def _extract_keywords(user_texts: Sequence[str], limit: int = 20) -> List[Dict[str, Any]]:
+def _extract_keywords(
+    user_texts: Sequence[str], projects: Optional[re.Pattern[str]], limit: int = 20
+) -> List[Dict[str, Any]]:
     """仅从过滤后的真实用户消息中提取高价值中英文技术与主题关键词（已提前脱敏并去除框架/文件噪点）。"""
     counter: Counter[str] = Counter()
     for raw in user_texts:
         if is_synthetic_user_message(raw):
             continue
-        safe = sanitize_text(raw)
+        safe = sanitize_text(raw, projects)
         if not safe:
             continue
         # 1. 中文技术/主题词典匹配
@@ -590,7 +594,7 @@ def _tone_scan_window(text: str) -> str:
     return stripped[:350] + "\n" + stripped[-150:]
 
 
-def _analyze_tone(user_texts: Sequence[str]) -> Dict[str, Any]:
+def _analyze_tone(user_texts: Sequence[str], projects: Optional[re.Pattern[str]]) -> Dict[str, Any]:
     """统计礼貌度、暴躁/纠偏度、风格称号与口头禅。"""
     polite_counts: Counter[str] = Counter()
     impatient_counts: Counter[str] = Counter()
@@ -627,7 +631,7 @@ def _analyze_tone(user_texts: Sequence[str]) -> Dict[str, Any]:
         "style_label": style_label,
         "top_polite_words": [{"word": w, "count": c} for w, c in polite_counts.most_common(5)],
         "top_impatient_words": [{"word": w, "count": c} for w, c in impatient_counts.most_common(5)],
-        "catchphrases": _extract_catchphrases(user_texts),
+        "catchphrases": _extract_catchphrases(user_texts, projects),
     }
 
 
@@ -1243,7 +1247,9 @@ def analyze_sessions(
     }
 
     heatmap = _build_heatmap(year, daily_counts)
-    tone = _analyze_tone(user_texts)
+    # 提取口头禅和关键词之前先匹配完整项目名，此处仍有全部项目。
+    projects = project_name_pattern(safe_project_map)
+    tone = _analyze_tone(user_texts, projects)
 
     peak_hour = max(range(24), key=lambda h: hourly[h]) if any(hourly) else 0
     late_pct = round(late_sessions / total_sessions * 100.0, 1) if total_sessions > 0 else 0.0
@@ -1285,10 +1291,8 @@ def analyze_sessions(
         sources=sources_list,
         avg_user_prompt_chars=avg_user_prompt_chars,
     )
-    # 此处仍有全部项目名，导出的 projects_raw 只含前 12 项。
-    projects = project_name_pattern(safe_project_map)
     tone["catchphrases"] = public_terms(tone["catchphrases"], "phrase", projects)
-    top_keywords = public_terms(_extract_keywords(user_texts), "word", projects)
+    top_keywords = public_terms(_extract_keywords(user_texts, projects), "word", projects)
 
     fun_stats, milestones = _build_fun_stats_and_milestones(
         filtered_sessions=filtered_sessions,

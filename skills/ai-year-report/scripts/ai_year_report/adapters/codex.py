@@ -267,16 +267,14 @@ def parse_file(
     # 1) event_msg:token_count.info.total_token_usage（当年累计增量）
     # 2) token_usage_record.payload.usage（逐响应累加）
     # 3) event_msg:token_count.info.last_token_usage（逐轮累加）
-    prior_total = (0, 0, 0)
+    prior_total: Optional[Tuple[int, int, int]] = None
     year_total: Optional[Tuple[int, int, int]] = None
-
-    def collect_total(usage: Tuple[int, int, int], event_year: int) -> None:
-        # 累计快照可能重复、乱序。按字段取峰值，再扣除年初以前的累计量。
-        nonlocal prior_total, year_total
-        if event_year < year:
-            prior_total = tuple(map(max, prior_total, usage))
-        elif event_year == year:
-            year_total = tuple(map(max, year_total or (0, 0, 0), usage))
+    inferred_baseline: Optional[Tuple[int, int, int]] = None
+    first_snapshot_has_last = False
+    rollout_year = _ROLLOUT_YEAR_RE.match(path.name)
+    saw_prior_year = rollout_year is not None and int(rollout_year.group(1)) < year
+    prior_usage_gap = False
+    prior_snapshot_ts = None
 
     record_in = 0
     record_cached = 0
@@ -287,6 +285,34 @@ def parse_file(
     last_cached_sum = 0
     last_out_sum = 0
     has_last_usage = False
+
+    def collect_total(
+        usage: Tuple[int, int, int],
+        event_year: int,
+        timestamp: Optional[str],
+        last_usage: Optional[Tuple[int, int, int]] = None,
+    ) -> None:
+        nonlocal prior_total, prior_usage_gap, prior_snapshot_ts
+        nonlocal year_total, inferred_baseline, first_snapshot_has_last
+        if event_year < year:
+            peak = tuple(map(max, prior_total or (0, 0, 0), usage))
+            if peak != prior_total:
+                prior_usage_gap = False
+                prior_snapshot_ts = timestamp
+            prior_total = peak
+        elif event_year == year:
+            if year_total is None:
+                # 年初累计可能含旧用量。只从首个快照扣除已知的当年用量，
+                # 两种逐轮来源可能重复，取较大值而不相加。
+                last = last_usage or (0, 0, 0)
+                known = (
+                    max(record_in, last_in_sum + last[0]),
+                    max(record_cached, last_cached_sum + last[1]),
+                    max(record_out, last_out_sum + last[2]),
+                )
+                inferred_baseline = tuple(max(0, total - delta) for total, delta in zip(usage, known))
+                first_snapshot_has_last = last_usage is not None
+            year_total = tuple(map(max, year_total or (0, 0, 0), usage))
 
     bad_json_count = 0
     current_year = year
@@ -304,6 +330,7 @@ def parse_file(
                 if ts_m:
                     _, event_year = parse_timestamp(ts_m.group(1).decode("ascii", errors="ignore"))
                     current_year = event_year or current_year
+                    saw_prior_year |= current_year < year
                     if current_year == year:
                         tool_calls_total += 1
                     continue
@@ -329,10 +356,13 @@ def parse_file(
                         if ts_m:
                             ts_iso_fast, event_year = parse_timestamp(ts_m.group(1).decode("ascii", errors="ignore"))
                             current_year = event_year or current_year
-                            if ts_iso_fast:
-                                fallback_timestamps.append(ts_iso_fast)
-                            collect_total((u_in, u_cached, u_out), current_year)
-                            continue
+                            saw_prior_year |= current_year < year
+                            # 首个当年快照需要一并读取同条记录中的逐轮用量。
+                            if current_year != year or year_total is not None:
+                                if ts_iso_fast:
+                                    fallback_timestamps.append(ts_iso_fast)
+                                collect_total((u_in, u_cached, u_out), current_year, ts_iso_fast)
+                                continue
             try:
                 obj = json.loads(line)
             except (json.JSONDecodeError, UnicodeDecodeError):
@@ -343,6 +373,7 @@ def parse_file(
 
             ts_iso, event_year = parse_timestamp(obj.get("timestamp"))
             current_year = event_year or current_year
+            saw_prior_year |= current_year < year
             if ts_iso:
                 fallback_timestamps.append(ts_iso)
 
@@ -361,6 +392,7 @@ def parse_file(
                     cwd = payload["cwd"].strip()
                 meta_ts, meta_year = parse_timestamp(payload.get("timestamp"))
                 current_year = event_year or meta_year or current_year
+                saw_prior_year |= meta_year is not None and meta_year < year
                 if meta_ts:
                     fallback_timestamps.append(meta_ts)
                 base_inst = payload.get("base_instructions")
@@ -379,14 +411,17 @@ def parse_file(
                 if not cwd and isinstance(payload.get("cwd"), str) and payload["cwd"].strip():
                     cwd = payload["cwd"].strip()
 
-            elif entry_type == "token_usage_record" and current_year == year:
+            elif entry_type == "token_usage_record":
                 usage = payload.get("usage")
                 if isinstance(usage, dict):
-                    has_record_usage = True
-                    u_in, u_cached, u_out = _extract_usage_tokens(usage)
-                    record_in += u_in
-                    record_cached += u_cached
-                    record_out += u_out
+                    if current_year == year:
+                        has_record_usage = True
+                        u_in, u_cached, u_out = _extract_usage_tokens(usage)
+                        record_in += u_in
+                        record_cached += u_cached
+                        record_out += u_out
+                    elif current_year < year and (ts_iso is None or ts_iso != prior_snapshot_ts):
+                        prior_usage_gap = True
 
             elif entry_type == "event_msg":
                 ev_type = payload.get("type")
@@ -404,12 +439,15 @@ def parse_file(
                     info = payload.get("info")
                     if isinstance(info, dict):
                         tot = info.get("total_token_usage")
-                        if isinstance(tot, dict):
-                            collect_total(_extract_usage_tokens(tot), current_year)
                         last = info.get("last_token_usage")
-                        if isinstance(last, dict) and current_year == year:
+                        last_usage = _extract_usage_tokens(last) if current_year == year and isinstance(last, dict) else None
+                        if isinstance(tot, dict):
+                            collect_total(_extract_usage_tokens(tot), current_year, ts_iso, last_usage)
+                        elif current_year < year and isinstance(last, dict):
+                            prior_usage_gap = True
+                        if last_usage is not None:
                             has_last_usage = True
-                            u_in, u_cached, u_out = _extract_usage_tokens(last)
+                            u_in, u_cached, u_out = last_usage
                             last_in_sum += u_in
                             last_cached_sum += u_cached
                             last_out_sum += u_out
@@ -479,8 +517,13 @@ def parse_file(
     messages.sort(key=lambda m: m.timestamp or "")
 
     if year_total is not None:
+        baseline = prior_total or (0, 0, 0)
+        if saw_prior_year and (prior_total is None or prior_usage_gap):
+            baseline = inferred_baseline or baseline
+            if not first_snapshot_has_last:
+                warnings.append(f"Codex 日志缺少年初 Token 基线，仅计入可确认的当年用量 ({path.name})")
         in_override, cached_override, out_override = (
-            max(0, total - prior) for total, prior in zip(year_total, prior_total)
+            max(0, total - prior) for total, prior in zip(year_total, baseline)
         )
     elif has_record_usage:
         in_override, cached_override, out_override = record_in, record_cached, record_out
