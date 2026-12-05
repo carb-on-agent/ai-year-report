@@ -2657,59 +2657,82 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ? '"SF Mono", Menlo, monospace'
       : '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
 
+    const isLight = theme === "light";
     const bgG = ctx.createLinearGradient(0, 0, W, H);
     bgG.addColorStop(0, P.bg1); bgG.addColorStop(1, P.bg2);
     ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
-    drawEditorialGrid(ctx, W, H, theme === "light");
+    drawEditorialGrid(ctx, W, H, isLight);
 
-    const g1 = ctx.createRadialGradient(W * 0.14, H * 0.08, 20, W * 0.14, H * 0.08, W * 0.52);
+    const g1 = ctx.createRadialGradient(W * 0.22, H * 0.06, 20, W * 0.22, H * 0.06, W * 0.56);
     g1.addColorStop(0, P.glow1); g1.addColorStop(1, "transparent");
     ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
 
-    const g2 = ctx.createRadialGradient(W * 0.86, H * 0.84, 20, W * 0.86, H * 0.84, W * 0.46);
+    const g2 = ctx.createRadialGradient(W * 0.80, H * 0.28, 20, W * 0.80, H * 0.28, W * 0.50);
     g2.addColorStop(0, P.glow2); g2.addColorStop(1, "transparent");
     ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
 
-    ctx.fillStyle = P.wm;
-    ctx.font = `900 ${isWide ? 220 : 230}px ${font}`;
-    ctx.fillText(String(year), W - (isWide ? 660 : 620), 196);
+    const g3 = ctx.createRadialGradient(W * 0.24, H * 0.86, 20, W * 0.24, H * 0.86, W * 0.46);
+    g3.addColorStop(0, P.glow1); g3.addColorStop(1, "transparent");
+    ctx.fillStyle = g3; ctx.fillRect(0, 0, W, H);
 
-    const pad = isWide ? 76 : 68;
+    // 居中超大年份水印，与 P1 形成严格对称杂志封面构图
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.fillStyle = P.wm;
+    ctx.font = `900 ${isWide ? 240 : 250}px ${font}`;
+    ctx.fillText(String(year), W / 2, 206);
+    ctx.restore();
+
+    const pad = isWide ? 76 : 64;
     const innerW = W - pad * 2;
 
-    // 顶部精简刊头，与 P1 主报告同源呼应
+    // 顶部居中刊头：与 P1（2026 AI 使用年度报告）1:1 几何对称
+    const p2TitleText = L(`${year} AI 使用画像`, `${year} AI Usage Profile`);
+    const p2TitleSz = isWide ? 76 : (isEn() ? 74 : 84);
+    ctx.font = `900 ${p2TitleSz}px ${font}`;
+    const p2TitleW = ctx.measureText(p2TitleText).width;
     drawStyledText(
       ctx,
-      L(`${year} 使用明细`, `${year} Usage Breakdown`),
-      pad, pad + 62,
-      `900 ${isWide ? 60 : 64}px ${font}`,
-      P.text, P.titleGrad, theme === "light" ? "" : "rgba(255,255,255,0.14)", 16, 62
+      p2TitleText,
+      Math.round((W - p2TitleW) / 2), pad + 76,
+      `900 ${p2TitleSz}px ${font}`,
+      P.text, P.titleGrad, isLight ? "" : "rgba(255,255,255,0.14)", 18, p2TitleSz
     );
 
-    const scorePart = d.synergyScore > 0 ? L(`  ·  综合分 ${d.synergyScore}`, `  ·  Score ${d.synergyScore}/99`) : "";
-    const subLine = L(
-      `${d.personaTitle}${scorePart}  ·  ${fmtNum(ov.active_days)} 天活跃`,
-      `${d.personaTitle}${scorePart}  ·  ${fmtNum(ov.active_days)} active days`
-    );
-    ctx.fillStyle = P.sub;
-    ctx.font = `700 24px ${font}`;
-    ctx.fillText(subLine, pad, pad + 110);
+    // 第二行居中 3 组亮色大数，与 P1 第二行 3 组数字完全对齐
+    const p2Kpis = [
+      [d.synergyScore > 0 ? `${d.synergyScore}/99` : String(d.personaTitle || "AI"), L("综合分", "score")],
+      [fmtNum(ov.active_days), L("天活跃", "active days")],
+      [fmtNum(ov.longest_streak), L("天最长连击", "day streak")]
+    ];
+    const p2Ksz = 42;
+    const p2Usz = 24;
+    const p2ItemGap = 42;
+    let p2TotalW = 0;
+    const p2Measured = p2Kpis.map(([numStr, unitStr], i) => {
+      ctx.font = `900 ${p2Ksz}px ${font}`;
+      const nw = ctx.measureText(numStr).width;
+      ctx.font = `700 ${p2Usz}px ${font}`;
+      const uw = ctx.measureText(unitStr).width;
+      const segW = nw + 8 + uw;
+      p2TotalW += segW + (i > 0 ? p2ItemGap : 0);
+      return { numStr, unitStr, nw, uw };
+    });
+    let p2Kx = Math.round((W - p2TotalW) / 2);
+    const p2Ky = pad + 144;
+    p2Measured.forEach((it, idx) => {
+      const grad = idx === 0 ? P.hero1Grad : (idx === 2 ? P.hero2Grad : P.hero1Grad);
+      const glow = idx === 2 ? P.hero2Glow : P.hero1Glow;
+      const col = idx === 2 ? P.a2 : P.a1;
+      drawStyledText(ctx, it.numStr, p2Kx, p2Ky, `900 ${p2Ksz}px ${font}`, col, grad, glow, 12, p2Ksz);
+      p2Kx += it.nw + 8;
+      ctx.fillStyle = P.sub;
+      ctx.font = `700 ${p2Usz}px ${font}`;
+      ctx.fillText(it.unitStr, p2Kx, p2Ky - 2);
+      p2Kx += it.uw + p2ItemGap;
+    });
 
-    // 右上角极简页码胶囊
-    const badgeTxt = "02 / 02";
-    ctx.font = `800 21px ${font}`;
-    const bw = ctx.measureText(badgeTxt).width + 32;
-    const bx = W - pad - bw;
-    const by = pad + 26;
-    rr(ctx, bx, by, bw, 40, 20);
-    ctx.fillStyle = P.subCard; ctx.fill();
-    ctx.lineWidth = 1.4; ctx.strokeStyle = P.border; ctx.stroke();
-    ctx.textAlign = "center";
-    ctx.fillStyle = P.a1;
-    ctx.fillText(badgeTxt, bx + bw / 2, by + 27);
-    ctx.textAlign = "left";
-
-    const gridTop = pad + 148;
+    const gridTop = pad + 184;
     const gridH = H - gridTop - pad;
     drawInsightsSection(ctx, pad, gridTop, innerW, gridH, P, font, d, isWide, {
       cols: isWide ? 3 : 2,
@@ -2751,9 +2774,12 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     g2.addColorStop(0, P.glow2); g2.addColorStop(1, "transparent");
     ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
 
+    ctx.save();
+    ctx.textAlign = "center";
     ctx.fillStyle = P.wm;
     ctx.font = `900 ${ratio === "16:9" ? 240 : 250}px ${font}`;
-    ctx.fillText(String(year), W - (ratio === "16:9" ? 720 : 680), 206);
+    ctx.fillText(String(year), W / 2, 206);
+    ctx.restore();
 
     const isSocialSingle = ratio === "3:4";
     const pad = ratio === "16:9" ? 80 : (isSocialSingle ? 64 : 74);
@@ -2907,10 +2933,11 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.font = pillFont;
       ctx.fillText(pTag, px + 16, py + 26);
 
+      let nextBadgeX = px + pTagW + 14;
       if (d.tierLabel) {
         ctx.font = `800 20px ${font}`;
         const tW = ctx.measureText(d.tierLabel).width + 26;
-        const tx = px + pTagW + 14;
+        const tx = nextBadgeX;
         rr(ctx, tx, py + 2, tW, pillH - 4, (pillH - 4) / 2);
         ctx.fillStyle = P.subCard;
         ctx.fill();
@@ -2919,13 +2946,44 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         ctx.stroke();
         ctx.fillStyle = P.sub;
         ctx.fillText(d.tierLabel, tx + 13, py + 25);
+        nextBadgeX = tx + tW + 12;
       }
 
+      ctx.font = `700 20px ${font}`;
+      const summaryLbl = L("年度小结", "YEAR SUMMARY");
+      const summaryLblW = ctx.measureText(summaryLbl).width;
       ctx.textAlign = "right";
       ctx.fillStyle = P.muted;
-      ctx.font = `700 20px ${font}`;
-      ctx.fillText(L("年度小结", "YEAR SUMMARY"), x + w - 30, py + 25);
+      ctx.fillText(summaryLbl, x + w - 30, py + 25);
       ctx.textAlign = "left";
+
+      // 命中节日彩蛋且未开启脱敏时，在徽章行留白处挂一枚零占地彩蛋徽章（先测宽防碰撞）
+      if (!maskSensitive && d.holidayEgg && d.holidayEgg.name && Number(d.holidayEgg.turns || 0) > 0) {
+        const hName = String(d.holidayEgg.name);
+        const hNameEn = String(d.holidayEgg.name_en || EN_HOLIDAY_MAP[hName] || hName);
+        const hTurns = fmtNum(d.holidayEgg.turns);
+        const fullTxt = L(`${hName}也在肝 · ${hTurns} 轮`, `${hNameEn} · ${hTurns} turns`);
+        const shortTxt = L(`${hName} · ${hTurns} 轮`, `${hNameEn} · ${hTurns}`);
+        const maxBadgeRight = x + w - 30 - summaryLblW - 22;
+        ctx.font = `800 19px ${font}`;
+        let chosenTxt = "";
+        if (nextBadgeX + ctx.measureText(fullTxt).width + 26 <= maxBadgeRight) {
+          chosenTxt = fullTxt;
+        } else if (nextBadgeX + ctx.measureText(shortTxt).width + 26 <= maxBadgeRight) {
+          chosenTxt = shortTxt;
+        }
+        if (chosenTxt) {
+          const hW = ctx.measureText(chosenTxt).width + 26;
+          rr(ctx, nextBadgeX, py + 2, hW, pillH - 4, (pillH - 4) / 2);
+          ctx.fillStyle = P.hero2A;
+          ctx.fill();
+          ctx.strokeStyle = P.hero2Border || P.a2;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.fillStyle = P.a2;
+          ctx.fillText(chosenTxt, nextBadgeX + 13, py + 25);
+        }
+      }
 
       if (quoteText) {
         const maxQW = w - 76;
@@ -2949,35 +3007,45 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       }
     }
 
-    // ===== 顶部刊头：金属高光主标题 + 宽间距 3 核心大数 =====
-    const clockR = ratio === "16:9" ? 90 : (isSocialSingle ? 86 : 96);
-    drawClock(ctx, W - pad - clockR - 4, pad + clockR, clockR, P, font);
-
+    // ===== 顶部居中杂志封面刊头：金属高光主标题 + 居中 3 核心大数（与 P2 1:1 严格对称） =====
+    const p1TitleText = L(`${year} AI 使用年度报告`, `${year} AI Year in Review`);
     const titleSz = ratio === "16:9" ? 76 : (isEn() ? 74 : (isSocialSingle ? 84 : 82));
+    ctx.font = `900 ${titleSz}px ${font}`;
+    const p1TitleW = ctx.measureText(p1TitleText).width;
     drawStyledText(
       ctx,
-      L(`${year} AI 使用年度报告`, `${year} AI Year in Review`),
-      pad, pad + 76,
+      p1TitleText,
+      Math.round((W - p1TitleW) / 2), pad + 76,
       `900 ${titleSz}px ${font}`,
       P.text, P.titleGrad, isLight ? "" : "rgba(255,255,255,0.14)", 18, titleSz
     );
 
-    // 第二行：3 组大号微光数字 + 退灰小单位，宽间距呼吸感
+    // 第二行居中：3 组大号微光数字 + 退灰小单位
     const kpis = [
       [fmtNum(ov.total_sessions), L("次会话", "sessions")],
       [fmtNum(ov.total_turns), L("轮对话", "turns")],
       [fmtNum(ov.tool_calls), L("次工具调用", "tool calls")]
     ];
-    let kx = pad;
-    const ky = pad + (isSocialSingle ? 144 : 150);
-    kpis.forEach(([numStr, unitStr]) => {
-      const kSz = isSocialSingle ? 42 : 40;
-      drawStyledText(ctx, numStr, kx, ky, `900 ${kSz}px ${font}`, P.a1, P.hero1Grad, P.hero1Glow, 12, kSz);
+    const kSz = isSocialSingle ? 42 : 40;
+    const uSz = isSocialSingle ? 24 : 23;
+    const kItemGap = 42;
+    let kTotalW = 0;
+    const kMeasured = kpis.map(([numStr, unitStr], i) => {
       ctx.font = `900 ${kSz}px ${font}`;
-      kx += ctx.measureText(numStr).width + 8;
-      ctx.fillStyle = P.sub; ctx.font = `700 ${isSocialSingle ? 24 : 23}px ${font}`;
+      const nw = ctx.measureText(numStr).width;
+      ctx.font = `700 ${uSz}px ${font}`;
+      const uw = ctx.measureText(unitStr).width;
+      kTotalW += nw + 8 + uw + (i > 0 ? kItemGap : 0);
+      return { numStr, unitStr, nw, uw };
+    });
+    let kx = Math.round((W - kTotalW) / 2);
+    const ky = pad + (isSocialSingle ? 144 : 150);
+    kMeasured.forEach(({ numStr, unitStr, nw, uw }) => {
+      drawStyledText(ctx, numStr, kx, ky, `900 ${kSz}px ${font}`, P.a1, P.hero1Grad, P.hero1Glow, 12, kSz);
+      kx += nw + 8;
+      ctx.fillStyle = P.sub; ctx.font = `700 ${uSz}px ${font}`;
       ctx.fillText(unitStr, kx, ky - 2);
-      kx += ctx.measureText(unitStr).width + 38;
+      kx += uw + kItemGap;
     });
 
     const bannerY = pad + (isSocialSingle ? 184 : 196);
