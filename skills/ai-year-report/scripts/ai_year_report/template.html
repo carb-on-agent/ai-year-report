@@ -9,132 +9,725 @@
     --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   }
 
-  [data-theme="cyber"]   { --bg: #070b14; --ctrl: rgba(15, 22, 40, 0.92); --border: rgba(148,163,184,0.18); --text: #ffffff; --sub: #cbd5e1; --btn: rgba(255,255,255,0.08); --act: #38bdf8; --act-t: #04101b; }
-  [data-theme="obsidian"]{ --bg: #08080a; --ctrl: rgba(20, 20, 24, 0.95); --border: rgba(245,208,138,0.22); --text: #fafaf9; --sub: #d6d3d1; --btn: rgba(255,255,255,0.07); --act: #f5d08a; --act-t: #14110b; }
-  [data-theme="netease"] { --bg: #120508; --ctrl: rgba(28, 11, 16, 0.94); --border: rgba(255,190,198,0.18); --text: #fff8f8; --sub: #f3ccd2; --btn: rgba(255,255,255,0.08); --act: #e11d48; --act-t: #ffffff; }
-  [data-theme="light"]   { --bg: #eef2f7; --ctrl: rgba(255,255,255,0.95); --border: rgba(15,23,42,0.12);   --text: #0f172a; --sub: #475569; --btn: rgba(15,23,42,0.06);  --act: #0f172a; --act-t: #ffffff; }
-  [data-theme="terminal"]{ --bg: #040c06; --ctrl: rgba(8, 23, 12, 0.95);  --border: rgba(34,197,94,0.34);   --text: #ecfdf5; --sub: #86efac; --btn: rgba(34,197,94,0.12);  --act: #22c55e; --act-t: #021206; }
+  [data-theme="cyber"] {
+    --bg: #060913;
+    --bg-glow-1: rgba(56, 189, 248, 0.13);
+    --bg-glow-2: rgba(129, 140, 248, 0.11);
+    --ctrl: rgba(12, 18, 34, 0.78);
+    --ctrl-solid: #0c1222;
+    --border: rgba(148, 163, 184, 0.18);
+    --border-strong: rgba(148, 163, 184, 0.30);
+    --top-highlight: rgba(255, 255, 255, 0.10);
+    --rail: rgba(255, 255, 255, 0.055);
+    --seg-act: rgba(255, 255, 255, 0.13);
+    --seg-act-t: #f8fafc;
+    --seg-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    --text: #f8fafc;
+    --sub: #cbd5e1;
+    --muted: #8b9bb4;
+    --btn: rgba(255, 255, 255, 0.06);
+    --btn-hover: rgba(255, 255, 255, 0.12);
+    --act: #38bdf8;
+    --act-t: #03101c;
+    --act-glow: rgba(56, 189, 248, 0.30);
+    --story-bg: linear-gradient(135deg, rgba(56, 189, 248, 0.20) 0%, rgba(129, 140, 248, 0.20) 55%, rgba(244, 114, 182, 0.20) 100%);
+    --story-border: rgba(125, 211, 252, 0.42);
+    --story-t: #f0f9ff;
+    --story-dot: #38bdf8;
+    --safe-on-bg: rgba(56, 189, 248, 0.16);
+    --safe-on-border: rgba(56, 189, 248, 0.45);
+    --safe-on-t: #7dd3fc;
+    --poster-shadow: 0 28px 72px rgba(0, 0, 0, 0.52);
+  }
+  [data-theme="obsidian"] {
+    --bg: #08080a;
+    --bg-glow-1: rgba(245, 208, 138, 0.12);
+    --bg-glow-2: rgba(217, 119, 6, 0.07);
+    --ctrl: rgba(19, 19, 22, 0.82);
+    --ctrl-solid: #131316;
+    --border: rgba(245, 208, 138, 0.20);
+    --border-strong: rgba(245, 208, 138, 0.34);
+    --top-highlight: rgba(254, 243, 199, 0.10);
+    --rail: rgba(255, 255, 255, 0.05);
+    --seg-act: rgba(245, 208, 138, 0.16);
+    --seg-act-t: #fef3c7;
+    --seg-shadow: 0 2px 8px rgba(0, 0, 0, 0.36);
+    --text: #fafaf9;
+    --sub: #d6d3d1;
+    --muted: #a8a29e;
+    --btn: rgba(255, 255, 255, 0.06);
+    --btn-hover: rgba(245, 208, 138, 0.12);
+    --act: #f5d08a;
+    --act-t: #14110b;
+    --act-glow: rgba(245, 208, 138, 0.28);
+    --story-bg: linear-gradient(135deg, rgba(245, 208, 138, 0.20) 0%, rgba(234, 179, 8, 0.16) 60%, rgba(251, 113, 133, 0.14) 100%);
+    --story-border: rgba(245, 208, 138, 0.44);
+    --story-t: #fef9c3;
+    --story-dot: #f5d08a;
+    --safe-on-bg: rgba(245, 208, 138, 0.16);
+    --safe-on-border: rgba(245, 208, 138, 0.45);
+    --safe-on-t: #fde68a;
+    --poster-shadow: 0 28px 72px rgba(0, 0, 0, 0.62);
+  }
+  [data-theme="netease"] {
+    --bg: #100508;
+    --bg-glow-1: rgba(225, 29, 72, 0.16);
+    --bg-glow-2: rgba(245, 158, 11, 0.08);
+    --ctrl: rgba(28, 10, 15, 0.82);
+    --ctrl-solid: #1c0a0f;
+    --border: rgba(255, 190, 198, 0.18);
+    --border-strong: rgba(255, 190, 198, 0.32);
+    --top-highlight: rgba(255, 228, 230, 0.10);
+    --rail: rgba(255, 255, 255, 0.055);
+    --seg-act: rgba(251, 113, 133, 0.20);
+    --seg-act-t: #fff1f2;
+    --seg-shadow: 0 2px 8px rgba(0, 0, 0, 0.36);
+    --text: #fff8f8;
+    --sub: #f3ccd2;
+    --muted: #c89aa3;
+    --btn: rgba(255, 255, 255, 0.065);
+    --btn-hover: rgba(251, 113, 133, 0.14);
+    --act: #e11d48;
+    --act-t: #ffffff;
+    --act-glow: rgba(225, 29, 72, 0.36);
+    --story-bg: linear-gradient(135deg, rgba(251, 113, 133, 0.22) 0%, rgba(225, 29, 72, 0.20) 55%, rgba(245, 158, 11, 0.18) 100%);
+    --story-border: rgba(251, 113, 133, 0.44);
+    --story-t: #fff1f2;
+    --story-dot: #fb7185;
+    --safe-on-bg: rgba(251, 113, 133, 0.18);
+    --safe-on-border: rgba(251, 113, 133, 0.45);
+    --safe-on-t: #fda4af;
+    --poster-shadow: 0 28px 72px rgba(0, 0, 0, 0.56);
+  }
+  [data-theme="light"] {
+    --bg: #eef2f7;
+    --bg-glow-1: rgba(59, 130, 246, 0.10);
+    --bg-glow-2: rgba(244, 114, 182, 0.07);
+    --ctrl: rgba(255, 255, 255, 0.84);
+    --ctrl-solid: #ffffff;
+    --border: rgba(15, 23, 42, 0.10);
+    --border-strong: rgba(15, 23, 42, 0.18);
+    --top-highlight: rgba(255, 255, 255, 0.90);
+    --rail: rgba(15, 23, 42, 0.05);
+    --seg-act: #ffffff;
+    --seg-act-t: #0f172a;
+    --seg-shadow: 0 1px 4px rgba(15, 23, 42, 0.10), 0 0 0 0.5px rgba(15, 23, 42, 0.06);
+    --text: #0f172a;
+    --sub: #334155;
+    --muted: #64748b;
+    --btn: rgba(15, 23, 42, 0.05);
+    --btn-hover: rgba(15, 23, 42, 0.09);
+    --act: #0f172a;
+    --act-t: #ffffff;
+    --act-glow: rgba(15, 23, 42, 0.20);
+    --story-bg: linear-gradient(135deg, rgba(37, 99, 235, 0.10) 0%, rgba(124, 58, 237, 0.10) 55%, rgba(236, 72, 153, 0.10) 100%);
+    --story-border: rgba(59, 130, 246, 0.34);
+    --story-t: #1e3a8a;
+    --story-dot: #2563eb;
+    --safe-on-bg: rgba(37, 99, 235, 0.10);
+    --safe-on-border: rgba(37, 99, 235, 0.35);
+    --safe-on-t: #1d4ed8;
+    --poster-shadow: 0 22px 54px rgba(15, 23, 42, 0.13), 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+  [data-theme="terminal"] {
+    --bg: #040b06;
+    --bg-glow-1: rgba(34, 197, 94, 0.13);
+    --bg-glow-2: rgba(16, 185, 129, 0.08);
+    --ctrl: rgba(7, 21, 11, 0.84);
+    --ctrl-solid: #07150b;
+    --border: rgba(34, 197, 94, 0.28);
+    --border-strong: rgba(34, 197, 94, 0.48);
+    --top-highlight: rgba(134, 239, 172, 0.12);
+    --rail: rgba(34, 197, 94, 0.09);
+    --seg-act: rgba(34, 197, 94, 0.22);
+    --seg-act-t: #ecfdf5;
+    --seg-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    --text: #ecfdf5;
+    --sub: #a7f3d0;
+    --muted: #6ee7b7;
+    --btn: rgba(34, 197, 94, 0.10);
+    --btn-hover: rgba(34, 197, 94, 0.18);
+    --act: #22c55e;
+    --act-t: #021206;
+    --act-glow: rgba(34, 197, 94, 0.32);
+    --story-bg: linear-gradient(135deg, rgba(34, 197, 94, 0.22) 0%, rgba(16, 185, 129, 0.16) 60%, rgba(250, 204, 21, 0.14) 100%);
+    --story-border: rgba(74, 222, 128, 0.44);
+    --story-t: #dcfce7;
+    --story-dot: #4ade80;
+    --safe-on-bg: rgba(34, 197, 94, 0.18);
+    --safe-on-border: rgba(74, 222, 128, 0.46);
+    --safe-on-t: #86efac;
+    --poster-shadow: 0 28px 72px rgba(0, 0, 0, 0.58);
+  }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
   body {
+    position: relative;
+    min-height: 100vh;
     font-family: var(--font-sans);
     background: var(--bg);
     color: var(--text);
-    padding: 14px 16px 28px;
+    padding: 14px 16px 40px;
     -webkit-font-smoothing: antialiased;
+    transition: background-color 260ms ease, color 220ms ease;
+  }
+  /* 与当前皮肤联动的展厅环境氛围光 */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 68% 46% at 18% -6%, var(--bg-glow-1), transparent 68%),
+      radial-gradient(ellipse 62% 44% at 86% 104%, var(--bg-glow-2), transparent 68%);
+    transition: opacity 280ms ease;
   }
 
   .wrap {
-    max-width: 960px;
+    position: relative;
+    z-index: 1;
+    max-width: 920px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
+    gap: 18px;
   }
 
+  /* ===== 悬浮单行磨砂顶栏（窄屏自动优雅两行） ===== */
   .toolbar {
+    position: sticky;
+    top: 12px;
+    z-index: 40;
     width: 100%;
     display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 13px 16px;
-    background: var(--ctrl);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid var(--border);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 34px rgba(0, 0, 0, 0.24);
-    border-radius: 16px;
-  }
-
-  .toolbar-row {
-    width: 100%;
-    display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--ctrl);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow:
+      inset 0 1px 0 var(--top-highlight),
+      0 14px 36px rgba(0, 0, 0, 0.22);
+    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
   }
-  .toolbar-row + .toolbar-row {
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
+  [data-theme="light"] .toolbar {
+    box-shadow:
+      inset 0 1px 0 var(--top-highlight),
+      0 10px 28px rgba(15, 23, 42, 0.08),
+      0 1px 2px rgba(15, 23, 42, 0.04);
   }
 
-  .btn-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .tb-cluster {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .tb-center {
+    justify-content: center;
+    flex: 1 1 auto;
+  }
+  .tb-right {
+    justify-content: flex-end;
+    flex-shrink: 0;
+  }
+
+  .tb-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+
+  .tb-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    display: inline-block;
+  }
 
   button {
     font-family: inherit;
     font-size: 12px;
     font-weight: 700;
+    line-height: 1;
     color: var(--sub);
     background: var(--btn);
-    border: none;
-    border-radius: 9px;
-    padding: 7px 12px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     cursor: pointer;
-    transition: opacity 140ms ease, transform 140ms ease, box-shadow 180ms ease;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 130ms ease, box-shadow 180ms ease, opacity 150ms ease;
     white-space: nowrap;
   }
-  button:hover { opacity: 0.92; transform: translateY(-1px); }
-  button.active, button.primary { background: var(--act); color: var(--act-t); }
-  button.story-cta {
-    background: linear-gradient(135deg, #38bdf8 0%, #818cf8 52%, #f472b6 100%);
-    color: #04101b;
-    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.32);
+  button[hidden] { display: none !important; }
+  button:hover {
+    background: var(--btn-hover);
+    color: var(--text);
   }
-  [data-theme="obsidian"] button.story-cta {
-    background: linear-gradient(135deg, #f5d08a 0%, #eab308 55%, #fb7185 100%);
-    color: #14110b;
-    box-shadow: 0 6px 20px rgba(245, 208, 138, 0.28);
-  }
-  [data-theme="netease"] button.story-cta {
-    background: linear-gradient(135deg, #fb7185 0%, #e11d48 55%, #f59e0b 100%);
-    color: #ffffff;
-    box-shadow: 0 6px 20px rgba(225, 29, 72, 0.35);
-  }
-  [data-theme="terminal"] button.story-cta {
-    background: linear-gradient(135deg, #4ade80 0%, #22c55e 60%, #facc15 100%);
-    color: #021206;
-    box-shadow: 0 6px 20px rgba(34, 197, 94, 0.30);
+  button:active { transform: scale(0.97); }
+  button:focus-visible {
+    outline: 2px solid var(--act);
+    outline-offset: 2px;
   }
   button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 
+  /* 次级描边幽灵按钮 */
+  button.tb-ghost {
+    height: 32px;
+    padding: 0 9px;
+    background: transparent;
+    border-color: var(--border);
+    color: var(--sub);
+    border-radius: 10px;
+  }
+  button.tb-ghost:hover {
+    background: var(--btn-hover);
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+
+  /* 唯一实心主 CTA：保存高清 PNG */
+  button.primary {
+    height: 32px;
+    padding: 0 12px;
+    background: var(--act);
+    color: var(--act-t);
+    border-color: transparent;
+    border-radius: 10px;
+    box-shadow: 0 6px 18px var(--act-glow);
+  }
+  button.primary:hover {
+    background: var(--act);
+    color: var(--act-t);
+    opacity: 0.92;
+    transform: translateY(-1px);
+  }
+
+  /* 克制的流光入口：播放年度动画 */
+  button.story-cta {
+    height: 32px;
+    padding: 0 11px 0 8px;
+    background: var(--story-bg);
+    color: var(--story-t);
+    border: 1px solid var(--story-border);
+    border-radius: 999px;
+    box-shadow: inset 0 1px 0 var(--top-highlight), 0 4px 16px rgba(0, 0, 0, 0.14);
+  }
+  button.story-cta:hover {
+    background: var(--story-bg);
+    color: var(--story-t);
+    border-color: var(--act);
+    transform: translateY(-1px);
+  }
+  .story-play-badge {
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--story-dot);
+    color: var(--act-t);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  [data-theme="netease"] .story-play-badge,
+  [data-theme="light"] .story-play-badge { color: #ffffff; }
+
+  /* 5 套主题双色圆点选择器 */
+  .swatch-rail {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--rail);
+    border: 1px solid var(--border);
+  }
+  .swatch-btn {
+    position: relative;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: var(--sw-bg);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.24);
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, border-color 160ms ease;
+  }
+  .swatch-btn:hover {
+    background: var(--sw-bg);
+    transform: scale(1.14);
+  }
+  .swatch-btn.active {
+    background: var(--sw-bg);
+    border-color: transparent;
+    transform: scale(1.1);
+    box-shadow: 0 0 0 2px var(--ctrl-solid), 0 0 0 3.5px var(--act);
+  }
+  .swatch-btn[data-theme-btn="cyber"]    { --sw-bg: linear-gradient(135deg, #0b132b 0%, #0b132b 46%, #38bdf8 54%, #818cf8 100%); }
+  .swatch-btn[data-theme-btn="obsidian"] { --sw-bg: linear-gradient(135deg, #111114 0%, #111114 46%, #f5d08a 54%, #d97706 100%); }
+  .swatch-btn[data-theme-btn="netease"]  { --sw-bg: linear-gradient(135deg, #1d070c 0%, #1d070c 46%, #e11d48 54%, #fb7185 100%); }
+  .swatch-btn[data-theme-btn="light"]    { --sw-bg: linear-gradient(135deg, #ffffff 0%, #e2e8f0 46%, #3b82f6 54%, #0f172a 100%); border-color: rgba(15, 23, 42, 0.22); }
+  .swatch-btn[data-theme-btn="terminal"] { --sw-bg: linear-gradient(135deg, #041309 0%, #041309 46%, #22c55e 54%, #4ade80 100%); }
+
+  /* 悬浮提示胶囊 */
+  .swatch-btn::after,
+  button[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 9px);
+    transform: translateX(-50%) translateY(-3px);
+    padding: 5px 9px;
+    border-radius: 8px;
+    background: #0b1120;
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+    transition: opacity 140ms ease, transform 140ms ease;
+    z-index: 60;
+  }
+  .swatch-btn:hover::after,
+  .swatch-btn:focus-visible::after,
+  button[data-tip]:hover::after,
+  button[data-tip]:focus-visible::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  button[data-tip] { position: relative; }
+
+  /* 3 种版式：凹槽分段滑块 */
+  .seg-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 32px;
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--rail);
+    border: 1px solid var(--border);
+  }
+  .seg-btn {
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    border: none;
+  }
+  .seg-btn:hover {
+    background: transparent;
+    color: var(--text);
+  }
+  .seg-btn.active {
+    background: var(--seg-act);
+    color: var(--seg-act-t);
+    box-shadow: var(--seg-shadow);
+  }
+
+  /* 偏好状态开关：明细 / 脱敏 / 中英文（固定宽度不跳动） */
+  .pref-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .toggle-pill {
+    height: 32px;
+    padding: 0 9px;
+    border-radius: 10px;
+    background: var(--rail);
+    border: 1px solid var(--border);
+    color: var(--sub);
+  }
+  .toggle-pill:hover {
+    background: var(--btn-hover);
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+  .toggle-pill.active {
+    background: var(--safe-on-bg);
+    border-color: var(--safe-on-border);
+    color: var(--safe-on-t);
+  }
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--muted);
+    opacity: 0.45;
+    transition: background-color 160ms ease, opacity 160ms ease, box-shadow 160ms ease;
+  }
+  .toggle-pill.active .status-dot {
+    background: var(--act);
+    opacity: 1;
+    box-shadow: 0 0 8px var(--act);
+  }
+  .lang-pill {
+    min-width: 40px;
+    padding: 0 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .action-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* 窄屏与移动端响应：收成整齐的两行，杜绝横向溢出 */
+  @media (max-width: 900px) {
+    .toolbar {
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 9px 10px;
+    }
+    .tb-center {
+      order: 2;
+      flex: 1 0 100%;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .tb-right {
+      margin-left: auto;
+    }
+    .tb-center .tb-sep { display: none; }
+  }
+  @media (max-width: 640px) {
+    body { padding: 10px 10px 32px; }
+    .toolbar { top: 8px; border-radius: 15px; padding: 8px 9px; gap: 7px; }
+    .tb-cluster { gap: 4px; }
+    .tb-right { gap: 4px; }
+    .tb-right .tb-sep { display: none; }
+    .pref-group, .action-group { gap: 4px; }
+    button.story-cta { padding: 0 9px 0 7px; font-size: 11.5px; }
+    button.toggle-pill { padding: 0 7px; }
+    #detailsToggleBtn .btn-lbl,
+    #safeToggleBtn .btn-lbl { display: none; }
+    .lang-pill { min-width: 32px; padding: 0 6px; font-size: 11px; }
+    button.tb-ghost .btn-lbl { display: none; }
+    button.tb-ghost { width: 30px; padding: 0; }
+    button.primary { padding: 0 9px; font-size: 11.5px; }
+    .swatch-rail { gap: 5px; padding: 0 7px; }
+    .swatch-btn { width: 17px; height: 17px; }
+    .seg-btn { padding: 0 8px; font-size: 11px; }
+    .seg-btn .tb-icon { display: none; }
+    .mini-act-btn[data-zoom-page] { display: none; }
+    .mini-act-btn { padding: 0 6px; font-size: 10.5px; }
+    .swatch-btn::after, button[data-tip]::after { display: none; }
+  }
+
+  /* ===== 海报展陈舞台（带画册眉栏与快捷微操作） ===== */
   .stage {
     width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 24px;
   }
+
+  .poster-card {
+    width: 100%;
+    max-width: 920px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .poster-card[hidden] { display: none; }
+
+  .poster-meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 4px;
+  }
+  .poster-page-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  .poster-page-num {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--rail);
+    border: 1px solid var(--border);
+    color: var(--sub);
+    font-variant-numeric: tabular-nums;
+  }
+  .poster-quick-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0.72;
+    transition: opacity 160ms ease;
+  }
+  .poster-card:hover .poster-quick-actions,
+  .poster-quick-actions:focus-within { opacity: 1; }
+
+  .mini-act-btn {
+    height: 26px;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 8px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+  }
+  .mini-act-btn:hover {
+    background: var(--rail);
+    border-color: var(--border);
+    color: var(--text);
+  }
+  .mini-act-btn .tb-icon { width: 12.5px; height: 12.5px; }
 
   #posterImg,
   #posterImg2 {
     display: block;
     width: 100%;
-    max-width: 920px;
     height: auto;
     border-radius: 20px;
-    box-shadow: 0 24px 68px rgba(0, 0, 0, 0.38);
+    box-shadow: var(--poster-shadow);
     border: 1px solid var(--border);
     background: var(--bg);
+    cursor: zoom-in;
+    transition: opacity 180ms ease, transform 220ms ease, border-color 180ms ease;
+  }
+  #posterImg:hover,
+  #posterImg2:hover {
+    border-color: var(--border-strong);
   }
   #posterImg2[hidden] { display: none; }
 
   .hint {
     font-size: 12px;
     font-weight: 600;
-    color: var(--sub);
+    color: var(--muted);
     text-align: center;
+    letter-spacing: 0.01em;
+    margin-top: -4px;
+  }
+
+  /* 高清原图 Lightbox 预览 */
+  .lightbox-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 105;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 18px;
+    background: rgba(3, 6, 14, 0.86);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .lightbox-mask.open { display: flex; }
+  .lightbox-bar {
+    width: min(960px, 100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: #f8fafc;
+  }
+  .lightbox-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #cbd5e1;
+  }
+  .lightbox-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lightbox-actions button {
+    height: 30px;
+    padding: 0 11px;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #f8fafc;
+    border-radius: 9px;
+  }
+  .lightbox-actions button:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+  }
+  .lightbox-img-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+  }
+  #lightboxImg {
+    max-width: min(94vw, 1180px);
+    max-height: calc(100vh - 88px);
+    width: auto;
+    height: auto;
+    border-radius: 16px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    cursor: zoom-out;
   }
 
   body.poster-only { padding: 0; margin: 0; overflow: hidden; background: transparent; }
+  body.poster-only::before { display: none !important; }
   body.poster-only .toolbar,
+  body.poster-only .poster-meta-bar,
   body.poster-only .hint,
+  body.poster-only #posterCard2,
   body.poster-only #posterImg2,
   body.poster-only .story-overlay,
+  body.poster-only .lightbox-mask,
   body.poster-only .modal-mask { display: none !important; }
-  body.poster-only .wrap, body.poster-only .stage { max-width: none; gap: 0; }
+  body.poster-only .wrap,
+  body.poster-only .stage,
+  body.poster-only .poster-card { max-width: none; gap: 0; }
   body.poster-only #posterImg {
     max-width: none;
     max-height: none;
@@ -144,6 +737,7 @@
     border: none;
     box-shadow: none;
     object-fit: contain;
+    cursor: default;
   }
 
   /* ===== 沉浸式年度故事动画剧场（Story Mode） ===== */
@@ -750,13 +1344,17 @@
     width: min(520px, 100%);
     background: var(--ctrl);
     color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 18px;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--border-strong);
+    border-radius: 22px;
+    padding: 20px;
+    box-shadow:
+      inset 0 1px 0 var(--top-highlight),
+      0 28px 72px rgba(0, 0, 0, 0.52);
+    backdrop-filter: blur(22px) saturate(145%);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 13px;
   }
   .modal-head {
     display: flex;
@@ -764,8 +1362,29 @@
     justify-content: space-between;
     gap: 8px;
   }
-  .modal-title { font-size: 16px; font-weight: 900; }
-  .modal-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .modal-title { font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; }
+  .modal-tabs {
+    display: inline-flex;
+    align-self: flex-start;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--rail);
+    border: 1px solid var(--border);
+  }
+  .modal-tabs button {
+    height: 26px;
+    padding: 0 11px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+  }
+  .modal-tabs button.active {
+    background: var(--seg-act);
+    color: var(--seg-act-t);
+    box-shadow: var(--seg-shadow);
+  }
   .share-textarea {
     width: 100%;
     min-height: 176px;
@@ -821,11 +1440,13 @@
     bottom: 24px;
     left: 50%;
     transform: translateX(-50%) translateY(16px);
-    background: #111827;
-    color: #fff;
+    background: var(--ctrl-solid);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
     padding: 10px 18px;
     border-radius: 999px;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
     opacity: 0;
     pointer-events: none;
@@ -837,35 +1458,79 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="toolbar">
-    <div class="toolbar-row">
-      <div class="btn-group">
-        <button type="button" data-theme-btn="cyber" class="active">暗黑霓虹</button>
-        <button type="button" data-theme-btn="obsidian">黑曜黑金</button>
-        <button type="button" data-theme-btn="netease">绯红暗夜</button>
-        <button type="button" data-theme-btn="light">极简杂志白</button>
-        <button type="button" data-theme-btn="terminal">复古终端</button>
+  <header class="toolbar" role="toolbar" aria-label="AI Year Report Controls">
+    <!-- 左区：沉浸式年度动画入口 -->
+    <div class="tb-cluster tb-left">
+      <button type="button" class="story-cta" id="playStoryBtn" data-tip="查看 6 幕 3D 动态回忆">
+        <span class="story-play-badge" aria-hidden="true">
+          <svg width="9" height="9" viewBox="0 0 10 10" fill="currentColor"><path d="M2.2 1.4l6.4 3.6-6.4 3.6V1.4z"/></svg>
+        </span>
+        <span class="btn-lbl" id="playStoryLabel">年度动画</span>
+      </button>
+    </div>
+
+    <!-- 中区：5 套皮肤双色圆点 + 3 种版式分段滑块 -->
+    <div class="tb-cluster tb-center">
+      <div class="swatch-rail" role="radiogroup" aria-label="Theme">
+        <button type="button" class="swatch-btn active" data-theme-btn="cyber" data-tip="暗黑霓虹" aria-label="暗黑霓虹"><span class="sr-only">暗黑霓虹</span></button>
+        <button type="button" class="swatch-btn" data-theme-btn="obsidian" data-tip="黑曜黑金" aria-label="黑曜黑金"><span class="sr-only">黑曜黑金</span></button>
+        <button type="button" class="swatch-btn" data-theme-btn="netease" data-tip="绯红暗夜" aria-label="绯红暗夜"><span class="sr-only">绯红暗夜</span></button>
+        <button type="button" class="swatch-btn" data-theme-btn="light" data-tip="极简杂志白" aria-label="极简杂志白"><span class="sr-only">极简杂志白</span></button>
+        <button type="button" class="swatch-btn" data-theme-btn="terminal" data-tip="复古终端" aria-label="复古终端"><span class="sr-only">复古终端</span></button>
       </div>
-      <div class="btn-group">
-        <button type="button" data-ratio-btn="3:4" class="active">竖版 3:4</button>
-        <button type="button" data-ratio-btn="9:16">一体长图</button>
-        <button type="button" data-ratio-btn="16:9">横版 16:9</button>
+
+      <span class="tb-sep" aria-hidden="true"></span>
+
+      <div class="seg-group" role="radiogroup" aria-label="Aspect Ratio">
+        <button type="button" class="seg-btn active" data-ratio-btn="3:4">
+          <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.2" y="1.8" width="9.6" height="12.4" rx="1.8"/></svg>
+          <span class="btn-lbl">3:4</span>
+        </button>
+        <button type="button" class="seg-btn" data-ratio-btn="9:16">
+          <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4.5" y="1.4" width="7" height="13.2" rx="1.6"/></svg>
+          <span class="btn-lbl">长图</span>
+        </button>
+        <button type="button" class="seg-btn" data-ratio-btn="16:9">
+          <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.6" y="3.8" width="12.8" height="8.4" rx="1.8"/></svg>
+          <span class="btn-lbl">16:9</span>
+        </button>
       </div>
     </div>
-    <div class="toolbar-row">
-      <div class="btn-group">
-        <button type="button" class="story-cta" id="playStoryBtn">▶ 播放年度动画</button>
-        <button type="button" id="exportVideoBtn">导出短视频</button>
+
+    <!-- 右区：明细/脱敏/双语偏好 + 导出动作 -->
+    <div class="tb-cluster tb-right">
+      <div class="pref-group">
+        <button type="button" class="toggle-pill" id="detailsToggleBtn" data-tip="展开 P2 深度明细页">
+          <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1.1"/><rect x="9" y="2.2" width="4.8" height="4.8" rx="1.1"/><rect x="2.2" y="9" width="4.8" height="4.8" rx="1.1"/><rect x="9" y="9" width="4.8" height="4.8" rx="1.1"/></svg>
+          <span class="btn-lbl" id="detailsToggleLabel">明细</span>
+          <span class="status-dot" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="toggle-pill" id="safeToggleBtn" data-tip="隐去估算金额与精确日期">
+          <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8l5 2v4.1c0 3.2-2.1 5.6-5 6.4-2.9-.8-5-3.2-5-6.4V3.8l5-2z"/></svg>
+          <span class="btn-lbl" id="safeToggleLabel">脱敏</span>
+          <span class="status-dot" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="toggle-pill lang-pill" id="langToggleBtn" data-tip="切换中英文 / Switch Language">EN</button>
       </div>
-      <div class="btn-group">
-        <button type="button" id="detailsToggleBtn">展开使用明细</button>
-        <button type="button" id="safeToggleBtn">隐去金额与日期</button>
-        <button type="button" id="langToggleBtn" title="Switch language / 切换中英文">EN</button>
-        <button type="button" id="copyShareBtn">总结</button>
-        <button type="button" class="primary" id="downloadPngBtn" data-export="3:4">保存高清 PNG</button>
+
+      <span class="tb-sep" aria-hidden="true"></span>
+
+      <div class="action-group">
+        <button type="button" class="tb-ghost" id="exportVideoBtn" data-tip="本地合成 9:16 竖屏短视频">
+          <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="3.2" width="9.2" height="9.6" rx="2"/><path d="M11 6.3l3.2-1.9v7.2L11 9.7"/></svg>
+          <span class="btn-lbl" id="exportVideoLabel">短视频</span>
+        </button>
+        <button type="button" class="tb-ghost" id="copyShareBtn" data-tip="打开中英文年度总结文案">
+          <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 2.4h6.2l2.4 2.4v8.8a1 1 0 01-1 1H4.2a1 1 0 01-1-1V3.4a1 1 0 011-1z"/><path d="M10.2 2.4v2.6h2.6M5.6 7.8h4.8M5.6 10.6h3.4"/></svg>
+          <span class="btn-lbl" id="copyShareLabel">文案</span>
+        </button>
+        <button type="button" class="primary" id="downloadPngBtn" data-export="3:4" data-tip="保存当前版式高清 PNG">
+          <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2v7.6M5.2 7.2L8 10l2.8-2.8M2.5 11.6v1.2a1 1 0 001 1h9a1 1 0 001-1v-1.2"/></svg>
+          <span class="btn-lbl" id="downloadPngLabel">保存 PNG</span>
+        </button>
       </div>
     </div>
-  </div>
+  </header>
 
   <div style="display:none" aria-hidden="true">
     <button type="button" data-export="9:16"></button>
@@ -873,10 +1538,71 @@
     <span id="wmMeta">Generated locally with AI Year Report 2026</span>
   </div>
 
-  <div class="stage">
-    <img id="posterImg" alt="AI Year Report Poster" />
-    <img id="posterImg2" alt="AI Year Report Detailed Insights" hidden />
-    <div class="hint" id="stageHint">点击「▶ 播放年度动画」查看 6 幕动态回忆，或点击「导出短视频」本地生成 9:16 竖屏视频</div>
+  <main class="stage">
+    <section class="poster-card" id="posterCard1">
+      <div class="poster-meta-bar">
+        <div class="poster-page-tag">
+          <span class="poster-page-num">01</span>
+          <span id="posterPage1Title">年度总览海报</span>
+        </div>
+        <div class="poster-quick-actions">
+          <button type="button" class="mini-act-btn" data-copy-page="1">
+            <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5.2" y="5.2" width="8.2" height="8.2" rx="1.6"/><path d="M10.8 5.2V3.6a1.4 1.4 0 00-1.4-1.4H3.6a1.4 1.4 0 00-1.4 1.4v5.8a1.4 1.4 0 001.4 1.4h1.6"/></svg>
+            <span class="mini-copy-lbl">复制图片</span>
+          </button>
+          <button type="button" class="mini-act-btn" data-save-page="1">
+            <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.4v7.2M5.4 7.1L8 9.7l2.6-2.6M2.8 11.6v1a1 1 0 001 1h8.4a1 1 0 001-1v-1"/></svg>
+            <span class="mini-save-lbl">存此页</span>
+          </button>
+          <button type="button" class="mini-act-btn" data-zoom-page="1">
+            <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.2" cy="7.2" r="4.6"/><path d="M10.7 10.7l3 3M7.2 5.2v4M5.2 7.2h4"/></svg>
+            <span class="mini-zoom-lbl">放大</span>
+          </button>
+        </div>
+      </div>
+      <img id="posterImg" alt="AI Year Report Poster" />
+    </section>
+
+    <section class="poster-card" id="posterCard2" hidden>
+      <div class="poster-meta-bar">
+        <div class="poster-page-tag">
+          <span class="poster-page-num">02</span>
+          <span id="posterPage2Title">深度明细与习惯</span>
+        </div>
+        <div class="poster-quick-actions">
+          <button type="button" class="mini-act-btn" data-copy-page="2">
+            <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5.2" y="5.2" width="8.2" height="8.2" rx="1.6"/><path d="M10.8 5.2V3.6a1.4 1.4 0 00-1.4-1.4H3.6a1.4 1.4 0 00-1.4 1.4v5.8a1.4 1.4 0 001.4 1.4h1.6"/></svg>
+            <span class="mini-copy-lbl">复制图片</span>
+          </button>
+          <button type="button" class="mini-act-btn" data-save-page="2">
+            <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.4v7.2M5.4 7.1L8 9.7l2.6-2.6M2.8 11.6v1a1 1 0 001 1h8.4a1 1 0 001-1v-1"/></svg>
+            <span class="mini-save-lbl">存此页</span>
+          </button>
+          <button type="button" class="mini-act-btn" data-zoom-page="2">
+            <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.2" cy="7.2" r="4.6"/><path d="M10.7 10.7l3 3M7.2 5.2v4M5.2 7.2h4"/></svg>
+            <span class="mini-zoom-lbl">放大</span>
+          </button>
+        </div>
+      </div>
+      <img id="posterImg2" alt="AI Year Report Detailed Insights" hidden />
+    </section>
+
+    <div class="hint" id="stageHint">点击海报可放大预览 · 按 1–5 切换皮肤 · 100% 本地离线渲染</div>
+  </main>
+</div>
+
+<!-- 高清原图预览 Lightbox -->
+<div class="lightbox-mask" id="lightboxMask" aria-hidden="true">
+  <div class="lightbox-bar">
+    <div class="lightbox-title" id="lightboxTitle">01 · 年度总览海报</div>
+    <div class="lightbox-actions">
+      <button type="button" id="lightboxCopyBtn">复制图片</button>
+      <button type="button" id="lightboxSaveBtn">保存此页</button>
+      <button type="button" id="lightboxCloseBtn">关闭</button>
+    </div>
+  </div>
+  <div class="lightbox-img-wrap" id="lightboxImgWrap">
+    <img id="lightboxImg" alt="HD Poster Preview" />
   </div>
 </div>
 
@@ -7075,35 +7801,87 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       : { cyber: "暗黑霓虹", obsidian: "黑曜黑金", netease: "绯红暗夜", light: "极简杂志白", terminal: "复古终端" };
     document.querySelectorAll("[data-theme-btn]").forEach(btn => {
       const k = btn.getAttribute("data-theme-btn");
-      if (themeLabels[k]) btn.textContent = themeLabels[k];
+      if (themeLabels[k]) {
+        btn.setAttribute("data-tip", themeLabels[k]);
+        btn.setAttribute("aria-label", themeLabels[k]);
+        const sr = btn.querySelector(".sr-only");
+        if (sr) sr.textContent = themeLabels[k];
+      }
     });
 
     const ratioLabels = isEn()
-      ? { "3:4": "Portrait 3:4", "9:16": "Full Long", "16:9": "Wide 16:9" }
-      : { "3:4": "竖版 3:4", "9:16": "一体长图", "16:9": "横版 16:9" };
+      ? { "3:4": "3:4", "9:16": "Long", "16:9": "16:9" }
+      : { "3:4": "3:4", "9:16": "长图", "16:9": "16:9" };
+    const ratioTips = isEn()
+      ? { "3:4": "Portrait 3:4", "9:16": "Full Long Poster", "16:9": "Wide 16:9" }
+      : { "3:4": "竖版 3:4 海报", "9:16": "一体长图（单张完整）", "16:9": "横版 16:9 海报" };
     document.querySelectorAll("[data-ratio-btn]").forEach(btn => {
       const k = btn.getAttribute("data-ratio-btn");
-      if (ratioLabels[k]) btn.textContent = ratioLabels[k];
+      const lbl = btn.querySelector(".btn-lbl");
+      if (ratioLabels[k] && lbl) lbl.textContent = ratioLabels[k];
+      if (ratioTips[k]) btn.setAttribute("data-tip", ratioTips[k]);
     });
 
-    document.getElementById("playStoryBtn").textContent = L("▶ 播放年度动画", "▶ Play Story");
-    document.getElementById("exportVideoBtn").textContent = L("导出短视频", "Export Video");
+    const playBtn = document.getElementById("playStoryBtn");
+    const playLbl = document.getElementById("playStoryLabel");
+    if (playLbl) playLbl.textContent = L("年度动画", "Story");
+    if (playBtn) playBtn.setAttribute("data-tip", L("播放 6 幕 3D 动态回忆", "Play 6-chapter 3D Story"));
+
+    const videoBtn = document.getElementById("exportVideoBtn");
+    const videoLbl = document.getElementById("exportVideoLabel");
+    if (videoLbl) videoLbl.textContent = L("短视频", "Video");
+    if (videoBtn) videoBtn.setAttribute("data-tip", L("本地合成 9:16 竖屏短视频", "Render 9:16 Vertical Video Locally"));
+
     const detBtn = document.getElementById("detailsToggleBtn");
+    const detLbl = document.getElementById("detailsToggleLabel");
     if (detBtn) {
       detBtn.hidden = currentRatio === "9:16";
       detBtn.classList.toggle("active", showDetailsPage);
-      detBtn.textContent = showDetailsPage ? L("收起使用明细", "Hide Details") : L("展开使用明细", "Show Details");
+      detBtn.setAttribute("aria-pressed", showDetailsPage ? "true" : "false");
+      detBtn.setAttribute("data-tip", showDetailsPage
+        ? L("收起 P2 深度明细页", "Hide P2 Detailed Insights")
+        : L("展开 P2 深度明细页", "Show P2 Detailed Insights"));
     }
-    document.getElementById("downloadPngBtn").textContent = (currentRatio !== "9:16" && showDetailsPage)
-      ? L("保存组图 PNG", "Save 2-Page PNG")
-      : L("保存高清 PNG", "Save HD PNG");
-    document.getElementById("copyShareBtn").textContent = L("总结", "Summary");
+    if (detLbl) detLbl.textContent = L("明细", "P2");
+
+    const dlBtn = document.getElementById("downloadPngBtn");
+    const dlLbl = document.getElementById("downloadPngLabel");
+    const isTwoPage = currentRatio !== "9:16" && showDetailsPage;
+    if (dlLbl) dlLbl.textContent = isTwoPage ? L("保存组图", "Save 2P") : L("保存 PNG", "Save PNG");
+    if (dlBtn) dlBtn.setAttribute("data-tip", isTwoPage
+      ? L("保存 P1 + P2 高清组图 PNG", "Save 2-Page HD PNGs (P1 + P2)")
+      : (currentRatio === "9:16" ? L("保存一体长图高清 PNG", "Save Full Long HD PNG") : L("保存高清 PNG", "Save HD PNG")));
+
+    const copyBtn = document.getElementById("copyShareBtn");
+    const copyLbl = document.getElementById("copyShareLabel");
+    if (copyLbl) copyLbl.textContent = L("文案", "Copy");
+    if (copyBtn) copyBtn.setAttribute("data-tip", L("查看并复制中英文年度总结", "Open Bilingual Summary Copy"));
+
+    const p1Title = document.getElementById("posterPage1Title");
+    if (p1Title) {
+      p1Title.textContent = currentRatio === "9:16"
+        ? L("一体长图总览", "Full-Length Annual Poster")
+        : L("年度总览海报", "Annual Overview");
+    }
+    const p2Title = document.getElementById("posterPage2Title");
+    if (p2Title) p2Title.textContent = L("深度明细与习惯", "Detailed Insights & Habits");
+
+    document.querySelectorAll(".mini-copy-lbl").forEach(el => { el.textContent = L("复制图片", "Copy Image"); });
+    document.querySelectorAll(".mini-save-lbl").forEach(el => { el.textContent = L("存此页", "Save"); });
+    document.querySelectorAll(".mini-zoom-lbl").forEach(el => { el.textContent = L("放大", "Zoom"); });
+
+    const lbCopy = document.getElementById("lightboxCopyBtn");
+    const lbSave = document.getElementById("lightboxSaveBtn");
+    const lbClose = document.getElementById("lightboxCloseBtn");
+    if (lbCopy) lbCopy.textContent = L("复制图片", "Copy Image");
+    if (lbSave) lbSave.textContent = L("保存此页", "Save Page");
+    if (lbClose) lbClose.textContent = L("关闭", "Close");
 
     const stageHint = document.getElementById("stageHint");
     if (stageHint) {
       stageHint.textContent = L(
-        "点击「▶ 播放年度动画」查看 6 幕动态回忆，或点击「导出短视频」本地生成 9:16 竖屏视频",
-        'Click "▶ Play Story" for the 6-chapter animation, or "Export Video" to render a 9:16 video locally'
+        "点击海报可放大预览 · 按 1–5 切换皮肤 · 100% 本地离线渲染",
+        "Click poster to zoom · Press 1–5 for themes · 100% local offline render"
       );
     }
 
@@ -7133,12 +7911,25 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     document.documentElement.setAttribute("lang", isEn() ? "en" : "zh-CN");
     document.title = L(`${year} AI 使用年度报告 · AI Year Report`, `${year} AI Year in Review · AI Year Report`);
     document.getElementById("wmMeta").textContent = `Generated locally with AI Year Report ${year}`;
-    document.querySelectorAll("[data-theme-btn]").forEach(b => b.classList.toggle("active", b.getAttribute("data-theme-btn") === currentTheme));
-    document.querySelectorAll("[data-ratio-btn]").forEach(b => b.classList.toggle("active", b.getAttribute("data-ratio-btn") === currentRatio));
+    document.querySelectorAll("[data-theme-btn]").forEach(b => {
+      const on = b.getAttribute("data-theme-btn") === currentTheme;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+    });
+    document.querySelectorAll("[data-ratio-btn]").forEach(b => {
+      const on = b.getAttribute("data-ratio-btn") === currentRatio;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+    });
     document.getElementById("downloadPngBtn").setAttribute("data-export", currentRatio);
     const safeBtn = document.getElementById("safeToggleBtn");
     safeBtn.classList.toggle("active", maskSensitive);
-    safeBtn.textContent = maskSensitive ? L("已隐去金额与日期", "Privacy Mask ON") : L("隐去金额与日期", "Hide Cost & Dates");
+    safeBtn.setAttribute("aria-pressed", maskSensitive ? "true" : "false");
+    safeBtn.setAttribute("data-tip", maskSensitive
+      ? L("已隐去估算金额与精确日期（点击恢复）", "API cost & exact dates hidden (click to restore)")
+      : L("隐去估算金额与精确日期", "Hide API cost & exact dates"));
+    const safeLbl = document.getElementById("safeToggleLabel");
+    if (safeLbl) safeLbl.textContent = L("脱敏", "Mask");
     const langBtn = document.getElementById("langToggleBtn");
     if (langBtn) {
       langBtn.classList.toggle("active", isEn());
@@ -7149,11 +7940,13 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const isPosterOnly = document.body.classList.contains("poster-only");
     const wantPage2Only = isPosterOnly && params.get("page") === "2" && currentRatio !== "9:16";
     const img2 = document.getElementById("posterImg2");
+    const card2 = document.getElementById("posterCard2");
 
     if (wantPage2Only) {
       lastPage2Url = renderInsightsPageCanvas(currentRatio, currentTheme);
       document.getElementById("posterImg").src = lastPage2Url;
       if (img2) img2.hidden = true;
+      if (card2) card2.hidden = true;
     } else {
       lastDataUrl = renderPosterCanvas(currentRatio, currentTheme);
       document.getElementById("posterImg").src = lastDataUrl;
@@ -7163,9 +7956,11 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
           img2.src = lastPage2Url;
           img2.hidden = false;
         }
+        if (card2) card2.hidden = false;
       } else {
         lastPage2Url = "";
         if (img2) img2.hidden = true;
+        if (card2) card2.hidden = true;
       }
     }
     if (storyOpen) {
@@ -7173,6 +7968,69 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       renderStorySlide(storyIndex);
     }
     window.__AI_WRAPPED_READY__ = true;
+  }
+
+  function downloadSinglePage(pageNum) {
+    const langSuffix = isEn() ? "-en" : "";
+    if (currentRatio === "9:16" || pageNum === 1) {
+      const url = lastDataUrl || renderPosterCanvas(currentRatio, currentTheme);
+      const a = document.createElement("a");
+      a.download = currentRatio === "9:16"
+        ? `ai-year-report-${year}-long${langSuffix}.png`
+        : `ai-year-report-${year}-${currentRatio.replace(":", "x")}-p1${langSuffix}.png`;
+      a.href = url;
+      a.click();
+      showToast(L("已保存 P1 高清海报 PNG", "Saved Page 1 HD PNG"));
+      return;
+    }
+    const url2 = lastPage2Url || renderInsightsPageCanvas(currentRatio, currentTheme);
+    const a2 = document.createElement("a");
+    a2.download = `ai-year-report-${year}-${currentRatio.replace(":", "x")}-p2${langSuffix}.png`;
+    a2.href = url2;
+    a2.click();
+    showToast(L("已保存 P2 深度明细 PNG", "Saved Page 2 HD PNG"));
+  }
+
+  async function copyPosterImageToClipboard(pageNum) {
+    const dataUrl = pageNum === 2 && lastPage2Url ? lastPage2Url : lastDataUrl;
+    if (!dataUrl) return;
+    if (!navigator.clipboard || typeof window.ClipboardItem !== "function") {
+      showToast(L("当前浏览器不支持直接复制图片，请点击「保存」", "Image clipboard unsupported here — use Save PNG"));
+      return;
+    }
+    try {
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      await navigator.clipboard.write([new ClipboardItem({ [blob.type || "image/png"]: blob })]);
+      showToast(L(`已复制 P${pageNum} 高清图片，可直接粘贴发送`, `Copied Page ${pageNum} image to clipboard`));
+    } catch (_) {
+      showToast(L("本地 file:// 权限受限无法复制图片，请点击「保存」", "Clipboard blocked on file:// — click Save PNG instead"));
+    }
+  }
+
+  let lightboxPage = 1;
+  function openLightbox(pageNum) {
+    const url = pageNum === 2 && lastPage2Url ? lastPage2Url : lastDataUrl;
+    if (!url) return;
+    lightboxPage = pageNum;
+    const mask = document.getElementById("lightboxMask");
+    const img = document.getElementById("lightboxImg");
+    const title = document.getElementById("lightboxTitle");
+    if (!mask || !img) return;
+    img.src = url;
+    if (title) {
+      title.textContent = pageNum === 2
+        ? L("02 · 深度明细与习惯", "02 · Detailed Insights & Habits")
+        : (currentRatio === "9:16" ? L("01 · 一体长图总览", "01 · Full-Length Annual Poster") : L("01 · 年度总览海报", "01 · Annual Overview"));
+    }
+    mask.classList.add("open");
+    mask.setAttribute("aria-hidden", "false");
+  }
+  function closeLightbox() {
+    const mask = document.getElementById("lightboxMask");
+    if (!mask) return;
+    mask.classList.remove("open");
+    mask.setAttribute("aria-hidden", "true");
   }
 
   function downloadRatio(ratio) {
@@ -7217,9 +8075,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       playUiSfx(showDetailsPage ? "toggle-on" : "toggle-off");
       refreshPreview();
       if (showDetailsPage) {
-        const img2 = document.getElementById("posterImg2");
-        if (img2 && typeof img2.scrollIntoView === "function") {
-          setTimeout(() => img2.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+        const card2 = document.getElementById("posterCard2") || document.getElementById("posterImg2");
+        if (card2 && typeof card2.scrollIntoView === "function") {
+          setTimeout(() => card2.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
         }
       }
     });
@@ -7368,21 +8226,78 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     copyTextToClipboard(val, L("已复制年度总结", "Copied annual summary"));
   });
 
+  // 单页快捷操作（复制图片 / 仅存此页 / 放大 Lightbox）
+  document.querySelectorAll("[data-copy-page]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      playUiSfx("tap");
+      copyPosterImageToClipboard(Number(btn.getAttribute("data-copy-page") || 1));
+    });
+  });
+  document.querySelectorAll("[data-save-page]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      playUiSfx("open");
+      downloadSinglePage(Number(btn.getAttribute("data-save-page") || 1));
+    });
+  });
+  document.querySelectorAll("[data-zoom-page]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      playUiSfx("tap");
+      openLightbox(Number(btn.getAttribute("data-zoom-page") || 1));
+    });
+  });
+  document.getElementById("posterImg").addEventListener("click", () => {
+    if (!document.body.classList.contains("poster-only")) openLightbox(1);
+  });
+  document.getElementById("posterImg2").addEventListener("click", () => {
+    if (!document.body.classList.contains("poster-only")) openLightbox(2);
+  });
+  const lightboxMask = document.getElementById("lightboxMask");
+  if (lightboxMask) {
+    lightboxMask.addEventListener("click", (e) => {
+      if (e.target === lightboxMask || e.target.id === "lightboxImgWrap" || e.target.id === "lightboxImg") {
+        closeLightbox();
+      }
+    });
+  }
+  const lightboxCloseBtn = document.getElementById("lightboxCloseBtn");
+  if (lightboxCloseBtn) lightboxCloseBtn.addEventListener("click", closeLightbox);
+  const lightboxCopyBtn = document.getElementById("lightboxCopyBtn");
+  if (lightboxCopyBtn) lightboxCopyBtn.addEventListener("click", () => copyPosterImageToClipboard(lightboxPage));
+  const lightboxSaveBtn = document.getElementById("lightboxSaveBtn");
+  if (lightboxSaveBtn) lightboxSaveBtn.addEventListener("click", () => downloadSinglePage(lightboxPage));
+
   // 短视频导出取消
   document.getElementById("cancelVideoBtn").addEventListener("click", () => {
     playUiSfx("soft");
     cancelVideoExport();
   });
 
-  // 键盘快捷键（Story 播放 & 弹窗关闭）
+  // 键盘快捷键（Story 播放、弹窗关闭、主题快速切换）
+  const THEME_KEYS = ["cyber", "obsidian", "netease", "light", "terminal"];
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      closeLightbox();
       if (storyOpen) closeStoryMode();
       closeShareModal();
       if (videoExportState) cancelVideoExport();
       return;
     }
-    if (!storyOpen) return;
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+    const inInput = tag === "textarea" || tag === "input";
+    const modalOpen = document.getElementById("shareModal").classList.contains("open")
+      || document.getElementById("videoModal").classList.contains("open")
+      || (lightboxMask && lightboxMask.classList.contains("open"));
+    if (!storyOpen) {
+      if (!inInput && !modalOpen && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const idx = Number(e.key) - 1;
+        if (idx >= 0 && idx < THEME_KEYS.length) {
+          playUiSfx("tap");
+          currentTheme = THEME_KEYS[idx];
+          refreshPreview();
+        }
+      }
+      return;
+    }
     if (e.key === "Enter" && storyIndex === STORY_SLIDE_COUNT - 1) {
       e.preventDefault();
       revealFinalPoster();
