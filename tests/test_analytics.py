@@ -1133,6 +1133,126 @@ class TestCLI(unittest.TestCase):
         empty_report = analyze_sessions([], year=2026)
         self.assertEqual(empty_report.fun_stats["synergy_score"], 0)
 
+    def test_deep_mined_fun_stats_break_code_companion_vibe_and_cache(self) -> None:
+        """验证最长失联期、AI 写代码行数/甩报错、陪伴时长、分模型脾气反差、硬核拉扯与缓存省钱。"""
+        py_code = "\n".join(f"x_{i} = {i}" for i in range(120))
+        js_code = "\n".join(f"const y_{i} = {i};" for i in range(80))
+        sessions = [
+            # 会话 1：Claude 礼貌 + Python/JS 代码块 + 忽略 markdown 围栏 + 真实时间戳 + Prompt Cache
+            SessionRecord(
+                session_id="s-deep-1",
+                source="claude_code",
+                source_label="Claude Code",
+                started_at="2026-04-30T10:00:00",
+                model_family="Claude",
+                input_tokens=10_000_000,
+                cached_input_tokens=8_000_000,
+                output_tokens=500_000,
+                messages=[
+                    MessageRecord(role="user", text="谢谢，请麻烦帮忙写一个脚本，辛苦了，拜托 thanks", timestamp="2026-04-30T10:00:00"),
+                    MessageRecord(
+                        role="assistant",
+                        text=f"好的：\n```python\n{py_code}\n```\n说明：\n```markdown\n# doc line\njust prose\n```",
+                        timestamp="2026-04-30T10:08:00",
+                    ),
+                    MessageRecord(role="user", text="谢谢，请再补一段前端，麻烦了", timestamp="2026-04-30T10:15:00"),
+                    MessageRecord(role="assistant", text=f"```js\n{js_code}\n```", timestamp="2026-04-30T10:25:00"),
+                ],
+            ),
+            # 隔了 9 天（5.1–5.9 失联）后 5.10 回归：Codex 频繁纠偏 + 甩报错 + 超过 15 分钟空闲截断
+            SessionRecord(
+                session_id="s-deep-2",
+                source="codex",
+                source_label="Codex CLI",
+                started_at="2026-05-10T21:00:00",
+                model_family="Codex/GPT",
+                input_tokens=2_000_000,
+                cached_input_tokens=1_000_000,
+                output_tokens=200_000,
+                messages=[
+                    MessageRecord(
+                        role="user",
+                        text="不对，错了，重来，不行，Traceback (most recent call last):\nValueError: bad input",
+                        timestamp="2026-05-10T21:00:00",
+                    ),
+                    MessageRecord(role="assistant", text="修复如下", timestamp="2026-05-10T21:05:00"),
+                    MessageRecord(
+                        role="user",
+                        text="还是不行，不对，又错了！TypeError: cannot read property",
+                        timestamp="2026-05-10T21:12:00",
+                    ),
+                    # 间隔 2 小时（> 15 分钟），不应计入陪伴时长和连聊极值
+                    MessageRecord(role="user", text="别瞎编，重新写", timestamp="2026-05-10T23:12:00"),
+                ],
+            ),
+            # 额外 4 个一击必中短会话（让 valid_sessions >= 5）
+            *[
+                SessionRecord(
+                    session_id=f"s-quick-{i}",
+                    source="claude_code",
+                    source_label="Claude Code",
+                    started_at=f"2026-05-{11 + i:02d}T11:00:00",
+                    model_family="Claude",
+                    messages=[
+                        MessageRecord(role="user", text="请帮我看下这个参数", timestamp=f"2026-05-{11 + i:02d}T11:00:00"),
+                        MessageRecord(role="assistant", text="好的", timestamp=f"2026-05-{11 + i:02d}T11:02:00"),
+                    ],
+                )
+                for i in range(4)
+            ],
+        ]
+
+        report = analyze_sessions(sessions, year=2026)
+        fs = report.fun_stats
+
+        # 1. 最长失联期：4.30 -> 5.10 中间 9 天（05.01–05.09）
+        brk = fs["longest_break"]
+        self.assertEqual(brk["days"], 9)
+        self.assertEqual(brk["start"], "2026-05-01")
+        self.assertEqual(brk["end"], "2026-05-09")
+        self.assertEqual(brk["return_date"], "2026-05-10")
+
+        # 2. AI 代码产出：120 Python + 80 JavaScript = 200（markdown 围栏被排除）+ 2 次甩报错
+        cs = fs["code_stats"]
+        self.assertEqual(cs["total_lines"], 200)
+        self.assertEqual(cs["total_blocks"], 2)
+        self.assertEqual(cs["top_languages"][0]["lang"], "Python")
+        self.assertEqual(cs["top_languages"][0]["pct"], 60.0)
+        self.assertEqual(cs["top_languages"][1]["lang"], "JavaScript")
+        self.assertEqual(cs["error_paste_count"], 2)
+
+        # 3. 陪伴时长：会话1 连续 25 分钟，会话2 仅计前 12 分钟（2h 空闲已截断）
+        comp = fs["companion_time"]
+        self.assertTrue(comp["has_timestamps"])
+        self.assertEqual(comp["longest_session_minutes"], 25)
+        self.assertLess(comp["total_hours"], 1.2)
+
+        # 4. 对话默契与分模型脾气反差
+        vibe = fs["interaction_vibe"]
+        self.assertEqual(vibe["valid_sessions"], 6)
+        self.assertEqual(vibe["one_shot_sessions"], 5)
+        self.assertAlmostEqual(vibe["one_shot_pct"], 83.3, places=1)
+        self.assertEqual(vibe["grindiest_session"]["model"], "Codex/GPT")
+        self.assertGreaterEqual(vibe["grindiest_session"]["corrections"], 5)
+        contrast = vibe["model_politeness_contrast"]
+        self.assertEqual(contrast["nicest_model"], "Claude")
+        self.assertEqual(contrast["strictest_model"], "Codex/GPT")
+        self.assertGreaterEqual(contrast["gap_pct"], 50.0)
+
+        # 5. 缓存命中与省钱：9M/12M = 75.0%，省 Claude 8M*$2.70 + Codex 1M*$2.25 = $23.85
+        cache = fs["cache_stats"]
+        self.assertEqual(cache["hit_pct"], 75.0)
+        self.assertAlmostEqual(cache["saved_usd"], 23.85, places=2)
+
+        # 6. 新勋章解锁 & 摘要透传
+        ach_titles = [a["title"] for a in fs["achievements"]]
+        self.assertIn("看人下菜碟", ach_titles)
+        self.assertIn("硬核拉扯", ach_titles)
+        digest = build_llm_digest(sessions, report)
+        self.assertEqual(digest["fun_summary"]["longest_break"]["days"], 9)
+        self.assertEqual(digest["fun_summary"]["code_stats"]["total_lines"], 200)
+        self.assertEqual(digest["fun_summary"]["cache_stats"]["hit_pct"], 75.0)
+
 
 if __name__ == "__main__":
     unittest.main()

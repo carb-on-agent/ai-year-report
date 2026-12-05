@@ -633,14 +633,20 @@
 
     const wantAudio = withAudio !== false;
     const audioCandidates = [
+      { mime: "video/mp4;codecs=avc1.640028,mp4a.40.2", ext: "mp4", hasAudioCodec: true },
+      { mime: "video/mp4;codecs=avc1.4d002a,mp4a.40.2", ext: "mp4", hasAudioCodec: true },
       { mime: "video/mp4;codecs=avc1.42E01E,mp4a.40.2", ext: "mp4", hasAudioCodec: true },
+      { mime: "video/mp4;codecs=h264,aac", ext: "mp4", hasAudioCodec: true },
       { mime: "video/mp4", ext: "mp4", hasAudioCodec: true },
       { mime: "video/webm;codecs=vp9,opus", ext: "webm", hasAudioCodec: true },
       { mime: "video/webm;codecs=vp8,opus", ext: "webm", hasAudioCodec: true },
       { mime: "video/webm", ext: "webm", hasAudioCodec: true }
     ];
     const videoOnlyCandidates = [
+      { mime: "video/mp4;codecs=avc1.640028", ext: "mp4", hasAudioCodec: false },
+      { mime: "video/mp4;codecs=avc1.4d002a", ext: "mp4", hasAudioCodec: false },
       { mime: "video/mp4;codecs=avc1.42E01E", ext: "mp4", hasAudioCodec: false },
+      { mime: "video/mp4;codecs=h264", ext: "mp4", hasAudioCodec: false },
       { mime: "video/mp4", ext: "mp4", hasAudioCodec: false },
       { mime: "video/webm;codecs=vp9", ext: "webm", hasAudioCodec: false },
       { mime: "video/webm;codecs=vp8", ext: "webm", hasAudioCodec: false },
@@ -710,6 +716,7 @@
       ? opts.sceneDurationsMs
       : DEFAULT_VIDEO_SCENES_MS;
     const enableSfx = !(opts && opts.enableSfx === false);
+    const isMotionPoster = Boolean(opts && opts.mode === "motion-poster");
 
     const totalSec = Number.isFinite(Number(durationMs)) && Number(durationMs) > 0
       ? Math.max(0.5, Number(durationMs) / 1000)
@@ -831,8 +838,14 @@
           bgmGainNode.gain.cancelScheduledValues(t0);
           bgmGainNode.gain.setValueAtTime(0.0001, t0);
           bgmGainNode.gain.linearRampToValueAtTime(DEFAULT_VIDEO_BGM_GAIN, t0 + fadeInSec);
-          if (enableSfx) {
+          if (enableSfx && !isMotionPoster) {
             scheduleVideoBgmDucking(bgmGainNode.gain, DEFAULT_VIDEO_BGM_GAIN, t0, t0 + fadeInSec, fadeOutStart, sceneDurationsMs);
+          } else if (enableSfx && isMotionPoster && fadeOutStart > t0 + 1.1) {
+            // 动态海报 0.35s 竖琴绽放瞬间轻柔闪避 BGM
+            bgmGainNode.gain.setValueAtTime(DEFAULT_VIDEO_BGM_GAIN, t0 + 0.30);
+            bgmGainNode.gain.linearRampToValueAtTime(DEFAULT_VIDEO_BGM_GAIN * 0.76, t0 + 0.38);
+            bgmGainNode.gain.setValueAtTime(DEFAULT_VIDEO_BGM_GAIN * 0.76, t0 + 0.56);
+            bgmGainNode.gain.linearRampToValueAtTime(DEFAULT_VIDEO_BGM_GAIN, t0 + 1.05);
           }
           bgmGainNode.gain.setValueAtTime(DEFAULT_VIDEO_BGM_GAIN, fadeOutStart);
           bgmGainNode.gain.linearRampToValueAtTime(0.0001, tEnd);
@@ -844,7 +857,11 @@
           if (enableSfx) {
             sfxBus = createWarmAmbienceBus(ctx, masterTarget, DEFAULT_VIDEO_SFX_GAIN);
             const noiseBuf = createNoiseBuffer(ctx, 0.55);
-            scheduleVideoTimelineSfx(ctx, sfxBus.input, noiseBuf, t0, sceneDurationsMs);
+            if (isMotionPoster) {
+              scheduleFinaleBloom(ctx, sfxBus.input, noiseBuf, t0 + 0.32, 0.95);
+            } else {
+              scheduleVideoTimelineSfx(ctx, sfxBus.input, noiseBuf, t0, sceneDurationsMs);
+            }
           }
         } catch (_) {
           // 排程失败时不抛出未捕获异常，保证视频录制继续完成

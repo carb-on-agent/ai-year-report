@@ -960,6 +960,7 @@ def analyze_sessions(
     total_cached_tokens = 0
     total_output_tokens = 0
     total_cost_usd = 0.0
+    total_cache_saved_usd = 0.0
     total_tool_calls = 0
 
     model_stats: Dict[str, Dict[str, int]] = defaultdict(lambda: {"sessions": 0, "turns": 0, "tokens": 0})
@@ -1034,6 +1035,8 @@ def analyze_sessions(
             + (s_cached_tokens / 1_000_000.0) * (in_price * 0.10)
             + (s_out_tokens / 1_000_000.0) * out_price
         )
+        if s_cached_tokens > 0:
+            total_cache_saved_usd += (s_cached_tokens / 1_000_000.0) * (in_price * 0.90)
 
         msg_tool_calls = sum(max(0, m.tool_calls) for m in s.messages)
         s_tool_calls = max(max(0, s.tool_calls), msg_tool_calls)
@@ -1306,6 +1309,7 @@ def analyze_sessions(
         user_texts=user_texts,
         total_chars=total_chars,
         total_user_chars=total_user_chars,
+        cache_saved_usd=round(total_cache_saved_usd, 2),
     )
 
     ai_commentary = _build_default_commentary(
@@ -1362,6 +1366,161 @@ _SPECIAL_HOLIDAYS = (
 
 _WEEKDAY_ZH = ("星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日")
 
+# 代码块语言规范化与非代码围栏过滤
+_CODE_LANG_CANONICAL: Dict[str, str] = {
+    "py": "Python",
+    "python": "Python",
+    "python3": "Python",
+    "js": "JavaScript",
+    "javascript": "JavaScript",
+    "jsx": "JavaScript",
+    "mjs": "JavaScript",
+    "cjs": "JavaScript",
+    "ts": "TypeScript",
+    "typescript": "TypeScript",
+    "tsx": "TypeScript",
+    "sh": "Shell",
+    "bash": "Shell",
+    "zsh": "Shell",
+    "shell": "Shell",
+    "html": "HTML",
+    "htm": "HTML",
+    "css": "CSS",
+    "scss": "CSS",
+    "sass": "CSS",
+    "less": "CSS",
+    "sql": "SQL",
+    "go": "Go",
+    "golang": "Go",
+    "rs": "Rust",
+    "rust": "Rust",
+    "java": "Java",
+    "cpp": "C++",
+    "c++": "C++",
+    "cc": "C++",
+    "cxx": "C++",
+    "c": "C",
+    "h": "C/C++",
+    "hpp": "C++",
+    "cs": "C#",
+    "csharp": "C#",
+    "rb": "Ruby",
+    "ruby": "Ruby",
+    "php": "PHP",
+    "swift": "Swift",
+    "kt": "Kotlin",
+    "kotlin": "Kotlin",
+    "json": "JSON",
+    "yaml": "YAML",
+    "yml": "YAML",
+    "toml": "TOML",
+    "xml": "XML",
+    "dockerfile": "Docker",
+    "docker": "Docker",
+    "tex": "LaTeX",
+    "latex": "LaTeX",
+    "r": "R",
+    "matlab": "MATLAB",
+    "vue": "Vue",
+    "svelte": "Svelte",
+    "dart": "Dart",
+    "lua": "Lua",
+    "perl": "Perl",
+    "scala": "Scala",
+}
+
+_NON_CODE_FENCE_LANGS = frozenset(
+    {
+        "text", "txt", "plain", "plaintext", "markdown", "md",
+        "mermaid", "csv", "tsv", "log", "output", "console", "ascii",
+    }
+)
+
+_UNTAGGED_CODE_LINE_RE = re.compile(
+    r"(?:^\s*(?:def |class |import |from |return |const |let |var |function |async |await |if\s*\(|for\s*\(|while\s*\(|SELECT |CREATE |public |private |#include|package |func )|[;{}]\s*$|\w+\s*=\s*[^=])"
+)
+
+# 用户直接粘贴报错栈 / 失败日志特征（规避日常提及 "error" 误判）
+_ERROR_PASTE_RE = re.compile(
+    r"Traceback\s*\(most recent call last\)"
+    r"|(?:Syntax|Type|Value|Key|Attribute|Import|ModuleNotFound|Runtime|Reference|ZeroDivision|Index|Name|FileNotFound|Permission|Assertion|OS|IO|Timeout|Connection)Error:"
+    r"|Uncaught\s+\w*Error|Exception:|ERR_[A-Z0-9_]+|npm\s+ERR!|FATAL:|panic:|segmentation\s+fault"
+    r"|Command\s+exited\s+with\s+code\s+[1-9]|error\[E\d+\]|Build\s+failed|编译失败|报错如下|报错信息",
+    re.IGNORECASE,
+)
+
+
+def _extract_code_blocks_from_text(text: str) -> Tuple[int, int, Counter[str]]:
+    """线性扫描单条回复中的围栏代码块，返回 (有效代码行数, 代码块数, 语言行数计数)。"""
+    if "```" not in text:
+        return 0, 0, Counter()
+    parts = text.split("```")
+    if len(parts) < 3:
+        return 0, 0, Counter()
+    total_lines = 0
+    total_blocks = 0
+    lang_lines: Counter[str] = Counter()
+    # 奇数索引为围栏内部；忽略末尾未闭合残片（len(parts) - 1）
+    for idx in range(1, len(parts) - 1, 2):
+        block = parts[idx]
+        nl = block.find("\n")
+        if nl < 0:
+            continue
+        raw_tag = block[:nl].strip().lower()
+        tag_token = raw_tag.split()[0] if raw_tag else ""
+        if tag_token in _NON_CODE_FENCE_LANGS:
+            continue
+        body_lines = [ln for ln in block[nl + 1 :].splitlines() if ln.strip()]
+        if not body_lines:
+            continue
+        canon = _CODE_LANG_CANONICAL.get(tag_token, "")
+        if not canon and not tag_token:
+            code_hits = sum(1 for ln in body_lines[:24] if _UNTAGGED_CODE_LINE_RE.search(ln))
+            if code_hits < 2:
+                continue
+        n_lines = len(body_lines)
+        total_lines += n_lines
+        total_blocks += 1
+        if canon:
+            lang_lines[canon] += n_lines
+    return total_lines, total_blocks, lang_lines
+
+
+def _compute_longest_break(
+    active_dates_sorted: Sequence[str],
+    daily_counts: Dict[str, int],
+) -> Dict[str, Any]:
+    """根据全年有序活跃日期计算最长连续离线空窗期（天）。"""
+    parsed_dates: List[date] = []
+    for d_iso in active_dates_sorted:
+        try:
+            parsed_dates.append(date.fromisoformat(d_iso))
+        except ValueError:
+            continue
+    if len(parsed_dates) < 2:
+        return {}
+    best_gap = 0
+    best_info: Dict[str, Any] = {
+        "days": 0,
+        "start": "",
+        "end": "",
+        "return_date": "",
+        "return_turns": 0,
+    }
+    for i in range(1, len(parsed_dates)):
+        gap = (parsed_dates[i] - parsed_dates[i - 1]).days - 1
+        if gap > best_gap:
+            best_gap = gap
+            ret_iso = parsed_dates[i].isoformat()
+            best_info = {
+                "days": gap,
+                "start": (parsed_dates[i - 1] + timedelta(days=1)).isoformat(),
+                "end": (parsed_dates[i] - timedelta(days=1)).isoformat(),
+                "return_date": ret_iso,
+                "return_turns": int(daily_counts.get(ret_iso, 0)),
+            }
+    return best_info
+
 
 def _compute_tier(tokens: int) -> Dict[str, str]:
     """根据全年净 Token 消耗划定用量等级（仅按客观阈值，不虚构全网排名）。"""
@@ -1390,6 +1549,7 @@ def _build_fun_stats_and_milestones(
     user_texts: Sequence[str],
     total_chars: int,
     total_user_chars: int,
+    cache_saved_usd: float = 0.0,
 ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
     """计算零隐私泄露的趣味反差统计、五维能力雷达、成就勋章与年度高光节点。"""
     weekend_turns = 0
@@ -1400,11 +1560,114 @@ def _build_fun_stats_and_milestones(
     first_session: Optional[Tuple[str, str]] = None  # (date_iso, source_label)
     peak_tool_session: Optional[Dict[str, Any]] = None
 
+    # 新增真实挖掘统计累计器：AI 代码产出 / 报错粘贴 / 陪伴时长 / 一击必中与分模型脾气
+    code_total_lines = 0
+    code_total_blocks = 0
+    code_lang_lines: Counter[str] = Counter()
+    error_paste_count = 0
+
+    total_active_sec = 0.0
+    longest_burst_sec = 0.0
+    longest_burst_date = ""
+    has_measured_timestamps = False
+
+    valid_vibe_sessions = 0
+    one_shot_sessions = 0
+    grindiest_session: Optional[Dict[str, Any]] = None
+    model_tone: Dict[str, Dict[str, int]] = defaultdict(lambda: {"polite": 0, "impatient": 0, "turns": 0})
+
     for s, start_dt in filtered_sessions:
+        fam = _normalize_session_family(s)
+        src_label = s.source_label or _SOURCE_LABELS.get(s.source or "", s.source or "AI")
+        s_user_msgs = [m for m in s.messages if m.role == "user"]
+        s_real_user_msgs = [
+            m for m in s_user_msgs if not is_synthetic_user_message((m.text or "").strip())
+        ]
+        s_asst_msgs = [m for m in s.messages if m.role == "assistant"]
+        s_turns = len(s_real_user_msgs) if s_user_msgs else (1 if s_asst_msgs else 0)
+        d_iso_any = start_dt.date().isoformat() if (start_dt is not None and start_dt.year == year) else ""
+
+        # 1) 扫描 AI 回复代码块与用户报错粘贴
+        for am in s_asst_msgs:
+            lines_n, blocks_n, lang_c = _extract_code_blocks_from_text(am.text or "")
+            if lines_n > 0:
+                code_total_lines += lines_n
+                code_total_blocks += blocks_n
+                code_lang_lines.update(lang_c)
+
+        s_polite = 0
+        s_impatient = 0
+        for um in s_real_user_msgs:
+            raw_u = (um.text or "").strip()
+            if not raw_u:
+                continue
+            if _ERROR_PASTE_RE.search(raw_u):
+                error_paste_count += 1
+            scan = _tone_scan_window(raw_u)
+            for _, pat in _POLITE_PATTERNS:
+                s_polite += len(pat.findall(scan))
+            for _, pat in _IMPATIENT_PATTERNS:
+                s_impatient += len(pat.findall(scan))
+
+        if s_turns >= 1 and s_real_user_msgs:
+            valid_vibe_sessions += 1
+            if s_turns <= 2 and s_impatient == 0:
+                one_shot_sessions += 1
+            model_tone[fam]["polite"] += s_polite
+            model_tone[fam]["impatient"] += s_impatient
+            model_tone[fam]["turns"] += s_turns
+            if s_impatient >= 3 and (
+                grindiest_session is None
+                or (s_impatient, s_turns) > (grindiest_session["corrections"], grindiest_session["turns"])
+            ):
+                grindiest_session = {
+                    "date": d_iso_any,
+                    "corrections": s_impatient,
+                    "turns": s_turns,
+                    "source": src_label,
+                    "model": fam,
+                }
+
+        # 2) 基于真实消息间隔估算陪伴总时长（>15 分钟视作离开，防止挂机虚高）
+        msg_dts: List[datetime] = []
+        for m in s.messages:
+            if m.role not in ("user", "assistant"):
+                continue
+            mdt = _parse_iso_datetime(m.timestamp)
+            if mdt is not None and mdt.year == year:
+                msg_dts.append(mdt)
+        if len(msg_dts) >= 2:
+            msg_dts.sort()
+            has_measured_timestamps = True
+            burst = 0.0
+            for idx_dt in range(1, len(msg_dts)):
+                delta = (msg_dts[idx_dt] - msg_dts[idx_dt - 1]).total_seconds()
+                if 0.0 < delta <= 900.0:
+                    total_active_sec += delta
+                    burst += delta
+                    if burst > longest_burst_sec:
+                        longest_burst_sec = burst
+                        longest_burst_date = msg_dts[idx_dt].date().isoformat()
+                elif delta > 900.0:
+                    burst = 0.0
+            # 为短会话补 30s 读/写尾时，避免 2 轮秒回记作 0
+            total_active_sec += 30.0
+        else:
+            end_dt = _parse_iso_datetime(s.ended_at)
+            if start_dt is not None and end_dt is not None and start_dt.year == year:
+                span = (end_dt - start_dt).total_seconds()
+                if 0.0 < span <= 7200.0:
+                    has_measured_timestamps = True
+                    total_active_sec += span
+                    if span > longest_burst_sec:
+                        longest_burst_sec = span
+                        longest_burst_date = start_dt.date().isoformat()
+            elif s_turns > 0 and start_dt is not None and start_dt.year == year:
+                total_active_sec += min(300.0, s_turns * 45.0)
+
         if start_dt is None or start_dt.year != year:
             continue
         d_iso = start_dt.date().isoformat()
-        src_label = s.source_label or _SOURCE_LABELS.get(s.source or "", s.source or "AI")
         msg_tools = sum(max(0, int(m.tool_calls or 0)) for m in s.messages)
         s_tools = max(max(0, int(s.tool_calls or 0)), msg_tools)
         day_sessions[d_iso] += 1
@@ -1412,9 +1675,7 @@ def _build_fun_stats_and_milestones(
         if first_session is None or d_iso < first_session[0]:
             first_session = (d_iso, src_label)
         if s_tools > 0 and (peak_tool_session is None or s_tools > peak_tool_session["tool_calls"]):
-            s_user = [m for m in s.messages if m.role == "user"]
-            s_real_user = [m for m in s_user if not is_synthetic_user_message((m.text or "").strip())]
-            counted_u = s_real_user if s_real_user else s_user
+            counted_u = s_real_user_msgs if s_real_user_msgs else s_user_msgs
             peak_tool_session = {
                 "date": d_iso,
                 "tool_calls": s_tools,
@@ -1540,12 +1801,92 @@ def _build_fun_stats_and_milestones(
     else:
         active_span_days = len(active_dates_sorted)
 
-    # 年度亮点记录（名实一致阈值，最多展示 6 项）
+    # 新增深度挖掘汇总：最长失联期 / AI 代码产出 / 真实陪伴时长 / 对话默契与分模型脾气 / 缓存省钱
+    longest_break = _compute_longest_break(active_dates_sorted, daily_counts)
+
+    tagged_code_lines = sum(code_lang_lines.values())
+    top_languages = [
+        {
+            "lang": lang,
+            "lines": cnt,
+            "pct": round(cnt / max(1, tagged_code_lines) * 100.0, 1),
+        }
+        for lang, cnt in code_lang_lines.most_common(3)
+    ]
+    code_stats: Dict[str, Any] = {
+        "total_lines": code_total_lines,
+        "total_blocks": code_total_blocks,
+        "top_languages": top_languages,
+        "error_paste_count": error_paste_count,
+    }
+
+    companion_time: Dict[str, Any] = {
+        "total_hours": round(total_active_sec / 3600.0, 1) if total_active_sec > 0 else 0.0,
+        "longest_session_minutes": int(round(longest_burst_sec / 60.0)) if longest_burst_sec >= 60.0 else 0,
+        "longest_session_date": longest_burst_date,
+        "has_timestamps": has_measured_timestamps,
+    }
+
+    one_shot_pct = (
+        round(one_shot_sessions / valid_vibe_sessions * 100.0, 1)
+        if valid_vibe_sessions >= 5
+        else 0.0
+    )
+    model_politeness_contrast: Dict[str, Any] = {}
+    qualified_model_tones: List[Tuple[float, str]] = []
+    for fam_name, mt in model_tone.items():
+        if fam_name == "Other":
+            continue
+        samples = mt["polite"] + mt["impatient"]
+        if samples >= 5:
+            qualified_model_tones.append((mt["polite"] / samples, fam_name))
+    if len(qualified_model_tones) >= 2:
+        qualified_model_tones.sort(key=lambda x: x[0])
+        min_r, strictest_m = qualified_model_tones[0]
+        max_r, nicest_m = qualified_model_tones[-1]
+        gap_pct = round((max_r - min_r) * 100.0, 1)
+        if gap_pct >= 15.0 and nicest_m != strictest_m:
+            model_politeness_contrast = {
+                "nicest_model": nicest_m,
+                "nicest_pct": round(max_r * 100.0, 1),
+                "strictest_model": strictest_m,
+                "strictest_pct": round(min_r * 100.0, 1),
+                "gap_pct": gap_pct,
+            }
+    interaction_vibe: Dict[str, Any] = {
+        "one_shot_pct": one_shot_pct,
+        "one_shot_sessions": one_shot_sessions,
+        "valid_sessions": valid_vibe_sessions,
+        "grindiest_session": grindiest_session or {},
+        "model_politeness_contrast": model_politeness_contrast,
+    }
+
+    in_tok_val = int(overview.get("input_tokens") or 0)
+    cached_tok_val = int(overview.get("cached_input_tokens") or 0)
+    cache_hit_pct = (
+        min(99.9, round(cached_tok_val / in_tok_val * 100.0, 1))
+        if in_tok_val > 0 and cached_tok_val > 0
+        else 0.0
+    )
+    cache_stats: Dict[str, Any] = {
+        "hit_pct": cache_hit_pct,
+        "saved_usd": round(max(0.0, float(cache_saved_usd or 0.0)), 2),
+    }
+
+    # 年度亮点记录（名实一致阈值，最多展示 6 项，高辨识度彩蛋优先靠前）
     achievements: List[Dict[str, str]] = []
     latest_time = (late_night.get("latest_moment") or {}).get("time") or ""
     if latest_time and latest_time < "06:00":
         achievements.append({"icon": "🌙", "title": "最晚记录", "proof": f"最晚 {latest_time} 仍在使用"})
-    if polite_ratio_val >= 0.72 and polite_samples >= 5:
+    if model_politeness_contrast and float(model_politeness_contrast.get("gap_pct") or 0.0) >= 18.0:
+        n_short = str(model_politeness_contrast["nicest_model"]).replace("/GPT", "")
+        s_short = str(model_politeness_contrast["strictest_model"]).replace("/GPT", "")
+        achievements.append({
+            "icon": "🎭",
+            "title": "看人下菜碟",
+            "proof": f"对 {n_short} 客气 · 对 {s_short} 急",
+        })
+    elif polite_ratio_val >= 0.72 and polite_samples >= 5:
         achievements.append({"icon": "😇", "title": "习惯客气", "proof": f"礼貌用语占 {round(polite_ratio_val * 100, 1)}%"})
     elif int(tone.get("impatient_count") or 0) >= 30:
         achievements.append({"icon": "💢", "title": "频繁纠偏", "proof": f"指出问题 {int(tone.get('impatient_count') or 0)} 次"})
@@ -1553,6 +1894,18 @@ def _build_fun_stats_and_milestones(
         achievements.append({"icon": "🌌", "title": "亿级用量", "proof": f"消耗 {est_tokens / 1e8:.2f} 亿 Token"})
     elif est_tokens >= 10_000_000:
         achievements.append({"icon": "⚡", "title": "千万用量", "proof": f"消耗 {est_tokens / 1e6:.1f}M Token"})
+    if grindiest_session and int(grindiest_session.get("corrections") or 0) >= 5:
+        achievements.append({
+            "icon": "🥊",
+            "title": "硬核拉扯",
+            "proof": f"单场纠偏 {grindiest_session['corrections']} 次磨了 {grindiest_session['turns']} 轮",
+        })
+    elif one_shot_pct >= 55.0 and valid_vibe_sessions >= 10:
+        achievements.append({
+            "icon": "🎯",
+            "title": "一击必中",
+            "proof": f"{round(one_shot_pct)}% 对话 1–2 轮搞定",
+        })
     if total_tools_val >= 10_000:
         achievements.append({"icon": "🔧", "title": "重度工具", "proof": f"调用工具 {total_tools_val:,} 次"})
     elif total_tools_val >= 2_000:
@@ -1561,7 +1914,7 @@ def _build_fun_stats_and_milestones(
         achievements.append({"icon": "🐉", "title": "超长对话", "proof": f"单次连续 {longest_turns_val} 轮"})
     if len(models) >= 2 and float(models[1].get("pct") or 0.0) >= 15.0:
         achievements.append({
-            "icon": "🎭",
+            "icon": "🧩",
             "title": "多模型并用",
             "proof": f"{models[0]['family']} + {models[1]['family']}",
         })
@@ -1694,6 +2047,11 @@ def _build_fun_stats_and_milestones(
         "synergy_score": synergy_score,
         "synergy_breakdown": synergy_breakdown,
         "holiday_egg": holiday_egg,
+        "longest_break": longest_break,
+        "code_stats": code_stats,
+        "companion_time": companion_time,
+        "interaction_vibe": interaction_vibe,
+        "cache_stats": cache_stats,
     }
 
     # 组装年度客观数据节点（零抽象煽情词、自带中英双语、优先选取不同日期的真实极值）

@@ -202,6 +202,11 @@
     if ((m = raw.match(/^(.+?)\s*\+\s*(.+?)\s*双修$/))) return `${m[1]} + ${m[2]}`;
     if ((m = raw.match(/最长连续\s*([\d,]+)\s*天/))) return `${m[1]}-day streak`;
     if ((m = raw.match(/周末对话占\s*([\d.]+)%/)) || (m = raw.match(/([\d.]+)%\s*互动献给周末/))) return `${m[1]}% on weekends`;
+    if ((m = raw.match(/^对\s*(.+?)\s*最?客气[，·\s]+对\s*(.+?)\s*最?急$/))) {
+      return `Nice to ${shortModelLabel(m[1])} · strict on ${shortModelLabel(m[2])}`;
+    }
+    if ((m = raw.match(/单场纠偏\s*([\d,]+)\s*次磨了\s*([\d,]+)\s*轮/))) return `${m[1]} fixes in ${m[2]}-turn battle`;
+    if ((m = raw.match(/([\d.]+)%\s*对话\s*1[–-]2\s*轮搞定/))) return `${m[1]}% solved in 1–2 turns`;
     return raw;
   }
 
@@ -2001,10 +2006,10 @@
       drawSourcesCard(ctx, rx, y4, r4RightW, r4H, P, font, false, isLight, 26, sources, enMode, L, rr, fitFontSize, fmtNum, SOURCE_COLORS);
     }
 
-    // ===== Row 5：4 列横向满宽「隐藏习惯与节律」KPI 卡带（与 P1 去重，补充星期节律与问号/感叹号趣味反差） =====
+    // ===== Row 5：4 列横向满宽「隐藏习惯与节律」KPI 卡带（彻底去重，展示真实失联期 / 问号感叹号 / 提问长度+一击必中 / AI代码行数或陪伴时长） =====
     const y5 = y4 + r4H + gap;
     {
-      drawShell(x, y5, w, r5H, L("隐藏习惯与节律", "Quirks & Weekly Rhythm"), P.a1);
+      drawShell(x, y5, w, r5H, L("隐藏习惯与节律", "Quirks & Deep Stats"), P.a1);
       const styleZh = PROMPT_STYLE_ZH_CLEAN[fun.prompt_style] || fun.prompt_style || "";
       const styleDisp = enMode ? (PROMPT_STYLE_EN[fun.prompt_style] || styleZh) : styleZh;
       const avgCharsVal = Number(fun.avg_user_chars || 0);
@@ -2013,15 +2018,87 @@
       const totalCharsWan = Math.round(Number(ov.total_chars || 0) / 10000);
       const activeDaysCnt = Number(ov.active_days || 0);
 
-      // 卡 1：最肝的一天 + 最摸鱼的一天 & 周末打工率（活跃不足 7 天优雅回退）
-      const busyRaw = String(fun.busiest_weekday || "星期一");
-      const chillRaw = String(fun.chillest_weekday || "星期日");
-      const busyDisp = enMode ? (WEEKDAY_SHORT_EN[busyRaw] || busyRaw) : (WEEKDAY_SHORT_ZH[busyRaw] || busyRaw);
-      const chillDisp = enMode ? (WEEKDAY_SHORT_EN[chillRaw] || chillRaw) : (WEEKDAY_SHORT_ZH[chillRaw] || chillRaw);
-      const wkndPct = Number(fun.weekend_pct || 0).toFixed(1);
-      const hasWeekdayPattern = activeDaysCnt >= 7 && busyRaw !== chillRaw;
+      const formatShortRange = (startIso, endIso) => {
+        const fmtOne = (iso) => {
+          const pts = String(iso || "").split("-");
+          if (pts.length !== 3) return "";
+          const mm = Number(pts[1]);
+          const dd = Number(pts[2]);
+          if (!mm || !dd) return "";
+          return enMode ? `${EN_MONTHS_SHORT[mm] || mm} ${dd}` : `${String(mm).padStart(2, "0")}.${String(dd).padStart(2, "0")}`;
+        };
+        const a = fmtOne(startIso);
+        const b = fmtOne(endIso);
+        if (!a) return "";
+        if (!b || a === b) return a;
+        return `${a}–${b}`;
+      };
 
-      // 卡 2：问号 vs 感叹号趣味反差（代码符号也会计入，文案偏趣味口吻）
+      const formatDurationHM = (mins) => {
+        const m = Math.max(0, Math.round(Number(mins || 0)));
+        if (m >= 60) {
+          const hh = Math.floor(m / 60);
+          const rm = m % 60;
+          return rm > 0 ? `${hh}h ${rm}m` : `${hh}h`;
+        }
+        return `${m}m`;
+      };
+
+      const shortLang = (lang) => {
+        const s = String(lang || "");
+        if (s === "JavaScript") return "JS";
+        if (s === "TypeScript") return "TS";
+        return s;
+      };
+
+      // 卡 1：最长失联期（与顶部最长连击形成反差，消除与 Row 2 一周肝度分布的重复）
+      const brk = fun.longest_break && typeof fun.longest_break === "object" ? fun.longest_break : null;
+      const hasBreakField = brk && brk.days !== undefined && brk.days !== null;
+      let tile1;
+      let tag1 = "DAYS";
+      if (hasBreakField && Number(brk.days) >= 3) {
+        const bDays = Number(brk.days);
+        const rangeStr = formatShortRange(brk.start, brk.end);
+        tile1 = {
+          label: L("最长失联期", "Longest Break"),
+          val: enMode ? `${fmtNum(bDays)}d` : `${fmtNum(bDays)} 天`,
+          sub: rangeStr
+            ? L(`${rangeStr} · 全年最像放假`, `${rangeStr} · Best break`)
+            : L("全年最彻底的一次断网", "Longest offline stretch"),
+          col: P.a1,
+          acc: P.a1
+        };
+        tag1 = "BREAK";
+      } else if (hasBreakField && Number(brk.days) >= 1 && activeDaysCnt >= 7) {
+        const bDays = Number(brk.days);
+        tile1 = {
+          label: L("最长失联期", "Longest Break"),
+          val: enMode ? `Max ${bDays}d` : `最多歇 ${bDays} 天`,
+          sub: L("几乎全年无休 · 稳定在线", "Barely offline all year"),
+          col: P.a1,
+          acc: P.a1
+        };
+        tag1 = "BREAK";
+      } else if (hasBreakField && Number(brk.days) === 0 && activeDaysCnt >= 7) {
+        tile1 = {
+          label: L("最长失联期", "Longest Break"),
+          val: enMode ? "0d" : "0 天",
+          sub: L("连续在岗 · 一天没断", "Zero days missed"),
+          col: P.a1,
+          acc: P.a1
+        };
+        tag1 = "BREAK";
+      } else {
+        tile1 = {
+          label: L("累计活跃天数", "Active Days"),
+          val: enMode ? `${fmtNum(activeDaysCnt)}d` : `${fmtNum(activeDaysCnt)}天`,
+          sub: L(`最长连续打卡 ${fmtNum(ov.longest_streak || 0)} 天`, `Best streak ${fmtNum(ov.longest_streak || 0)} days`),
+          col: P.a1,
+          acc: P.a1
+        };
+      }
+
+      // 卡 2：问号 vs 感叹号趣味反差
       const qCnt = Math.max(0, Number(fun.question_count || 0));
       const eCnt = Math.max(0, Number(fun.exclamation_count || 0));
       const hasPunct = (qCnt + eCnt) >= 5;
@@ -2029,22 +2106,81 @@
         ? L("情绪拉满", "High energy")
         : (qCnt >= 100 ? L("灵魂追问派", "Deep asker") : L("冷静发问", "Calm asker"));
 
+      // 卡 3：提问字数中位数 + 一击必中率副文增强
+      const vibe = fun.interaction_vibe && typeof fun.interaction_vibe === "object" ? fun.interaction_vibe : {};
+      const oneShotPct = Number(vibe.one_shot_pct || 0);
+      const validVibeCnt = Number(vibe.valid_sessions || 0);
+      const tile3Sub = (oneShotPct >= 20 && validVibeCnt >= 5)
+        ? L(`${styleDisp || "单次手打"} · 一击必中 ${Math.round(oneShotPct)}%`, `${styleDisp || "Median"} · ${Math.round(oneShotPct)}% one-shot`)
+        : (styleDisp ? L(`${styleDisp} · 单次手打`, `${styleDisp} style`) : L("单次手打中位数", "Median typed"));
+
+      // 卡 4：优先真实统计（AI 帮写代码行数+主语言+甩报错 → 真实陪伴时长 → 旧 JSON 回退节省工时）
+      const codeSt = fun.code_stats && typeof fun.code_stats === "object" ? fun.code_stats : {};
+      const codeLines = Number(codeSt.total_lines || 0);
+      const topLangs = Array.isArray(codeSt.top_languages) ? codeSt.top_languages : [];
+      const errPastes = Number(codeSt.error_paste_count || 0);
+      const compSt = fun.companion_time && typeof fun.companion_time === "object" ? fun.companion_time : {};
+      const compHours = Number(compSt.total_hours || 0);
+      const longestBurstMin = Number(compSt.longest_session_minutes || 0);
+
+      let tile4;
+      let tag4 = "TIME";
+      if (codeLines >= 200) {
+        const codeVal = enMode
+          ? (codeLines >= 1000 ? `${(codeLines / 1000).toFixed(1)}K ln` : `${fmtNum(codeLines)} ln`)
+          : (codeLines >= 10000 ? `${(codeLines / 10000).toFixed(1)}万行` : `${fmtNum(codeLines)}行`);
+        const lang0 = topLangs[0] ? `${shortLang(topLangs[0].lang)} ${Math.round(Number(topLangs[0].pct || 0))}%` : "";
+        const lang1 = topLangs[1] ? `${shortLang(topLangs[1].lang)} ${Math.round(Number(topLangs[1].pct || 0))}%` : "";
+        let codeSub;
+        if (lang0 && errPastes >= 5) {
+          codeSub = L(`${lang0} · 甩报错 ${fmtNum(errPastes)} 次`, `${lang0} · ${fmtNum(errPastes)} errors`);
+        } else if (lang0 && lang1) {
+          codeSub = `${lang0} · ${lang1}`;
+        } else if (lang0) {
+          codeSub = L(`主力 ${lang0} · ${fmtNum(codeSt.total_blocks || 0)} 段`, `Top ${lang0} · ${fmtNum(codeSt.total_blocks || 0)} blocks`);
+        } else {
+          codeSub = L(`共 ${fmtNum(codeSt.total_blocks || 0)} 段代码块`, `${fmtNum(codeSt.total_blocks || 0)} code blocks`);
+        }
+        tile4 = {
+          label: L("AI 帮写代码", "AI Code Written"),
+          val: codeVal,
+          sub: codeSub,
+          col: P.text,
+          acc: P.dayC || P.a1
+        };
+        tag4 = "CODE";
+      } else if (compHours >= 2) {
+        const hDisp = compHours >= 10 ? `${Math.round(compHours)}h` : `${compHours.toFixed(1)}h`;
+        tile4 = {
+          label: L("真实陪伴时长", "Active Time"),
+          val: hDisp,
+          sub: longestBurstMin >= 15
+            ? L(`单次最久连聊 ${formatDurationHM(longestBurstMin)}`, `Longest stretch ${formatDurationHM(longestBurstMin)}`)
+            : L("去除挂机后的有效对话", "Measured active chat time"),
+          col: P.text,
+          acc: P.dayC || P.a1
+        };
+        tag4 = "SYNC";
+      } else if (savedHrs >= 10) {
+        tile4 = {
+          label: L("约省下打字时间", "Est. Time Saved"),
+          val: `${fmtNum(savedHrs)}h`,
+          sub: enMode ? `≈ ${fmtNum(savedDays)} workdays` : `约合 ${fmtNum(savedDays)} 个工作日`,
+          col: P.text,
+          acc: P.dayC || P.a1
+        };
+      } else {
+        tile4 = {
+          label: L("总交互字数", "Total Volume"),
+          val: enMode ? `${fmtNum(Math.round(Number(ov.total_chars || 0) / 1000))}K` : `${fmtNum(totalCharsWan)}万字`,
+          sub: L(`平均每次聊 ${Number(ov.avg_turns_per_session || 0).toFixed(1)} 轮`, `Avg ${Number(ov.avg_turns_per_session || 0).toFixed(1)} turns/chat`),
+          col: P.text,
+          acc: P.dayC || P.a1
+        };
+      }
+
       const kpis = [
-        hasWeekdayPattern
-          ? {
-              label: L("最肝的一天", "Peak Weekday"),
-              val: busyDisp,
-              sub: L(`${chillDisp}最摸鱼 · 周末占 ${wkndPct}%`, `Chillest ${chillDisp} · ${wkndPct}% wknd`),
-              col: P.a1,
-              acc: P.a1
-            }
-          : {
-              label: L("累计活跃天数", "Active Days"),
-              val: enMode ? `${fmtNum(activeDaysCnt)}d` : `${fmtNum(activeDaysCnt)}天`,
-              sub: L(`最长连续打卡 ${fmtNum(ov.longest_streak || 0)} 天`, `Best streak ${fmtNum(ov.longest_streak || 0)} days`),
-              col: P.a1,
-              acc: P.a1
-            },
+        tile1,
         hasPunct
           ? {
               label: L("问号 vs 感叹号", "? vs ! Vibe"),
@@ -2063,25 +2199,11 @@
         {
           label: L("提问字数中位数", "Median Prompt"),
           val: enMode ? `${fmtNum(avgCharsVal)} ch` : `${fmtNum(avgCharsVal)}字`,
-          sub: styleDisp ? L(`${styleDisp} · 单次手打`, `${styleDisp} style`) : L("单次手打中位数", "Median typed"),
+          sub: tile3Sub,
           col: P.text,
           acc: P.eveC || P.a1
         },
-        savedHrs >= 10
-          ? {
-              label: L("约省下打字时间", "Est. Time Saved"),
-              val: `${fmtNum(savedHrs)}h`,
-              sub: enMode ? `≈ ${fmtNum(savedDays)} workdays` : `约合 ${fmtNum(savedDays)} 个工作日`,
-              col: P.text,
-              acc: P.dayC || P.a1
-            }
-          : {
-              label: L("总交互字数", "Total Volume"),
-              val: enMode ? `${fmtNum(Math.round(Number(ov.total_chars || 0) / 1000))}K` : `${fmtNum(totalCharsWan)}万字`,
-              sub: L(`平均每次聊 ${Number(ov.avg_turns_per_session || 0).toFixed(1)} 轮`, `Avg ${Number(ov.avg_turns_per_session || 0).toFixed(1)} turns/chat`),
-              col: P.text,
-              acc: P.dayC || P.a1
-            }
+        tile4
       ];
 
       const kPad = 24;
@@ -2089,7 +2211,7 @@
       const kw = Math.floor((w - kPad * 2 - kGap * 3) / 4);
       const ky = y5 + 56;
       const kh = r5H - 56 - 20;
-      const cornerTags = ["PEAK", "? / !", "LEN", "TIME"];
+      const cornerTags = [tag1, "? / !", "LEN", tag4];
       kpis.forEach((kp, idx) => {
         const kx = x + kPad + idx * (kw + kGap);
         rr(ctx, kx, ky, kw, kh, 18);

@@ -156,7 +156,15 @@ class WrappedReport:
     #   "achievements": [{"icon": str, "title": str, "proof": str}],
     #   "busiest_day": {"date": str, "turns": int, "sessions": int, "tool_calls": int},
     #   "synergy_score": int, "synergy_breakdown": List[Dict[str, Any]],
-    #   "holiday_egg": {"date": str, "name": str, "name_en": str, "turns": int, "line": str, "line_en": str}
+    #   "holiday_egg": {"date": str, "name": str, "name_en": str, "turns": int, "line": str, "line_en": str},
+    #   "longest_break": {"days": int, "start": str, "end": str, "return_date": str, "return_turns": int},
+    #   "code_stats": {"total_lines": int, "total_blocks": int, "top_languages": List[Dict[str, Any]], "error_paste_count": int},
+    #   "companion_time": {"total_hours": float, "longest_session_minutes": int, "longest_session_date": str, "has_timestamps": bool},
+    #   "interaction_vibe": {
+    #       "one_shot_pct": float, "one_shot_sessions": int, "valid_sessions": int,
+    #       "grindiest_session": Dict[str, Any], "model_politeness_contrast": Dict[str, Any]
+    #   },
+    #   "cache_stats": {"hit_pct": float, "saved_usd": float}
     # }
     milestones: List[Dict[str, Any]] = field(default_factory=list)
     # [{"date": "2026-11-11", "tag": "...", "tag_en": "...", "headline": "...", "headline_en": "...", "detail": "...", "detail_en": "..."}]

@@ -310,10 +310,10 @@
     color: var(--text);
   }
 
-  /* 唯一实心主 CTA：保存高清 PNG */
+  /* 唯一实心主 CTA：保存高清 PNG（带轻量导出下拉菜单） */
   button.primary {
     height: 32px;
-    padding: 0 12px;
+    padding: 0 11px;
     background: var(--act);
     color: var(--act-t);
     border-color: transparent;
@@ -325,6 +325,94 @@
     color: var(--act-t);
     opacity: 0.92;
     transform: translateY(-1px);
+  }
+
+  .split-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 10px;
+    box-shadow: 0 6px 18px var(--act-glow);
+  }
+  .split-btn > button.primary {
+    border-radius: 10px 0 0 10px;
+    box-shadow: none;
+    padding-right: 9px;
+  }
+  .split-btn > button.primary:hover { transform: none; }
+  .split-caret {
+    height: 32px;
+    width: 24px;
+    padding: 0;
+    background: var(--act);
+    color: var(--act-t);
+    border: none;
+    border-left: 1px solid rgba(0, 0, 0, 0.16);
+    border-radius: 0 10px 10px 0;
+  }
+  [data-theme="light"] .split-caret,
+  [data-theme="netease"] .split-caret {
+    border-left-color: rgba(255, 255, 255, 0.22);
+  }
+  .split-caret:hover {
+    background: var(--act);
+    color: var(--act-t);
+    opacity: 0.90;
+  }
+
+  .export-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    min-width: 224px;
+    padding: 6px;
+    border-radius: 14px;
+    background: var(--ctrl-solid);
+    border: 1px solid var(--border-strong);
+    box-shadow:
+      inset 0 1px 0 var(--top-highlight),
+      0 18px 44px rgba(0, 0, 0, 0.44);
+    display: none;
+    flex-direction: column;
+    gap: 3px;
+    z-index: 80;
+  }
+  .export-menu.open { display: flex; }
+  .export-menu-item {
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 9px;
+    text-align: left;
+  }
+  .export-menu-item:hover {
+    background: var(--btn-hover);
+    color: var(--text);
+  }
+  .export-menu-item .tb-icon { margin-top: 2px; color: var(--act); }
+  .export-item-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .export-item-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--text);
+  }
+  .export-item-sub {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--muted);
+    white-space: normal;
   }
 
   /* 克制的流光入口：播放年度动画 */
@@ -1512,6 +1600,38 @@
   .video-keep-hint.warn {
     color: #fbbf24;
   }
+  .video-mode-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .video-mode-row[hidden] { display: none; }
+  .video-mode-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--rail);
+    border: 1px solid var(--border);
+  }
+  .video-mode-tabs button {
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    font-size: 12px;
+  }
+  .video-mode-tabs button.active {
+    background: var(--seg-act);
+    color: var(--seg-act-t);
+    box-shadow: var(--seg-shadow);
+  }
 
   .toast {
     position: fixed;
@@ -1602,10 +1722,38 @@
           <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 2.4h6.2l2.4 2.4v8.8a1 1 0 01-1 1H4.2a1 1 0 01-1-1V3.4a1 1 0 011-1z"/><path d="M10.2 2.4v2.6h2.6M5.6 7.8h4.8M5.6 10.6h3.4"/></svg>
           <span class="btn-lbl" id="copyShareLabel">文案</span>
         </button>
-        <button type="button" class="primary" id="downloadPngBtn" data-export="3:4" data-tip="保存当前版式高清 PNG">
-          <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2v7.6M5.2 7.2L8 10l2.8-2.8M2.5 11.6v1.2a1 1 0 001 1h9a1 1 0 001-1v-1.2"/></svg>
-          <span class="btn-lbl" id="downloadPngLabel">保存 PNG</span>
-        </button>
+        <div class="split-btn" id="exportSplitWrap">
+          <button type="button" class="primary" id="downloadPngBtn" data-export="3:4" data-tip="保存当前版式高清 PNG">
+            <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2v7.6M5.2 7.2L8 10l2.8-2.8M2.5 11.6v1.2a1 1 0 001 1h9a1 1 0 001-1v-1.2"/></svg>
+            <span class="btn-lbl" id="downloadPngLabel">保存 PNG</span>
+          </button>
+          <button type="button" class="split-caret" id="exportMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-label="更多导出方式">
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
+          </button>
+          <div class="export-menu" id="exportMenu" role="menu">
+            <button type="button" class="export-menu-item" id="exportCurrentItem" role="menuitem">
+              <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2"/><circle cx="6" cy="6" r="1.2"/><path d="M13.8 10.6l-3.2-3.2-5.4 5.4"/></svg>
+              <span class="export-item-copy">
+                <span class="export-item-title" id="exportCurrentTitle">保存当前海报</span>
+                <span class="export-item-sub" id="exportCurrentSub">导出当前版式高清 PNG</span>
+              </span>
+            </button>
+            <button type="button" class="export-menu-item" id="exportCombinedItem" role="menuitem">
+              <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.8" y="1.6" width="8.4" height="5.6" rx="1.2"/><rect x="3.8" y="8.8" width="8.4" height="5.6" rx="1.2"/></svg>
+              <span class="export-item-copy">
+                <span class="export-item-title" id="exportCombinedTitle">合并双页长图</span>
+                <span class="export-item-sub" id="exportCombinedSub">P1 报告 + P2 画像无缝拼为 1 张</span>
+              </span>
+            </button>
+            <button type="button" class="export-menu-item" id="exportStoryPackItem" role="menuitem">
+              <svg class="tb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.2" width="9.2" height="10.6" rx="1.6"/><path d="M5.4 1.8h6.8a1.6 1.6 0 011.6 1.6v8.2"/></svg>
+              <span class="export-item-copy">
+                <span class="export-item-title" id="exportStoryPackTitle">导出故事套图 (ZIP)</span>
+                <span class="export-item-sub" id="exportStoryPackSub">6 张 3:4 故事分镜 + 双页海报（共 8 张）</span>
+              </span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -1744,6 +1892,13 @@
       <button type="button" id="cancelVideoBtn">取消</button>
     </div>
     <div class="video-preview-wrap">
+      <div class="video-mode-row" id="videoModeRow">
+        <div class="video-mode-tabs" role="tablist" aria-label="Video Mode">
+          <button type="button" data-video-mode="recap" class="active" id="videoModeRecapBtn">完整回顾 (23s)</button>
+          <button type="button" data-video-mode="motion" id="videoModeMotionBtn">动态海报 (6s)</button>
+        </div>
+        <button type="button" class="primary" id="startVideoBtn">开始合成</button>
+      </div>
       <canvas id="videoPreviewCanvas" width="270" height="480"></canvas>
       <div class="video-audio-row" id="videoAudioRow" hidden>
         <div class="video-vu-wrap">
@@ -1753,16 +1908,16 @@
             <span class="video-vu-bar"></span><span class="video-vu-bar"></span>
             <span class="video-vu-bar"></span><span class="video-vu-bar"></span>
           </div>
-          <span class="video-vu-lbl" id="videoVuLabel">实时混音中</span>
+          <span class="video-vu-lbl" id="videoVuLabel">配乐与音效混流中</span>
         </div>
         <button type="button" class="toggle-pill" id="videoMonitorBtn" style="height:26px;padding:0 9px;font-size:11px">
           <span class="status-dot" aria-hidden="true"></span>
           <span id="videoMonitorLabel">边录边听</span>
         </button>
       </div>
-      <div class="video-bar-track"><div class="video-bar-fill" id="videoProgressFill"></div></div>
-      <div class="hint" id="videoStatusText">正在初始化离线渲染引擎…</div>
-      <div class="video-keep-hint" id="videoKeepHint">录制期间请保持当前标签页在前台（约 23 秒），避免切后台导致掉帧</div>
+      <div class="video-bar-track" id="videoBarTrack" hidden><div class="video-bar-fill" id="videoProgressFill"></div></div>
+      <div class="hint" id="videoStatusText">选择导出形态后点击「开始合成」· 100% 本地离线渲染</div>
+      <div class="video-keep-hint" id="videoKeepHint" hidden>录制期间请保持当前标签页在前台，避免切后台导致掉帧</div>
     </div>
   </div>
 </div>
@@ -2001,6 +2156,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     "多模型并用": "Multi-Model",
     "连续打卡": "Streak",
     "周末常用": "Weekend Active",
+    "看人下菜碟": "Model Bias",
+    "硬核拉扯": "Tough Battle",
+    "一击必中": "One-Shot Pro",
     "修仙大成": "Night Owl",
     "赛博圣人": "Polite User",
     "铁血甲方": "Direct Critic",
@@ -2271,11 +2429,16 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const inTok = Number(ov.input_tokens || 0);
     const cachedTok = Number(ov.cached_input_tokens || 0);
     const cacheHitPct = (inTok > 0 && cachedTok > 0) ? Math.min(99.9, Math.round((cachedTok / inTok) * 1000) / 10) : 0;
-    const heroTokenBadge = cacheHitPct >= 10
-      ? L(`缓存命中 ${cacheHitPct.toFixed(1)}%`, `Cache Hit ${cacheHitPct.toFixed(1)}%`)
-      : (Number(ov.books_equivalent || 0) >= 0.5
-        ? L(`≈ ${Number(ov.books_equivalent).toFixed(1)} 套《三体》`, `≈ ${Number(ov.books_equivalent).toFixed(1)}× Three-Body`)
-        : "");
+    const cacheSavedUsd = Number((fun.cache_stats && fun.cache_stats.saved_usd) || 0);
+    const heroTokenBadge = cacheHitPct >= 15
+      ? (!maskSensitive && cacheSavedUsd >= 5
+        ? L(`缓存命中 ${Math.round(cacheHitPct)}% · 省 $${Math.round(cacheSavedUsd)}`, `Cache ${Math.round(cacheHitPct)}% · Saved $${Math.round(cacheSavedUsd)}`)
+        : L(`缓存命中 ${cacheHitPct.toFixed(1)}%`, `Cache Hit ${cacheHitPct.toFixed(1)}%`))
+      : (cacheHitPct >= 10
+        ? L(`缓存命中 ${cacheHitPct.toFixed(1)}%`, `Cache Hit ${cacheHitPct.toFixed(1)}%`)
+        : (Number(ov.books_equivalent || 0) >= 0.5
+          ? L(`≈ ${Number(ov.books_equivalent).toFixed(1)} 套《三体》`, `≈ ${Number(ov.books_equivalent).toFixed(1)}× Three-Body`)
+          : ""));
     const costUsdNum = Number(ov.estimated_cost_usd || 0);
     const coffeeCups = Number(fun.coffee_cups || (costUsdNum > 0 ? Math.max(1, Math.round(costUsdNum * 7.2 / 15)) : 0));
     const costDisplay = maskSensitive
@@ -3469,9 +3632,20 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         ctx.fillStyle = P.sub; ctx.font = `800 ${isSocialSingle ? 24 : (isTall ? 25 : 23)}px ${font}`;
         ctx.fillText(it.lead, ix + 26, iy + (isSocialSingle ? 46 : (isTall ? 44 : 38)));
         const valMaxSz = isSocialSingle ? 62 : (i === 1 ? (isTall ? 60 : 56) : (isTall ? 58 : 54));
-        const valSz = fitFontSize(ctx, it.val, qcw - 52, valMaxSz, 28, font, 900);
+        const valMaxW = qcw - 52;
+        const valSz = fitFontSize(ctx, it.val, valMaxW, valMaxSz, 24, font, 900);
+        ctx.font = `900 ${valSz}px ${font}`;
+        let valText = String(it.val || "");
+        if (ctx.measureText(valText).width > valMaxW) {
+          const closeQ = valText.endsWith("」") ? "」" : (valText.endsWith('"') ? '"' : "");
+          let body = closeQ ? valText.slice(0, -1) : valText;
+          while (body.length > 2 && ctx.measureText(`${body}…${closeQ}`).width > valMaxW) {
+            body = body.slice(0, -1);
+          }
+          valText = `${body}…${closeQ}`;
+        }
         const valBaseY = isSocialSingle ? (iy + 144) : (iy + (isTall ? 118 : 104));
-        drawStyledText(ctx, it.val, ix + 26, valBaseY, `900 ${valSz}px ${font}`, it.col, it.grad, it.glow, it.glow ? 18 : 0, valSz);
+        drawStyledText(ctx, valText, ix + 26, valBaseY, `900 ${valSz}px ${font}`, it.col, it.grad, it.glow, it.glow ? 18 : 0, valSz);
         ctx.fillStyle = it.leftCol; ctx.font = `800 21px ${font}`;
         ctx.fillText(it.left, ix + 26, iy + qch - (isSocialSingle ? 26 : 20));
         ctx.textAlign = "right";
@@ -7823,8 +7997,210 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     ctx.restore();
   }
 
+  // ===== 6 秒高清动态海报帧绘制（3D 自由星尘 + 缓推微动 + 双道电影琉璃光泽） =====
+  const MOTION_POSTER_TOTAL_MS = 6000;
+  function drawMotionPosterFrame(ctx, W, H, elapsedMs, totalMs, P, d, posterBitmap) {
+    const font = currentTheme === "terminal"
+      ? '"SF Mono", Menlo, monospace'
+      : '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+    const isLight = currentTheme === "light";
+    const sec = elapsedMs * 0.001;
+    const p = Math.max(0, Math.min(1, elapsedMs / Math.max(1, totalMs)));
+
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, P.bg1);
+    bg.addColorStop(1, P.bg2);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const drift = sec * 0.65;
+    const gx1 = W * (0.22 + 0.14 * Math.sin(drift));
+    const gy1 = H * (0.14 + 0.06 * Math.cos(drift * 1.1));
+    const g1 = ctx.createRadialGradient(gx1, gy1, 30, gx1, gy1, W * 0.78);
+    g1.addColorStop(0, P.glow1); g1.addColorStop(1, "transparent");
+    ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+
+    const gx2 = W * (0.78 + 0.12 * Math.cos(drift * 0.9));
+    const gy2 = H * (0.86 + 0.06 * Math.sin(drift));
+    const g2 = ctx.createRadialGradient(gx2, gy2, 30, gx2, gy2, W * 0.74);
+    g2.addColorStop(0, P.glow2); g2.addColorStop(1, "transparent");
+    ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+
+    const heroItems = buildVideoHeroCache(W, H, P, d, font);
+    const glEngine = ensureVideoWebGLEngine(W, H);
+    const usedWebGL = Boolean(
+      glEngine && glEngine.ready
+      && glEngine.renderFrame(6, sec + 1.2, sec, 1, 0, 0, currentTheme, heroItems, videoHeroCacheKey)
+    );
+    if (usedWebGL) {
+      ctx.drawImage(glEngine.canvas, 0, 0, W, H);
+    } else {
+      drawVideo3DParticles(ctx, W, H, elapsedMs + 2000, 6, elapsedMs, currentTheme);
+    }
+
+    const enter = easeOutCubic(Math.min(1, elapsedMs / 760));
+    const kenBurns = 0.965 + 0.035 * enter + 0.026 * p;
+    const floatY = Math.sin(sec * 1.45) * 6;
+
+    // 顶部极简眉标
+    ctx.save();
+    ctx.globalAlpha = enter * 0.88;
+    ctx.textAlign = "center";
+    ctx.fillStyle = P.muted;
+    ctx.font = `800 28px ${font}`;
+    ctx.fillText(L(`${year} AI 年度报告 · MOTION POSTER`, `${year} AI YEAR IN REVIEW · MOTION`), W / 2, 232);
+    ctx.restore();
+
+    if (posterBitmap) {
+      const baseW = 918;
+      const baseH = Math.round(baseW * (4 / 3));
+      const pw = Math.round(baseW * kenBurns);
+      const ph = Math.round(baseH * kenBurns);
+      const px = Math.round((W - pw) / 2);
+      const py = Math.round(310 + (baseH - ph) / 2 + floatY + (1 - enter) * 34);
+
+      ctx.save();
+      ctx.globalAlpha = enter;
+      ctx.shadowColor = isLight ? "rgba(15,23,42,0.18)" : "rgba(2,6,18,0.82)";
+      ctx.shadowBlur = 58;
+      ctx.shadowOffsetY = 26;
+      rr(ctx, px, py, pw, ph, 34);
+      ctx.fillStyle = P.bg1;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = enter;
+      rr(ctx, px, py, pw, ph, 34);
+      ctx.clip();
+      ctx.drawImage(posterBitmap, px, py, pw, ph);
+      ctx.restore();
+
+      // 两道电影级斜向琉璃光泽扫过海报
+      if (sec >= 0.85 && sec <= 2.25) {
+        drawDiagonalSheen(ctx, px, py, pw, ph, 34, (sec - 0.85) / 1.40, isLight ? 0.42 : 0.30);
+      }
+      if (sec >= 3.35 && sec <= 4.75) {
+        drawDiagonalSheen(ctx, px, py, pw, ph, 34, (sec - 3.35) / 1.40, isLight ? 0.36 : 0.24);
+      }
+
+      ctx.save();
+      ctx.globalAlpha = enter;
+      rr(ctx, px, py, pw, ph, 34);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = P.hero1Border;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 底部温情收尾语
+    const footAlpha = easeOutCubic(Math.min(1, Math.max(0, elapsedMs - 380) / 560));
+    if (footAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = footAlpha;
+      ctx.textAlign = "center";
+      ctx.fillStyle = P.a1;
+      rr(ctx, W / 2 - 32, 1638, 64, 4, 2);
+      ctx.fill();
+      ctx.fillStyle = P.text;
+      ctx.font = `800 36px ${font}`;
+      ctx.fillText(L(`致谢 ${year}，每一次认真思考的瞬间`, `Thank you for every spark of thought in ${year}`), W / 2, 1712);
+      ctx.fillStyle = P.muted;
+      ctx.font = `700 25px ${font}`;
+      ctx.fillText(L("100% 本地离线生成", "Rendered 100% locally & privately"), W / 2, 1762);
+      ctx.restore();
+    }
+  }
+
+  let selectedVideoMode = "recap"; // "recap" (23s) | "motion" (6s)
+  let videoPreviewPosterImg = null;
+
+  function renderVideoIdlePreview() {
+    const prevCanvas = document.getElementById("videoPreviewCanvas");
+    if (!prevCanvas) return;
+    const prevCtx = prevCanvas.getContext("2d");
+    const P = PALETTES[currentTheme] || PALETTES.cyber;
+    const d = getData();
+    const off = document.createElement("canvas");
+    off.width = 1080;
+    off.height = 1920;
+    const octx = off.getContext("2d");
+    const drawWith = (img) => {
+      if (selectedVideoMode === "motion") {
+        drawMotionPosterFrame(octx, 1080, 1920, 1450, MOTION_POSTER_TOTAL_MS, P, d, img);
+      } else {
+        drawStoryVideoFrame(octx, 1080, 1920, 1450, VIDEO_TOTAL_MS, P, d, img);
+      }
+      prevCtx.clearRect(0, 0, prevCanvas.width, prevCanvas.height);
+      prevCtx.drawImage(off, 0, 0, prevCanvas.width, prevCanvas.height);
+    };
+    if (videoPreviewPosterImg && videoPreviewPosterImg.complete && videoPreviewPosterImg.naturalWidth > 0) {
+      drawWith(videoPreviewPosterImg);
+    } else {
+      const pUrl = renderPosterCanvas("3:4", currentTheme, { includeInsights: false });
+      const im = new Image();
+      im.onload = () => {
+        videoPreviewPosterImg = im;
+        drawWith(im);
+      };
+      im.src = pUrl;
+    }
+  }
+
+  function syncVideoModeUi() {
+    document.querySelectorAll("[data-video-mode]").forEach(btn => {
+      btn.classList.toggle("active", btn.getAttribute("data-video-mode") === selectedVideoMode);
+    });
+    const statusEl = document.getElementById("videoStatusText");
+    if (statusEl && !videoExportState) {
+      statusEl.textContent = selectedVideoMode === "motion"
+        ? L("6 秒高清动态海报（含配乐与琉璃扫光）· 点击「开始合成」", "6s HD Motion Poster (with music & sheen) · Click Start")
+        : L("23 秒 6 幕 3D 完整回顾（含配乐与音效）· 点击「开始合成」", "23s 6-Chapter 3D Recap (with music & SFX) · Click Start");
+    }
+  }
+
+  function openVideoModal() {
+    if (videoExportState) return;
+    const pickWithAudio = audioEngine && typeof audioEngine.pickVideoMimeWithAudio === "function"
+      ? (withAudio) => audioEngine.pickVideoMimeWithAudio(withAudio)
+      : () => pickSupportedVideoMime();
+    const initialPicked = pickWithAudio(true);
+    const probeCanvas = document.createElement("canvas");
+    if (!initialPicked || typeof probeCanvas.captureStream !== "function") {
+      showToast(L(
+        "当前浏览器不支持内置录像，可点「年度动画」配合系统录屏",
+        "Built-in video recording is unavailable in this browser; opening Story Mode for screen recording"
+      ));
+      openStoryMode(0, { autoSound: true });
+      return;
+    }
+    videoPreviewPosterImg = null;
+    const modal = document.getElementById("videoModal");
+    const modeRow = document.getElementById("videoModeRow");
+    const audioRow = document.getElementById("videoAudioRow");
+    const barTrack = document.getElementById("videoBarTrack");
+    const keepHint = document.getElementById("videoKeepHint");
+    const fillEl = document.getElementById("videoProgressFill");
+    if (modeRow) modeRow.hidden = false;
+    if (audioRow) audioRow.hidden = true;
+    if (barTrack) barTrack.hidden = true;
+    if (keepHint) keepHint.hidden = true;
+    if (fillEl) fillEl.style.width = "0%";
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+    syncVideoModeUi();
+    renderVideoIdlePreview();
+  }
+
   function cancelVideoExport() {
-    if (!videoExportState) return;
+    const modal = document.getElementById("videoModal");
+    if (!videoExportState) {
+      if (modal) {
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+      }
+      return;
+    }
     const st = videoExportState;
     st.cancelled = true;
     cancelAnimationFrame(st.raf);
@@ -7843,14 +8219,17 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       }
     } catch (_) {}
     videoExportState = null;
-    const modal = document.getElementById("videoModal");
     modal.classList.remove("open");
     modal.setAttribute("aria-hidden", "true");
     showToast(L("已取消短视频导出", "Video export cancelled"));
   }
 
-  function startVideoExport() {
+  function startVideoExport(modeOverride) {
     if (videoExportState) return;
+    if (modeOverride === "motion" || modeOverride === "recap") {
+      selectedVideoMode = modeOverride;
+    }
+    const isMotion = selectedVideoMode === "motion";
     const pickWithAudio = audioEngine && typeof audioEngine.pickVideoMimeWithAudio === "function"
       ? (withAudio) => audioEngine.pickVideoMimeWithAudio(withAudio)
       : () => pickSupportedVideoMime();
@@ -7870,6 +8249,8 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const fillEl = document.getElementById("videoProgressFill");
     const prevCanvas = document.getElementById("videoPreviewCanvas");
     const prevCtx = prevCanvas.getContext("2d");
+    const modeRow = document.getElementById("videoModeRow");
+    const barTrack = document.getElementById("videoBarTrack");
     const audioRow = document.getElementById("videoAudioRow");
     const vuBars = document.querySelectorAll("#videoVuBars .video-vu-bar");
     const monitorBtn = document.getElementById("videoMonitorBtn");
@@ -7878,20 +8259,21 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const state = { recorder: null, audioSession: null, raf: 0, cancelled: false, monitorOn: false, backgrounded: false, visHandler: null };
     videoExportState = state;
 
+    if (modeRow) modeRow.hidden = true;
+    if (barTrack) barTrack.hidden = false;
     if (audioRow) audioRow.hidden = true;
     if (monitorBtn) {
       monitorBtn.classList.remove("active");
       monitorBtn.setAttribute("aria-pressed", "false");
     }
     if (keepHint) {
+      keepHint.hidden = false;
       keepHint.classList.remove("warn");
-      keepHint.textContent = L(
-        "录制期间请保持当前标签页在前台（约 23 秒），避免切后台导致掉帧",
-        "Keep this tab in the foreground (~23s) so frames stay smooth"
-      );
+      keepHint.textContent = isMotion
+        ? L("录制期间请保持当前标签页在前台（约 6 秒）", "Keep this tab in the foreground (~6s)")
+        : L("录制期间请保持当前标签页在前台（约 23 秒），避免切后台导致掉帧", "Keep this tab in the foreground (~23s) so frames stay smooth");
     }
 
-    // 监听切后台事件，提醒用户切走标签页可能导致 rAF 降频掉帧
     let hiddenAt = 0;
     state.visHandler = () => {
       if (state.cancelled) return;
@@ -7914,10 +8296,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     modal.setAttribute("aria-hidden", "false");
     fillEl.style.width = "0%";
     statusEl.textContent = hasStoryBgm()
-      ? L("正在准备高清海报、9:16 离屏画布与温情配乐音效…", "Preparing HD poster, 9:16 canvas & soundtrack…")
-      : L("正在准备高清海报与 9:16 离屏画布…", "Preparing HD poster & 9:16 offscreen canvas…");
+      ? L("正在准备高清画布与配乐音效…", "Preparing HD canvas & soundtrack…")
+      : L("正在准备 1080p 离屏画布…", "Preparing 1080p offscreen canvas…");
 
-    // 生成经典 3:4 紧凑海报图用于短视频结尾定格，保持画面比例不变形
     const posterUrl = renderPosterCanvas("3:4", currentTheme, { includeInsights: false });
     const posterImg = new Image();
     posterImg.onload = async () => {
@@ -7929,7 +8310,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       const offCtx = offCanvas.getContext("2d");
       const P = PALETTES[currentTheme] || PALETTES.cyber;
       const d = getData();
-      const totalMs = VIDEO_TOTAL_MS;
+      const totalMs = isMotion ? MOTION_POSTER_TOTAL_MS : VIDEO_TOTAL_MS;
 
       let audioSession = { stream: null, audioTracks: [], hasAudio: false, start() {}, stop() {}, setMonitor() {}, getLevels() { return []; } };
       if (audioEngine && typeof audioEngine.createVideoAudioSession === "function") {
@@ -7937,7 +8318,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
           audioSession = await audioEngine.createVideoAudioSession(
             window.__AI_WRAPPED_BGM_URI__,
             totalMs,
-            { sceneDurationsMs: VIDEO_SCENES_MS, enableSfx: true }
+            isMotion
+              ? { mode: "motion-poster", enableSfx: true }
+              : { sceneDurationsMs: VIDEO_SCENES_MS, enableSfx: true }
           );
         } catch (_) {
           audioSession = { stream: null, audioTracks: [], hasAudio: false, start() {}, stop() {}, setMonitor() {}, getLevels() { return []; } };
@@ -7981,7 +8364,6 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
             )
           : new MediaRecorder(recordStream);
       } catch (_) {
-        // 双轨构造失败时平滑回退纯视频轨，确保导出不崩溃
         if (hasMuxedAudio) {
           try { audioSession.stop(); } catch (__) {}
           hasMuxedAudio = false;
@@ -8018,16 +8400,19 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         const blob = new Blob(chunks, { type: blobType });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
-        a.download = `ai-year-report-${year}-9x16${isEn() ? "-en" : ""}.${ext}`;
+        const modeTag = isMotion ? "motion-6s" : "recap-23s";
+        a.download = `ai-year-report-${year}-${modeTag}${isEn() ? "-en" : ""}.${ext}`;
         a.href = url;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
         playUiSfx("open");
         const audioTagZh = hasMuxedAudio ? "（含配乐与音效）" : "";
         const audioTagEn = hasMuxedAudio ? " (with music & SFX)" : "";
+        const labelZh = isMotion ? "6 秒动态海报" : "23 秒完整视频";
+        const labelEn = isMotion ? "6s Motion Poster" : "23s Recap Video";
         showToast(ext === "mp4"
-          ? L(`已保存 9:16 高清 MP4 短视频${audioTagZh}`, `Saved 9:16 HD MP4 video${audioTagEn}`)
-          : L(`已保存 9:16 高清 WebM 短视频${audioTagZh}`, `Saved 9:16 HD WebM video${audioTagEn}`));
+          ? L(`已保存 ${labelZh} MP4${audioTagZh}`, `Saved ${labelEn} MP4${audioTagEn}`)
+          : L(`已保存 ${labelZh} WebM${audioTagZh}`, `Saved ${labelEn} WebM${audioTagEn}`));
       };
 
       const startAt = performance.now();
@@ -8040,9 +8425,12 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       function renderLoop(now) {
         if (state.cancelled) return;
         const elapsed = Math.min(totalMs, now - startAt);
-        drawStoryVideoFrame(offCtx, W, H, elapsed, totalMs, P, d, posterImg);
+        if (isMotion) {
+          drawMotionPosterFrame(offCtx, W, H, elapsed, totalMs, P, d, posterImg);
+        } else {
+          drawStoryVideoFrame(offCtx, W, H, elapsed, totalMs, P, d, posterImg);
+        }
 
-        // 缩略预览画布隔帧刷新，把主线程算力优先留给 1080x1920 主录制编码
         if ((frameIdx & 1) === 0 || elapsed >= totalMs) {
           prevCtx.clearRect(0, 0, prevCanvas.width, prevCanvas.height);
           prevCtx.drawImage(offCanvas, 0, 0, prevCanvas.width, prevCanvas.height);
@@ -8061,12 +8449,12 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         fillEl.style.width = pct + "%";
         statusEl.textContent = hasMuxedAudio
           ? L(
-              `正在本地合成 9:16 竖屏短视频（含配乐与音效）${pct}%（约 ${secLeft} 秒）· 100% 离线`,
-              `Rendering 9:16 vertical video (with music & SFX) ${pct}% (~${secLeft}s left) · 100% offline`
+              `正在本地合成 ${isMotion ? "6 秒动态海报" : "23 秒完整视频"}（含配乐与音效）${pct}%（约 ${secLeft} 秒）`,
+              `Rendering ${isMotion ? "6s Motion Poster" : "23s Recap Video"} (with music & SFX) ${pct}% (~${secLeft}s left)`
             )
           : L(
-              `正在本地合成 9:16 竖屏短视频 ${pct}%（约 ${secLeft} 秒）· 100% 离线`,
-              `Rendering 9:16 vertical video ${pct}% (~${secLeft}s left) · 100% offline`
+              `正在本地合成 ${isMotion ? "6 秒动态海报" : "23 秒完整视频"} ${pct}%（约 ${secLeft} 秒）`,
+              `Rendering ${isMotion ? "6s Motion Poster" : "23s Recap Video"} ${pct}% (~${secLeft}s left)`
             );
 
         if (elapsed >= totalMs) {
@@ -8189,9 +8577,30 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const videoTitle = document.getElementById("videoModalTitle");
     if (videoTitle) {
       videoTitle.textContent = hasStoryBgm()
-        ? L("本地离线合成 9:16 竖屏短视频（含配乐与音效）", "Render 9:16 Vertical Video Locally (With Music & SFX)")
-        : L("本地离线合成 9:16 竖屏短视频", "Render 9:16 Vertical Video Locally");
+        ? L("本地离线合成 9:16 竖屏视频（含配乐与音效）", "Render 9:16 Vertical Video Locally (With Music & SFX)")
+        : L("本地离线合成 9:16 竖屏视频", "Render 9:16 Vertical Video Locally");
     }
+    const recapModeBtn = document.getElementById("videoModeRecapBtn");
+    const motionModeBtn = document.getElementById("videoModeMotionBtn");
+    const startVideoBtn = document.getElementById("startVideoBtn");
+    if (recapModeBtn) recapModeBtn.textContent = L("完整回顾 (23s)", "Full Recap (23s)");
+    if (motionModeBtn) motionModeBtn.textContent = L("动态海报 (6s)", "Motion Poster (6s)");
+    if (startVideoBtn) startVideoBtn.textContent = L("开始合成", "Render Video");
+    const ecTitle = document.getElementById("exportCurrentTitle");
+    const ecSub = document.getElementById("exportCurrentSub");
+    if (ecTitle) ecTitle.textContent = L("保存当前海报", "Save Current Poster");
+    if (ecSub) ecSub.textContent = isTwoPage
+      ? L(`导出 ${currentRatio} 双页高清 PNG`, `Download ${currentRatio} 2-page HD PNGs`)
+      : L(`导出 ${currentRatio} 高清 PNG`, `Download ${currentRatio} HD PNG`);
+    const cmbTitle = document.getElementById("exportCombinedTitle");
+    const cmbSub = document.getElementById("exportCombinedSub");
+    if (cmbTitle) cmbTitle.textContent = L("合并双页长图", "Save Combined Poster");
+    if (cmbSub) cmbSub.textContent = L("P1 报告 + P2 画像无缝拼为 1 张", "Stitch P1 Report + P2 Profile into 1 HD PNG");
+    const spTitle = document.getElementById("exportStoryPackTitle");
+    const spSub = document.getElementById("exportStoryPackSub");
+    if (spTitle) spTitle.textContent = L("导出故事套图 (ZIP)", "Export Story Pack (ZIP)");
+    if (spSub) spSub.textContent = L("6 张 3:4 故事分镜 + 双页海报（共 8 张）", "6 3:4 Story Slides + P1 & P2 Posters (8 PNGs)");
+    syncVideoModeUi();
     const vuLbl = document.getElementById("videoVuLabel");
     if (vuLbl) vuLbl.textContent = L("配乐与音效混流中", "Music & SFX Live Mix");
     const monLbl = document.getElementById("videoMonitorLabel");
@@ -8199,11 +8608,11 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const keepHint = document.getElementById("videoKeepHint");
     if (keepHint && !keepHint.classList.contains("warn")) {
       keepHint.textContent = L(
-        "录制期间请保持当前标签页在前台（约 23 秒），避免切后台导致掉帧",
-        "Keep this tab in the foreground (~23s) so frames stay smooth"
+        "录制期间请保持当前标签页在前台，避免切后台导致掉帧",
+        "Keep this tab in the foreground so frames stay smooth"
       );
     }
-    document.getElementById("cancelVideoBtn").textContent = L("取消", "Cancel");
+    document.getElementById("cancelVideoBtn").textContent = L("关闭", "Close");
   }
 
   function refreshPreview() {
@@ -8420,14 +8829,285 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       showToast(isEn() ? "Switched to English UI & Poster" : "已切换为中文界面与海报");
     });
   }
+  // ===== 纯离线零依赖 ZIP 打包器（PKZIP STORE + CRC32）与扩展媒体导出 =====
+  const CRC32_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32Bytes(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    }
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function dataUrlToBytes(dataUrl) {
+    const comma = String(dataUrl || "").indexOf(",");
+    if (comma < 0) return new Uint8Array(0);
+    const bin = atob(dataUrl.slice(comma + 1));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function buildStoreZip(entries) {
+    const encoder = typeof TextEncoder === "function" ? new TextEncoder() : null;
+    const encodeUtf8 = (s) => {
+      if (encoder) return encoder.encode(s);
+      const arr = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) arr[i] = s.charCodeAt(i) & 0xFF;
+      return arr;
+    };
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    entries.forEach(({ name, data }) => {
+      const nameBytes = encodeUtf8(name);
+      const crc = crc32Bytes(data);
+      const size = data.length;
+
+      const lh = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, size, true);
+      lv.setUint32(22, size, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lh.set(nameBytes, 30);
+      localParts.push(lh, data);
+
+      const ch = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, size, true);
+      cv.setUint32(24, size, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+      centralParts.push(ch);
+
+      offset += lh.length + size;
+    });
+
+    const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+
+    return new Blob([...localParts, ...centralParts, eocd], { type: "application/zip" });
+  }
+
+  function loadImageAsync(src) {
+    return new Promise((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = reject;
+      im.src = src;
+    });
+  }
+
+  async function downloadCombinedPoster() {
+    try {
+      const langSuffix = isEn() ? "-en" : "";
+      const url1 = renderPosterCanvas("3:4", currentTheme, { includeInsights: false });
+      const url2 = renderInsightsPageCanvas("3:4", currentTheme);
+      const [im1, im2] = await Promise.all([loadImageAsync(url1), loadImageAsync(url2)]);
+      const W = im1.width;
+      const H = im1.height + im2.height;
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext("2d");
+      const P = PALETTES[currentTheme] || PALETTES.cyber;
+      ctx.fillStyle = P.bg1;
+      ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(im1, 0, 0);
+      ctx.drawImage(im2, 0, im1.height);
+      // 柔和分隔过渡线
+      const divG = ctx.createLinearGradient(64, im1.height, W - 64, im1.height);
+      divG.addColorStop(0, "transparent");
+      divG.addColorStop(0.5, P.border);
+      divG.addColorStop(1, "transparent");
+      ctx.fillStyle = divG;
+      ctx.fillRect(64, im1.height - 1, W - 128, 2);
+
+      const a = document.createElement("a");
+      a.download = `ai-year-report-${year}-combined${langSuffix}.png`;
+      a.href = c.toDataURL("image/png");
+      a.click();
+      showToast(L("已保存合并双页高清长图 PNG", "Saved combined 2-page HD PNG"));
+    } catch (_) {
+      showToast(L("合并导出失败，请重试", "Combined export failed, please retry"));
+    }
+  }
+
+  async function exportStoryPackZip() {
+    try {
+      showToast(L("正在离线打包 8 张 3:4 高清套图…", "Packaging 8 HD 3:4 PNGs offline…"));
+      await new Promise(r => setTimeout(r, 30));
+      const P = PALETTES[currentTheme] || PALETTES.cyber;
+      const d = getData();
+      const langSuffix = isEn() ? "-en" : "";
+
+      const srcW = 1080, srcH = 1920;
+      const srcCanvas = document.createElement("canvas");
+      srcCanvas.width = srcW;
+      srcCanvas.height = srcH;
+      const sctx = srcCanvas.getContext("2d");
+
+      const outW = 1200, outH = 1600;
+      const outCanvas = document.createElement("canvas");
+      outCanvas.width = outW;
+      outCanvas.height = outH;
+      const octx = outCanvas.getContext("2d");
+
+      const slideNames = [
+        "01-days-together",
+        "02-total-tokens",
+        "03-top-model",
+        "04-late-night",
+        "05-ai-vibe",
+        "06-year-summary"
+      ];
+      const entries = [];
+      let accMs = 0;
+      for (let si = 0; si < 6; si++) {
+        const dur = VIDEO_SCENES_MS[si] || 3200;
+        // 取每幕完全落定后的黄金静态帧（约 1.85s 处）
+        const sampleMs = accMs + Math.min(dur - 450, 1850);
+        drawStoryVideoFrame(sctx, srcW, srcH, sampleMs, VIDEO_TOTAL_MS, P, d, null);
+
+        // 铺满同色极光背景，再无裁切居中嵌合 1080x1560 完整分镜区至 1200x1600（标准 3:4）
+        const bg = octx.createLinearGradient(0, 0, outW, outH);
+        bg.addColorStop(0, P.bg1);
+        bg.addColorStop(1, P.bg2);
+        octx.fillStyle = bg;
+        octx.fillRect(0, 0, outW, outH);
+
+        const g1 = octx.createRadialGradient(outW * 0.2, outH * 0.14, 20, outW * 0.2, outH * 0.14, outW * 0.72);
+        g1.addColorStop(0, P.glow1); g1.addColorStop(1, "transparent");
+        octx.fillStyle = g1; octx.fillRect(0, 0, outW, outH);
+
+        const g2 = octx.createRadialGradient(outW * 0.82, outH * 0.86, 20, outW * 0.82, outH * 0.86, outW * 0.68);
+        g2.addColorStop(0, P.glow2); g2.addColorStop(1, "transparent");
+        octx.fillStyle = g2; octx.fillRect(0, 0, outW, outH);
+
+        octx.drawImage(srcCanvas, 0, 210, 1080, 1560, 60, 20, 1080, 1560);
+        entries.push({
+          name: `${slideNames[si]}${langSuffix}.png`,
+          data: dataUrlToBytes(outCanvas.toDataURL("image/png"))
+        });
+        accMs += dur;
+      }
+
+      const p1Url = renderPosterCanvas("3:4", currentTheme, { includeInsights: false });
+      const p2Url = renderInsightsPageCanvas("3:4", currentTheme);
+      entries.push({ name: `07-annual-report-p1${langSuffix}.png`, data: dataUrlToBytes(p1Url) });
+      entries.push({ name: `08-usage-profile-p2${langSuffix}.png`, data: dataUrlToBytes(p2Url) });
+
+      const zipBlob = buildStoreZip(entries);
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement("a");
+      a.download = `ai-year-report-${year}-story-pack${langSuffix}.zip`;
+      a.href = url;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      playUiSfx("open");
+      showToast(L("已导出故事套图 ZIP（8 张高清 PNG）", "Exported Story Pack ZIP (8 HD PNGs)"));
+    } catch (_) {
+      showToast(L("套图打包失败，请重试", "Story pack export failed, please retry"));
+    }
+  }
+
+  function closeExportMenu() {
+    const menu = document.getElementById("exportMenu");
+    const btn = document.getElementById("exportMenuBtn");
+    if (menu) menu.classList.remove("open");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+
+  const exportMenuBtn = document.getElementById("exportMenuBtn");
+  const exportMenu = document.getElementById("exportMenu");
+  if (exportMenuBtn && exportMenu) {
+    exportMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      playUiSfx("tap");
+      const open = exportMenu.classList.toggle("open");
+      exportMenuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    document.addEventListener("click", (e) => {
+      const wrap = document.getElementById("exportSplitWrap");
+      if (wrap && !wrap.contains(e.target)) closeExportMenu();
+    });
+  }
+  const exportCurrentItem = document.getElementById("exportCurrentItem");
+  if (exportCurrentItem) {
+    exportCurrentItem.addEventListener("click", () => {
+      closeExportMenu();
+      playUiSfx("open");
+      downloadRatio(currentRatio);
+    });
+  }
+  const exportCombinedItem = document.getElementById("exportCombinedItem");
+  if (exportCombinedItem) {
+    exportCombinedItem.addEventListener("click", () => {
+      closeExportMenu();
+      playUiSfx("open");
+      downloadCombinedPoster();
+    });
+  }
+  const exportStoryPackItem = document.getElementById("exportStoryPackItem");
+  if (exportStoryPackItem) {
+    exportStoryPackItem.addEventListener("click", () => {
+      closeExportMenu();
+      exportStoryPackZip();
+    });
+  }
+
   document.getElementById("playStoryBtn").addEventListener("click", () => {
     playUiSfx("open");
     openStoryMode(0, { autoSound: true });
   });
   document.getElementById("exportVideoBtn").addEventListener("click", () => {
     playUiSfx("open");
-    startVideoExport();
+    openVideoModal();
   });
+  document.querySelectorAll("[data-video-mode]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (videoExportState) return;
+      playUiSfx("tap");
+      selectedVideoMode = btn.getAttribute("data-video-mode") || "recap";
+      syncVideoModeUi();
+      renderVideoIdlePreview();
+    });
+  });
+  const startVideoBtn = document.getElementById("startVideoBtn");
+  if (startVideoBtn) {
+    startVideoBtn.addEventListener("click", () => {
+      playUiSfx("open");
+      startVideoExport(selectedVideoMode);
+    });
+  }
   document.getElementById("copyShareBtn").addEventListener("click", () => {
     playUiSfx("soft");
     openShareModal(isEn() ? "en" : "zh");
@@ -8605,10 +9285,11 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   const THEME_KEYS = ["cyber", "obsidian", "netease", "light", "terminal"];
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      closeExportMenu();
       closeLightbox();
       if (storyOpen) closeStoryMode();
       closeShareModal();
-      if (videoExportState) cancelVideoExport();
+      cancelVideoExport();
       return;
     }
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
