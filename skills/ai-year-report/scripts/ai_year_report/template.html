@@ -191,34 +191,64 @@
     position: absolute;
     z-index: 1;
     border-radius: 999px;
-    filter: blur(60px);
+    filter: blur(72px);
     pointer-events: none;
-    opacity: 0.56;
-    animation: storyFloat 9s ease-in-out infinite alternate;
+    opacity: 0.58;
+    transition: background 700ms ease, transform 900ms cubic-bezier(0.22, 1, 0.36, 1), opacity 600ms ease;
+    animation: storyFloat 10s ease-in-out infinite alternate;
   }
   .story-orb.orb-a {
-    width: 290px; height: 290px;
-    top: -80px; left: -70px;
+    width: 320px; height: 320px;
+    top: -100px; left: -80px;
     background: var(--story-glow1, rgba(56, 189, 248, 0.34));
   }
   .story-orb.orb-b {
-    width: 270px; height: 270px;
-    bottom: -70px; right: -70px;
+    width: 300px; height: 300px;
+    bottom: -90px; right: -80px;
     background: var(--story-glow2, rgba(244, 114, 182, 0.28));
-    animation-delay: -4s;
+    animation-delay: -4.5s;
   }
-  .story-grid-bg {
+  /* 电影级柔和暗角与微胶片呼吸层（取代廉价网格背景） */
+  .story-vignette {
     position: absolute;
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    opacity: 0.08;
-    background-image:
-      linear-gradient(to right, var(--story-grid, rgba(255,255,255,0.12)) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--story-grid, rgba(255,255,255,0.12)) 1px, transparent 1px);
-    background-size: 32px 32px;
-    mask-image: radial-gradient(circle at 50% 42%, black 25%, transparent 80%);
-    -webkit-mask-image: radial-gradient(circle at 50% 42%, black 25%, transparent 80%);
+    background:
+      radial-gradient(ellipse 85% 68% at 50% 48%, transparent 32%, var(--story-vignette, rgba(2, 5, 14, 0.56)) 100%);
+  }
+  /* 阅读区智能景深护城河：轻柔压低正文背后的杂乱星点，保证 AAA 级清晰度 */
+  .story-read-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 88% 58% at 50% 50%,
+      var(--story-scrim-core, rgba(4, 8, 20, 0.52)) 0%,
+      var(--story-scrim-mid, rgba(4, 8, 20, 0.24)) 54%,
+      transparent 86%
+    );
+  }
+  /* 电影级水平变形扫光（每次大字结晶落定时划过，极具高级感与视觉冲击力） */
+  .story-lens-flare {
+    position: absolute;
+    left: -30%;
+    right: -30%;
+    top: 33%;
+    height: 68px;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    mix-blend-mode: var(--story-flare-blend, screen);
+    background:
+      linear-gradient(180deg, transparent 44%, rgba(255, 255, 255, 0.72) 50%, transparent 56%),
+      radial-gradient(ellipse 46% 36% at 50% 50%, var(--story-flare, rgba(56, 189, 248, 0.52)) 0%, transparent 72%);
+    filter: blur(4px);
+    transform: translateX(-42%) scaleY(0.55);
+  }
+  .story-lens-flare.flash {
+    animation: storyFlareSweep 820ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   .story-3d-canvas {
     position: absolute;
@@ -232,37 +262,50 @@
 
   @keyframes storyFloat {
     0% { transform: translate(0, 0) scale(1); }
-    100% { transform: translate(26px, 22px) scale(1.14); }
+    100% { transform: translate(24px, 20px) scale(1.12); }
+  }
+  @keyframes storyFlareSweep {
+    0% { opacity: 0; transform: translateX(-48%) scaleY(0.4); }
+    26% { opacity: 0.82; transform: translateX(-2%) scaleY(1.0); }
+    60% { opacity: 0.36; transform: translateX(26%) scaleY(0.7); }
+    100% { opacity: 0; transform: translateX(56%) scaleY(0.3); }
   }
   @keyframes storyRise {
-    0% { opacity: 0; transform: translateY(12px); }
+    0% { opacity: 0; transform: translateY(14px); }
     100% { opacity: 1; transform: translateY(0); }
   }
+  @keyframes storyCardIn {
+    0% { opacity: 0; transform: translateY(18px) scale(0.985); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
   @keyframes storyPop {
-    0% { opacity: 0; transform: scale(0.86); }
+    0% { opacity: 0; transform: scale(0.92); }
     100% { opacity: 1; transform: scale(1); }
   }
   @keyframes storyForge {
     0% {
       opacity: 0;
-      filter: blur(2.2px) brightness(1.42);
+      transform: scale(1.03);
+      filter: blur(2.4px) brightness(1.38);
       -webkit-mask-position: 100% 0;
       mask-position: 100% 0;
     }
-    18% {
+    24% {
       opacity: 1;
-      filter: blur(1.0px) brightness(1.22);
+      transform: scale(1.006);
+      filter: blur(0.8px) brightness(1.18);
     }
     100% {
       opacity: 1;
+      transform: scale(1);
       filter: blur(0) brightness(1);
       -webkit-mask-position: 0% 0;
       mask-position: 0% 0;
     }
   }
   @keyframes cueFloat {
-    0%, 100% { transform: translateY(0); opacity: 0.78; }
-    50% { transform: translateY(-5px); opacity: 1; }
+    0%, 100% { transform: translateY(0); opacity: 0.84; }
+    50% { transform: translateY(-4px); opacity: 1; }
   }
   @keyframes storyBarGrow {
     0% { transform: scaleX(0); }
@@ -273,7 +316,7 @@
     100% { transform: scaleY(1); }
   }
   .story-overlay {
-    transition: opacity 360ms ease, transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 380ms ease, transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .story-overlay.dissolving {
     opacity: 0;
@@ -284,7 +327,7 @@
   .story-top {
     position: relative;
     z-index: 6;
-    padding: 14px 16px 8px;
+    padding: 14px 16px 6px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -297,7 +340,7 @@
   .story-seg {
     height: 3.5px;
     border-radius: 999px;
-    background: rgba(148, 163, 184, 0.28);
+    background: rgba(148, 163, 184, 0.24);
     overflow: hidden;
     cursor: pointer;
   }
@@ -306,9 +349,10 @@
     height: 100%;
     border-radius: inherit;
     background: var(--story-a1, #38bdf8);
+    box-shadow: 0 0 8px var(--story-a1, #38bdf8);
     transition: width 60ms linear;
   }
-  .story-seg.done .story-seg-fill { width: 100% !important; transition: none; }
+  .story-seg.done .story-seg-fill { width: 100% !important; transition: none; box-shadow: none; }
 
   .story-head {
     display: flex;
@@ -319,7 +363,7 @@
   .story-brand {
     font-size: 10.5px;
     font-weight: 800;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     white-space: nowrap;
     color: var(--story-muted, #94a3b8);
@@ -327,25 +371,28 @@
   .story-actions {
     display: flex;
     align-items: center;
-    gap: 3px;
+    gap: 4px;
     flex-shrink: 0;
   }
   .story-icon-btn {
-    padding: 4px 7px;
+    padding: 4px 8px;
     font-size: 10.5px;
+    font-weight: 700;
     border-radius: 999px;
-    background: var(--story-pill, rgba(255,255,255,0.10));
+    background: var(--story-pill, rgba(15,23,42,0.52));
     border: 1px solid var(--story-glass-border, rgba(148,163,184,0.22));
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     color: var(--story-text, #ffffff);
+    transition: transform 140ms ease, background 180ms ease, border-color 180ms ease;
   }
+  .story-icon-btn:active { transform: scale(0.95); }
 
   .story-body {
     position: relative;
     z-index: 4;
     flex: 1;
-    padding: 12px 24px 28px;
+    padding: 8px 22px 24px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -366,61 +413,123 @@
 
   .s-anim {
     opacity: 0;
-    animation: storyRise 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: storyRise 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     animation-delay: var(--d, 0ms);
+  }
+  .s-card-anim {
+    opacity: 0;
+    animation: storyCardIn 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--d, 640ms);
   }
   .s-pop {
     opacity: 0;
-    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 38%, transparent 56%, transparent 100%);
-    mask-image: linear-gradient(90deg, #000 0%, #000 38%, transparent 56%, transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 40%, transparent 56%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 40%, transparent 56%, transparent 100%);
     -webkit-mask-size: 280% 100%;
     mask-size: 280% 100%;
     -webkit-mask-repeat: no-repeat;
     mask-repeat: no-repeat;
     -webkit-mask-position: 100% 0;
     mask-position: 100% 0;
-    animation: storyForge 760ms cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
-    animation-delay: var(--d, 620ms);
+    animation: storyForge 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--d, 420ms);
   }
   .story-body.exiting .s-mega {
     opacity: 0 !important;
-    filter: blur(3.5px) brightness(1.35);
-    transition: opacity 210ms ease-out, filter 210ms ease-out;
+    filter: blur(3.5px) brightness(1.32);
+    transition: opacity 200ms ease-out, filter 200ms ease-out;
   }
   .story-body.exiting > :not(.s-mega) {
     opacity: 0 !important;
     transform: translateY(8px);
-    transition: opacity 180ms ease-out, transform 180ms ease-out;
+    transition: opacity 170ms ease-out, transform 170ms ease-out;
   }
   .story-body.settled .s-anim,
-  .story-body.settled .s-pop {
+  .story-body.settled .s-card-anim,
+  .story-body.settled .s-pop,
+  .story-body.settled .s-bar-fill,
+  .story-body.settled .s-spec-bar {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
     -webkit-mask-image: none !important;
     mask-image: none !important;
   }
+  .s-chapter-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .s-chapter-idx {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--story-a1, #38bdf8);
+    font-variant-numeric: tabular-nums;
+  }
+  .s-chapter-line {
+    width: 18px;
+    height: 1.5px;
+    border-radius: 2px;
+    background: var(--story-a1, #38bdf8);
+    opacity: 0.72;
+  }
+  .s-chapter-name {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--story-muted, #94a3b8);
+  }
+  /* 精致通透磨砂数据舞台：与 3D 星空形成清晰景深分层，保证每个数字 100% 锐利易读 */
+  .s-glass-panel {
+    margin-top: 18px;
+    padding: 18px 18px 16px;
+    border-radius: 20px;
+    background: var(--story-glass, rgba(10, 16, 34, 0.62));
+    border: 1px solid var(--story-glass-border, rgba(148, 163, 184, 0.24));
+    box-shadow:
+      inset 0 1px 0 var(--story-top-light, rgba(255, 255, 255, 0.14)),
+      0 14px 36px var(--story-shadow, rgba(2, 6, 18, 0.44));
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+  }
+  .s-whisper {
+    margin-top: 16px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--story-muted, #94a3b8);
+    text-shadow: var(--story-text-shadow, 0 2px 12px rgba(3, 6, 18, 0.85));
+  }
   .s-reveal-cue {
     position: relative;
     z-index: 8;
-    margin-top: 28px;
+    margin-top: 18px;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     align-self: flex-start;
-    padding: 8px 0;
-    border: none;
-    background: transparent;
+    padding: 9px 16px 9px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--story-glass-border, rgba(148, 163, 184, 0.30));
+    background: var(--story-glass, rgba(11, 18, 38, 0.64));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     color: var(--story-a1, #38bdf8);
     font-family: inherit;
-    font-size: 15px;
+    font-size: 13.5px;
     font-weight: 800;
     letter-spacing: 0.02em;
     cursor: pointer;
-    text-shadow: var(--story-text-shadow, 0 2px 18px rgba(3, 6, 18, 0.9));
-    animation: cueFloat 2.1s ease-in-out infinite;
+    box-shadow: inset 0 1px 0 var(--story-top-light, rgba(255,255,255,0.14)), 0 8px 24px var(--story-shadow, rgba(2, 6, 18, 0.4));
+    animation: cueFloat 2.4s ease-in-out infinite;
+    transition: transform 160ms ease, border-color 180ms ease;
   }
-  .s-reveal-cue:hover { opacity: 1; }
+  .s-reveal-cue:hover { opacity: 1; border-color: var(--story-a1, #38bdf8); }
+  .s-reveal-cue:active { transform: scale(0.97); }
   .s-reveal-arrow {
     display: inline-flex;
     align-items: center;
@@ -428,19 +537,20 @@
     width: 22px;
     height: 22px;
     border-radius: 999px;
-    border: 1.5px solid currentColor;
+    background: var(--story-a1, #38bdf8);
+    color: #04070f;
     font-size: 12px;
+    font-weight: 900;
     line-height: 1;
   }
 
   .s-kicker {
-    font-size: 17px;
+    font-size: 15.5px;
     line-height: 1.3;
     font-weight: 800;
-    color: var(--story-text, #ffffff);
-    opacity: 0.88;
-    letter-spacing: 0.01em;
-    margin-bottom: 6px;
+    color: var(--story-sub, #e2e8f0);
+    letter-spacing: 0.015em;
+    margin-bottom: 4px;
     text-shadow: var(--story-text-shadow, 0 2px 18px rgba(3, 6, 18, 0.85));
   }
   .s-title {
@@ -452,26 +562,26 @@
     text-shadow: var(--story-text-shadow, 0 2px 20px rgba(3, 6, 18, 0.85));
   }
   .s-sub {
-    font-size: 17px;
-    line-height: 1.45;
-    font-weight: 800;
+    font-size: 15.5px;
+    line-height: 1.48;
+    font-weight: 700;
     color: var(--story-sub, #e2e8f0);
     margin-top: 8px;
     text-shadow: var(--story-text-shadow, 0 2px 16px rgba(3, 6, 18, 0.85));
   }
   .s-mega {
-    font-size: 68px;
-    line-height: 1.0;
+    font-size: 66px;
+    line-height: 1.02;
     font-weight: 900;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.035em;
     color: var(--story-a1, #38bdf8);
-    margin: 4px 0 4px;
+    margin: 2px 0 4px;
     font-variant-numeric: tabular-nums;
-    text-shadow: var(--story-mega-shadow, 0 4px 30px rgba(3, 6, 18, 0.88));
+    text-shadow: var(--story-mega-shadow, 0 6px 32px rgba(3, 6, 18, 0.92));
   }
   .s-mega.accent2 { color: var(--story-a2, #fb7185); }
   .s-mega-unit {
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 800;
     margin-left: 6px;
     letter-spacing: 0;
@@ -480,56 +590,53 @@
   .s-divider {
     height: 1px;
     width: 100%;
-    margin: 22px 0 20px;
-    background: linear-gradient(90deg, var(--story-glass-border, rgba(148,163,184,0.34)), transparent 88%);
+    margin: 14px 0 13px;
+    background: linear-gradient(90deg, var(--story-glass-border, rgba(148,163,184,0.32)), transparent 92%);
   }
   .s-metrics {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px 18px;
+    gap: 16px 14px;
   }
   .s-metric {
     min-width: 0;
   }
   .s-metric-val {
-    font-size: 38px;
-    line-height: 1.05;
+    font-size: 31px;
+    line-height: 1.08;
     font-weight: 900;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.025em;
     color: var(--story-text, #ffffff);
     font-variant-numeric: tabular-nums;
-    text-shadow: var(--story-mega-shadow, 0 4px 26px rgba(3, 6, 18, 0.86));
   }
   .s-metric-val.a1 { color: var(--story-a1, #38bdf8); }
   .s-metric-val.a2 { color: var(--story-a2, #fb7185); }
   .s-metric-lbl {
-    font-size: 15px;
-    font-weight: 800;
-    color: var(--story-sub, #e2e8f0);
-    margin-top: 7px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--story-muted, #94a3b8);
+    margin-top: 5px;
     letter-spacing: 0.01em;
-    text-shadow: var(--story-text-shadow, 0 2px 14px rgba(3, 6, 18, 0.86));
   }
   .s-bars {
     display: flex;
     flex-direction: column;
-    gap: 15px;
-    margin-top: 22px;
+    gap: 13px;
+    margin-top: 2px;
   }
   .s-bar-row { margin-top: 0; }
   .s-bar-meta {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    font-size: 16px;
-    font-weight: 900;
-    margin-bottom: 7px;
-    text-shadow: var(--story-text-shadow, 0 2px 14px rgba(3, 6, 18, 0.85));
+    font-size: 14.5px;
+    font-weight: 800;
+    margin-bottom: 6px;
   }
   .s-bar-track {
-    height: 8px;
+    height: 7px;
     border-radius: 999px;
-    background: rgba(148, 163, 184, 0.18);
+    background: rgba(148, 163, 184, 0.16);
     overflow: hidden;
   }
   .s-bar-fill {
@@ -537,15 +644,15 @@
     border-radius: inherit;
     transform-origin: left center;
     transform: scaleX(0);
-    animation: storyBarGrow 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: storyBarGrow 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     animation-delay: var(--d, 160ms);
   }
   .s-spectrum {
     display: flex;
     align-items: flex-end;
     gap: 3px;
-    height: 82px;
-    margin-top: 20px;
+    height: 74px;
+    margin-top: 4px;
   }
   .s-spec-bar {
     flex: 1;
@@ -553,7 +660,7 @@
     border-radius: 3px 3px 1px 1px;
     transform-origin: bottom center;
     transform: scaleY(0);
-    animation: storyColGrow 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: storyColGrow 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     animation-delay: var(--d, 150ms);
   }
   .s-spec-axis {
@@ -563,46 +670,55 @@
     font-weight: 700;
     color: var(--story-muted, #94a3b8);
     margin-top: 6px;
-    text-shadow: var(--story-text-shadow, 0 1px 10px rgba(3, 6, 18, 0.8));
   }
   @media (prefers-reduced-motion: reduce) {
-    .s-anim, .s-pop { opacity: 1; animation: none; transform: none; }
+    .s-anim, .s-card-anim, .s-pop { opacity: 1; animation: none; transform: none; }
     .s-bar-fill { transform: scaleX(1); animation: none; }
     .s-spec-bar { transform: scaleY(1); animation: none; }
-    .story-orb { animation: none; }
+    .story-orb, .story-lens-flare { animation: none; }
   }
   .s-inline-list {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 6px 14px;
-    font-size: 14px;
-    font-weight: 800;
-    line-height: 1.5;
+    align-items: center;
+    gap: 6px 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.45;
     color: var(--story-sub, #e2e8f0);
-    margin-top: 8px;
-    text-shadow: var(--story-text-shadow, 0 2px 14px rgba(3, 6, 18, 0.85));
+    margin-top: 6px;
   }
   .s-inline-item {
     white-space: nowrap;
   }
+  .s-badge-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--story-text, #ffffff);
+    background: var(--story-pill, rgba(255, 255, 255, 0.08));
+    border: 1px solid var(--story-glass-border, rgba(148, 163, 184, 0.22));
+    white-space: nowrap;
+  }
   .s-catchphrase {
-    font-size: 40px;
-    line-height: 1.12;
+    font-size: 32px;
+    line-height: 1.18;
     font-weight: 900;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.02em;
     color: var(--story-a2, #fb7185);
-    text-shadow: var(--story-mega-shadow, 0 4px 28px rgba(3, 6, 18, 0.88));
   }
   .s-roast-quote {
-    border-left: 3.5px solid var(--story-a1, #38bdf8);
-    padding: 2px 0 2px 16px;
-    margin-top: 20px;
-    font-size: 20px;
-    line-height: 1.5;
-    font-weight: 900;
+    border-left: 3px solid var(--story-a1, #38bdf8);
+    padding: 2px 0 2px 13px;
+    margin-bottom: 14px;
+    font-size: 15.5px;
+    line-height: 1.56;
+    font-weight: 800;
     color: var(--story-text, #ffffff);
-    text-shadow: var(--story-text-shadow, 0 2px 20px rgba(3, 6, 18, 0.88));
   }
 
   /* ===== 通用弹层（三平台文案 / 短视频导出） ===== */
@@ -757,8 +873,10 @@
   <div class="story-shell" id="storyShell">
     <div class="story-orb orb-a"></div>
     <div class="story-orb orb-b"></div>
-    <div class="story-grid-bg"></div>
+    <div class="story-vignette"></div>
     <canvas id="story3dCanvas" class="story-3d-canvas" aria-hidden="true"></canvas>
+    <div class="story-read-scrim"></div>
+    <div class="story-lens-flare" id="storyLensFlare"></div>
 
     <div class="story-top">
       <div class="story-progress" id="storyProgress"></div>
@@ -1324,17 +1442,29 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
   const NO_LINE_START = new Set(["。", "，", "！", "？", "、", "；", "：", "」", "』", "）", ")", ".", ",", "!", "?"]);
   function wrapLines(ctx, text, maxW, maxLines) {
-    const chars = Array.from(String(text || ""));
+    const rawTokens = String(text || "").match(/[A-Za-z0-9._%$:/+-]+|\s+|./gu) || [];
+    const tokens = [];
+    for (const tok of rawTokens) {
+      if (tok.length > 1 && !/^\s+$/.test(tok) && ctx.measureText(tok).width > maxW) {
+        tokens.push(...Array.from(tok));
+      } else {
+        tokens.push(tok);
+      }
+    }
     const lines = [];
     let cur = "";
-    for (const ch of chars) {
-      if (ctx.measureText(cur + ch).width > maxW && cur) {
-        if (NO_LINE_START.has(ch)) { cur += ch; continue; }
-        lines.push(cur); cur = ch;
+    for (const tok of tokens) {
+      if (!cur && /^\s+$/.test(tok)) continue;
+      if (ctx.measureText(cur + tok).width > maxW && cur) {
+        if (tok.length === 1 && NO_LINE_START.has(tok)) { cur += tok; continue; }
+        lines.push(cur.replace(/\s+$/, ""));
+        cur = /^\s+$/.test(tok) ? "" : tok;
         if (lines.length >= maxLines) break;
-      } else cur += ch;
+      } else {
+        cur += tok;
+      }
     }
-    if (cur && lines.length < maxLines) lines.push(cur);
+    if (cur.trim() && lines.length < maxLines) lines.push(cur.replace(/\s+$/, ""));
     return lines;
   }
 
@@ -2445,18 +2575,32 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     modal.setAttribute("aria-hidden", "true");
   }
 
-  // ===== 离线配乐与 Story 背景音乐控制（优先使用内嵌 bgm.m4a，无 BGM 时平滑回退轻音效） =====
+  // ===== 离线温情配乐与 D 大调电影级音效控制（BGM + 全套交互/转场/结晶/终幕 SFX） =====
   const audioEngine = window.AIYearReportAudio || null;
   const storyBgm = (audioEngine && typeof audioEngine.StoryBgmController === "function")
     ? new audioEngine.StoryBgmController(window.__AI_WRAPPED_BGM_URI__)
+    : null;
+  const storySfx = (audioEngine && typeof audioEngine.StorySfxEngine === "function")
+    ? new audioEngine.StorySfxEngine()
     : null;
   function hasStoryBgm() {
     return Boolean(audioEngine && typeof audioEngine.hasBgm === "function" && audioEngine.hasBgm(window.__AI_WRAPPED_BGM_URI__));
   }
   let storySoundOn = false;
   let storySoundPref = null;
-  let audioCtx = null;
-  const CHIME_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+  let storySfxTimers = [];
+  function clearStorySfxTimers() {
+    for (let i = 0; i < storySfxTimers.length; i++) clearTimeout(storySfxTimers[i]);
+    storySfxTimers = [];
+  }
+  function syncStoryAudioMute() {
+    if (storyBgm && hasStoryBgm()) {
+      storyBgm.setMuted(!storySoundOn);
+    }
+    if (storySfx) {
+      storySfx.setMuted(!storySoundOn);
+    }
+  }
   function syncStoryBgmPause() {
     if (!storyBgm || !hasStoryBgm()) return;
     if (storyPaused) {
@@ -2466,26 +2610,55 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       if (!storyBgm.isPlaying()) storyBgm.resume();
     }
   }
-  function playStoryChime(stepIdx) {
-    if (!storySoundOn || hasStoryBgm()) return;
+  // 主工作台轻触交互音效（温和清脆，未在 Story 显式静音时均可提供触感反馈）
+  function playUiSfx(kind) {
+    if (!storySfx || storySoundPref === false) return;
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(CHIME_NOTES[stepIdx % CHIME_NOTES.length], now);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.055, now + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.45);
+      const prevMuted = storySfx.isMuted();
+      if (prevMuted && !storyOpen) storySfx.setMuted(false);
+      storySfx.playClick(kind || "tap");
     } catch (_) {}
+  }
+  function playStorySfx(type, arg1, arg2) {
+    if (!storySfx || !storySoundOn) return;
+    try {
+      if (storySfx.isMuted()) storySfx.setMuted(false);
+      if (type === "click") storySfx.playClick(arg1 || "tap");
+      else if (type === "transition") storySfx.playTransition(arg1 == null ? 1 : arg1, arg2 || 1);
+      else if (type === "heroReveal") storySfx.playHeroReveal(arg1 || 0);
+      else if (type === "chartReveal") storySfx.playChartReveal();
+      else if (type === "countTick") storySfx.playCountTick();
+      else if (type === "finalePoster") storySfx.playFinalePoster();
+    } catch (_) {}
+  }
+  function playStoryChime(stepIdx) {
+    playStorySfx("heroReveal", stepIdx);
+  }
+  function triggerStoryLensFlare() {
+    const flare = document.getElementById("storyLensFlare");
+    if (!flare) return;
+    flare.classList.remove("flash");
+    void flare.offsetWidth;
+    flare.classList.add("flash");
+  }
+  function scheduleSlideAudioCues(idx, immediate) {
+    clearStorySfxTimers();
+    if (immediate) return;
+    // 与粒子融墨 + 变形扫光 1:1 卡点触发大字落定钟琴 + 光学闪扫
+    const tHero = setTimeout(() => {
+      if (!storyOpen || storyIndex !== idx) return;
+      triggerStoryLensFlare();
+      playStorySfx("heroReveal", idx);
+    }, 460);
+    storySfxTimers.push(tHero);
+    // 第 2 幕模型占比 & 第 3 幕 24h 频谱展开轻涟漪
+    if (idx === 2 || idx === 3) {
+      const tChart = setTimeout(() => {
+        if (!storyOpen || storyIndex !== idx) return;
+        playStorySfx("chartReveal");
+      }, 820);
+      storySfxTimers.push(tChart);
+    }
   }
 
   // ===== 纯离线 WebGL + 3D 透视粒子宇宙引擎（零外部依赖，支持无缝 Canvas2D 3D 回退） =====
@@ -3192,15 +3365,16 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     varying float v_alpha;
     varying float v_spark;
     varying float v_glyph;
+    varying float v_bokeh;
     void main() {
       float isGlyph = step(0.5, a_glyph);
       float isEdge = step(1.5, a_glyph);
-      float morphDur = isGlyph > 0.5 ? 0.86 : 1.12;
-      float stagger = isGlyph > 0.5 ? (a_xNorm * 0.16 + a_seed * 0.12) : (a_seed * 0.22);
+      float morphDur = isGlyph > 0.5 ? 0.62 : 0.96;
+      float stagger = isGlyph > 0.5 ? (a_xNorm * 0.14 + a_seed * 0.10) : (a_seed * 0.20);
       float rawP = isGlyph > 0.5
         ? clamp((u_slideElapsed / morphDur - stagger) / max(0.01, 1.0 - stagger), 0.0, 1.0)
         : clamp((u_morph - stagger) / max(0.01, 1.0 - stagger), 0.0, 1.0);
-      // 平滑五次缓动：起飞柔顺、落笔无刹车顿挫
+      // 平滑五次缓动：起飞迅捷有力、落笔精准柔顺
       float eased = rawP * rawP * rawP * (rawP * (rawP * 6.0 - 15.0) + 10.0);
       vec3 pos = mix(a_fromPos, a_toPos, eased);
 
@@ -3209,54 +3383,54 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       float sparkBoost = 0.0;
 
       if (isGlyph > 0.5) {
-        // 柔和 3D 丝带状流光轨迹，告别凌乱飞散
-        float swirlA = a_seed * 6.2831853 + a_xNorm * 3.14159265 + u_time * 1.1;
-        float swirlAmp = 0.28 * burst;
+        // 电影级 3D 流光丝带汇聚轨迹
+        float swirlA = a_seed * 6.2831853 + a_xNorm * 3.14159265 + u_time * 1.25;
+        float swirlAmp = 0.32 * burst;
         pos.x += cos(swirlA) * swirlAmp;
-        pos.y += sin(swirlA * 1.15) * swirlAmp * 0.65;
-        pos.z += ((a_seed - 0.42) * 1.45) * burst;
+        pos.y += sin(swirlA * 1.15) * swirlAmp * 0.62;
+        pos.z += ((a_seed - 0.42) * 1.55) * burst;
 
-        // 与前景羽化遮罩 1:1 同步的左到右「粒子融墨」波前（0.62s ~ 1.40s）
-        float meltStart = 0.62 + a_xNorm * 0.46;
-        float solidT = smoothstep(meltStart, meltStart + 0.36, u_slideElapsed);
+        // 与前景羽化遮罩 1:1 同步的左到右「光铸融墨」波前（0.42s ~ 1.02s）
+        float meltStart = 0.42 + a_xNorm * 0.34;
+        float solidT = smoothstep(meltStart, meltStart + 0.26, u_slideElapsed);
 
-        // 柔和的结晶扫光只出现在波前交界处
-        float wave = exp(-pow((u_slideElapsed - (meltStart + 0.12)) / 0.15, 2.0));
-        sparkBoost = wave * 0.62;
+        // 结晶波前锐利扫光（高光星芒瞬间扫过笔画）
+        float wave = exp(-pow((u_slideElapsed - (meltStart + 0.09)) / 0.12, 2.0));
+        sparkBoost = wave * 0.92;
 
-        // 连续平滑过渡：绝无 if 突变或瞬移
-        float edgeShimmer = 0.46 + 0.16 * sin(u_time * 2.6 + a_seed * 29.0);
-        float targetAlpha = isEdge > 0.5 ? edgeShimmer : 0.04;
-        glyphAlpha = mix(0.96, targetAlpha, solidT);
+        // 融墨完成后内部粒子彻底隐去，仅保留极细腻的轮廓微光，确保文字 100% 锐利干净
+        float edgeShimmer = 0.22 + 0.10 * sin(u_time * 2.4 + a_seed * 29.0);
+        float targetAlpha = isEdge > 0.5 ? edgeShimmer : 0.0;
+        glyphAlpha = mix(0.98, targetAlpha, solidT);
 
-        // 仅 26% 轮廓粒子按错峰时间从 lift=0 平缓剥离升腾，零瞬移
-        if (isEdge > 0.5 && a_seed > 0.74) {
-          float launchT = 1.12 + a_xNorm * 0.36 + (a_seed - 0.74) * 4.6;
+        // 仅 18% 轮廓粒子按错峰平缓升腾为温润余烬星火，不干扰正文阅读
+        if (isEdge > 0.5 && a_seed > 0.82) {
+          float launchT = 0.92 + a_xNorm * 0.32 + (a_seed - 0.82) * 5.2;
           float age = max(0.0, u_slideElapsed - launchT);
-          float cycle = fract(age * 0.22);
-          float liftGate = smoothstep(0.0, 0.18, age) * (1.0 - u_exit);
-          float lift = cycle * (0.28 + (a_seed - 0.74) * 0.75) * liftGate;
+          float cycle = fract(age * 0.20);
+          float liftGate = smoothstep(0.0, 0.20, age) * (1.0 - u_exit);
+          float lift = cycle * (0.26 + (a_seed - 0.82) * 0.72) * liftGate;
           pos.y += lift;
-          pos.x += sin(cycle * 4.2 + a_seed * 19.0) * 0.04 * cycle * liftGate;
-          pos.z += lift * 0.35;
-          float emberAlpha = sin(cycle * 3.14159265) * 0.62;
+          pos.x += sin(cycle * 4.0 + a_seed * 19.0) * 0.035 * cycle * liftGate;
+          pos.z += lift * 0.30;
+          float emberAlpha = sin(cycle * 3.14159265) * 0.46;
           glyphAlpha = mix(glyphAlpha, emberAlpha, liftGate);
         }
 
         // 切幕离场阶段（u_exit: 0 -> 1）：粒子在旧字原位平滑重燃，衔接下一幕丝滑飞散
         if (u_exit > 0.001) {
-          glyphAlpha = mix(glyphAlpha, 0.96, u_exit);
-          sparkBoost += u_exit * 0.32;
-          pos.z += sin(a_seed * 12.0 + a_xNorm * 6.0) * 0.08 * u_exit;
+          glyphAlpha = mix(glyphAlpha, 0.95, u_exit);
+          sparkBoost += u_exit * 0.38;
+          pos.z += sin(a_seed * 12.0 + a_xNorm * 6.0) * 0.09 * u_exit;
         }
       } else {
         float swirlA = a_seed * 6.2831853 + u_time * 1.15;
-        pos.x += cos(swirlA) * burst * 0.22;
-        pos.y += sin(swirlA * 1.35) * burst * 0.22;
-        pos.z += sin(swirlA * 0.7) * burst * 0.30;
-        float cf = 0.022 + 0.016 * a_seed;
-        float curlX = sin(pos.y * 2.1 + u_time * 0.85 + a_seed * 12.0) * cos(pos.z * 1.6 - u_time * 0.55);
-        float curlY = cos(pos.x * 2.1 - u_time * 0.78 + a_seed * 9.0) * sin(pos.z * 1.7 + u_time * 0.62);
+        pos.x += cos(swirlA) * burst * 0.26;
+        pos.y += sin(swirlA * 1.35) * burst * 0.26;
+        pos.z += sin(swirlA * 0.7) * burst * 0.36;
+        float cf = 0.022 + 0.015 * a_seed;
+        float curlX = sin(pos.y * 2.1 + u_time * 0.80 + a_seed * 12.0) * cos(pos.z * 1.6 - u_time * 0.52);
+        float curlY = cos(pos.x * 2.1 - u_time * 0.74 + a_seed * 9.0) * sin(pos.z * 1.7 + u_time * 0.58);
         pos.x += curlX * cf;
         pos.y += curlY * cf;
       }
@@ -3264,7 +3438,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       // Slide 3 深空跃迁隧道沿 Z 轴穿梭
       float tunnelFade = 1.0;
       if (isGlyph < 0.5 && u_warpMode > 0.5 && a_warp > 0.5) {
-        float zFlow = mod(pos.z + u_time * 1.55 + 3.6, 6.0) - 3.6;
+        float zFlow = mod(pos.z + u_time * 1.65 + 3.6, 6.0) - 3.6;
         pos.z = zFlow;
         tunnelFade = smoothstep(-3.6, -2.4, zFlow) * (1.0 - smoothstep(1.5, 2.4, zFlow));
       }
@@ -3283,28 +3457,37 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       // 终章揭晓：粒子向外炸散拉开星幕
       if (u_burst > 0.001) {
         float b2 = u_burst * u_burst;
-        pos.xy *= (1.0 + b2 * 2.8);
-        pos.z += b2 * (3.6 + a_seed * 2.2);
+        pos.xy *= (1.0 + b2 * 2.9);
+        pos.z += b2 * (3.8 + a_seed * 2.2);
       }
 
       vec4 worldPos = isGlyph > 0.5 ? vec4(pos, 1.0) : (u_model * vec4(pos, 1.0));
       vec4 mvPos = (isGlyph > 0.5 ? u_glyphView : u_view) * worldPos;
       gl_Position = u_proj * mvPos;
 
+      // 智能阅读区景深柔化（让正文背后的背景粒子自然虚化减光，边缘与顶部保持璀璨立体！）
+      vec2 ndc = gl_Position.xy / max(0.001, gl_Position.w);
+      float readMask = isGlyph < 0.5
+        ? smoothstep(0.95, 0.22, abs(ndc.x)) * smoothstep(0.66, 0.08, abs(ndc.y + 0.06))
+        : 0.0;
+
       float dist = max(1.15, -mvPos.z);
+      float dofBlur = isGlyph < 0.5 ? clamp(abs(dist - 4.75) * 0.34 + readMask * 0.55, 0.0, 1.0) : 0.0;
       float twinkle = isGlyph > 0.5
-        ? (0.88 + 0.12 * sin(u_time * (2.6 + a_seed * 2.2) + a_seed * 31.0))
-        : (0.74 + 0.26 * sin(u_time * (2.4 + a_seed * 3.0) + a_seed * 37.7));
-      float baseScale = isGlyph > 0.5 ? (a_size * 14.8) : (a_size * u_pointScale);
-      gl_PointSize = clamp((baseScale * u_pixelRatio) / dist * (1.0 + burst * 0.18 + sparkBoost * 0.28), 2.0 * u_pixelRatio, 64.0);
+        ? (0.90 + 0.10 * sin(u_time * (2.6 + a_seed * 2.2) + a_seed * 31.0))
+        : (0.76 + 0.24 * sin(u_time * (2.2 + a_seed * 2.8) + a_seed * 37.7));
+      float baseScale = isGlyph > 0.5 ? (a_size * 14.2) : (a_size * u_pointScale * (1.0 + dofBlur * 0.42));
+      gl_PointSize = clamp((baseScale * u_pixelRatio) / dist * (1.0 + burst * 0.22 + sparkBoost * 0.34), 2.0 * u_pixelRatio, 72.0);
 
       vec3 col = mix(a_fromCol, a_toCol, eased);
-      v_color = mix(col, vec3(1.0), clamp(sparkBoost * 0.38, 0.0, 0.62));
-      float depthFade = clamp(1.42 - (dist - 2.3) * 0.14, 0.28, 1.0);
+      v_color = mix(col, vec3(1.0), clamp(sparkBoost * 0.48, 0.0, 0.72));
+      float depthFade = clamp(1.38 - (dist - 2.3) * 0.14, 0.26, 1.0);
+      float readDim = mix(1.0, 0.34, readMask);
       float burstFade = 1.0 - smoothstep(0.55, 1.0, u_burst);
-      v_alpha = depthFade * twinkle * tunnelFade * glyphAlpha * burstFade;
-      v_spark = clamp(a_spark + sparkBoost, 0.0, 1.3);
+      v_alpha = depthFade * twinkle * tunnelFade * glyphAlpha * burstFade * readDim;
+      v_spark = clamp(a_spark * (1.0 - readMask * 0.65) + sparkBoost, 0.0, 1.45);
       v_glyph = isGlyph;
+      v_bokeh = dofBlur;
     }
   `;
 
@@ -3319,28 +3502,30 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     varying float v_alpha;
     varying float v_spark;
     varying float v_glyph;
+    varying float v_bokeh;
     void main() {
       vec2 uv = gl_PointCoord - vec2(0.5);
       float d = length(uv) * 2.0;
       if (d > 1.0) discard;
 
-      float core = exp(-d * d * (v_glyph > 0.5 ? 7.2 : 9.0));
-      float halo = pow(1.0 - d, v_glyph > 0.5 ? 2.2 : 2.5) * (v_glyph > 0.5 ? 0.52 : 0.58);
+      // 真实景深散景（DOF Bokeh）：焦外背景点呈柔和光斑，焦内星辰与文字粒子锐利晶莹
+      float sharp = mix(v_glyph > 0.5 ? 7.6 : 9.4, 2.8, v_bokeh);
+      float core = exp(-d * d * sharp);
+      float halo = pow(1.0 - d, mix(v_glyph > 0.5 ? 2.2 : 2.5, 1.45, v_bokeh)) * (v_glyph > 0.5 ? 0.50 : 0.54);
 
-      // 电影级十字星芒（高能粒子与文字结晶瞬间呈现光学星芒）
-      float flareAmt = smoothstep(0.68, 1.25, v_spark);
-      float rayH = exp(-abs(uv.y) * 24.0) * exp(-abs(uv.x) * 4.2);
-      float rayV = exp(-abs(uv.x) * 24.0) * exp(-abs(uv.y) * 4.2);
-      float starburst = (rayH + rayV) * 0.55 * flareAmt;
+      // 电影级变形镜头横向星芒（Anamorphic Lens Starburst：横向流光更修长高级）
+      float flareAmt = smoothstep(0.66, 1.28, v_spark) * (1.0 - v_bokeh * 0.7);
+      float rayH = exp(-abs(uv.y) * 26.0) * exp(-abs(uv.x) * 3.1);
+      float rayV = exp(-abs(uv.x) * 28.0) * exp(-abs(uv.y) * 5.8);
+      float starburst = (rayH * 0.78 + rayV * 0.42) * flareAmt;
 
       if (u_lightTheme > 0.5) {
-        vec3 tint = v_glyph > 0.5 ? mix(v_color * 0.58, v_color * 0.88, core) : mix(v_color * 0.76, v_color * 1.06, core);
-        float a = clamp((core * (v_glyph > 0.5 ? 0.92 : 0.88) + halo * 0.36 + starburst * 0.40) * v_alpha * (v_glyph > 0.5 ? 0.88 : 0.78), 0.0, 0.96);
+        vec3 tint = v_glyph > 0.5 ? mix(v_color * 0.55, v_color * 0.88, core) : mix(v_color * 0.74, v_color * 1.04, core);
+        float a = clamp((core * (v_glyph > 0.5 ? 0.92 : 0.82) + halo * 0.34 + starburst * 0.38) * v_alpha * (v_glyph > 0.5 ? 0.88 : 0.72), 0.0, 0.95);
         gl_FragColor = vec4(tint, a);
       } else {
-        // 匹配实心大字的纯粹霓虹色与亮度，实现零色差融墨过渡
-        vec3 glowCol = mix(v_color, vec3(1.0), clamp(core * (v_glyph > 0.5 ? 0.22 : 0.62) + starburst * 0.48, 0.0, 0.78));
-        float a = clamp((core * (v_glyph > 0.5 ? 0.76 : 0.98) + halo * (v_glyph > 0.5 ? 0.46 : 0.64) + starburst * 0.72) * v_alpha * (v_glyph > 0.5 ? 0.95 : 0.90), 0.0, 1.0);
+        vec3 glowCol = mix(v_color, vec3(1.0), clamp(core * (v_glyph > 0.5 ? 0.24 : 0.58) + starburst * 0.56, 0.0, 0.84));
+        float a = clamp((core * (v_glyph > 0.5 ? 0.78 : 0.94) + halo * (v_glyph > 0.5 ? 0.44 : 0.58) + starburst * 0.82) * v_alpha * (v_glyph > 0.5 ? 0.95 : 0.88), 0.0, 1.0);
         gl_FragColor = vec4(glowCol, a);
       }
     }
@@ -3354,8 +3539,12 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     uniform mat4 u_view;
     uniform mat4 u_model;
     varying vec3 v_col;
+    varying float v_zoneFade;
     void main() {
       gl_Position = u_proj * u_view * u_model * vec4(a_pos, 1.0);
+      vec2 ndc = gl_Position.xy / max(0.001, gl_Position.w);
+      float centerMask = smoothstep(0.92, 0.20, abs(ndc.x)) * smoothstep(0.64, 0.08, abs(ndc.y + 0.06));
+      v_zoneFade = mix(1.0, 0.22, centerMask);
       v_col = a_col;
     }
   `;
@@ -3368,8 +3557,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     #endif
     uniform float u_lineAlpha;
     varying vec3 v_col;
+    varying float v_zoneFade;
     void main() {
-      gl_FragColor = vec4(v_col, u_lineAlpha);
+      gl_FragColor = vec4(v_col, u_lineAlpha * v_zoneFade);
     }
   `;
 
@@ -3657,8 +3847,8 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         const prevElapsed = Math.max(0, (performance.now() - (this.slideStart || 0)) * 0.001);
         for (let i = 0; i < N; i++) {
           const isG = i >= bgN;
-          const dur = isG ? 0.86 : 1.12;
-          const stag = isG ? (this.xNorms[i] * 0.16 + this.seeds[i] * 0.12) : (this.seeds[i] * 0.22);
+          const dur = isG ? 0.62 : 0.96;
+          const stag = isG ? (this.xNorms[i] * 0.14 + this.seeds[i] * 0.10) : (this.seeds[i] * 0.20);
           const rawP = isG
             ? Math.max(0, Math.min(1, (prevElapsed / dur - stag) / Math.max(0.01, 1 - stag)))
             : Math.max(0, Math.min(1, (Math.max(0, Math.min(1, this.morphT)) - stag) / Math.max(0.01, 1 - stag)));
@@ -4002,14 +4192,14 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       const model = mat4RotationXYZ(ang.rx, ang.ry, ang.rz);
       const slideElapsed = Math.max(0, (now - this.slideStart) * 0.001);
 
-      // 1) 细腻 3D 星轨连线 Pass
-      if (this.lineVertCount > 0 && this.morphT > 0.32 && this.burstT < 0.7) {
-        const lineFade = Math.max(0, Math.min(1, (this.morphT - 0.32) / 0.68)) * (1 - this.burstT);
+      // 1) 细腻 3D 星轨连线 Pass（与着色器中心景深柔化联动，不遮挡文字）
+      if (this.lineVertCount > 0 && this.morphT > 0.28 && this.burstT < 0.7) {
+        const lineFade = Math.max(0, Math.min(1, (this.morphT - 0.28) / 0.72)) * (1 - this.burstT);
         gl.useProgram(this.lProg);
         gl.uniformMatrix4fv(this.lLoc.u_proj, false, proj);
         gl.uniformMatrix4fv(this.lLoc.u_view, false, view);
         gl.uniformMatrix4fv(this.lLoc.u_model, false, model);
-        gl.uniform1f(this.lLoc.u_lineAlpha, (isLight ? 0.15 : 0.21) * lineFade);
+        gl.uniform1f(this.lLoc.u_lineAlpha, (isLight ? 0.12 : 0.16) * lineFade);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.linePos);
         gl.enableVertexAttribArray(this.lLoc.a_pos);
@@ -4024,8 +4214,8 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         gl.disableVertexAttribArray(this.lLoc.a_col);
       }
 
-      // 2) 文字结晶波前的轻柔径向光环（从大字中心柔和扩散，终章双光环）
-      if (slideElapsed > 0.76 && slideElapsed < 2.15 && !this.reducedMotion) {
+      // 2) 文字结晶落定瞬间的电影级径向光学波纹（普通幕双波纹，终章人格揭晓三重星冕波纹）
+      if (slideElapsed > 0.46 && slideElapsed < 2.20 && !this.reducedMotion) {
         const pal = getTheme3DPalette(this.theme, this.slideIdx);
         const rc = this.slideIdx === 3 ? pal.rgb[1] : pal.rgb[0];
         gl.useProgram(this.rProg);
@@ -4037,12 +4227,12 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         gl.enableVertexAttribArray(this.rLoc.a_unit);
         gl.vertexAttribPointer(this.rLoc.a_unit, 2, gl.FLOAT, false, 0, 0);
 
-        const rings = this.slideIdx === STORY_SLIDE_COUNT - 1 ? [0.78, 1.0] : [0.78];
-        rings.forEach((delay) => {
-          const rp = Math.max(0, Math.min(1, (slideElapsed - delay) / 1.05));
+        const rings = this.slideIdx === STORY_SLIDE_COUNT - 1 ? [0.48, 0.66, 0.86] : [0.48, 0.68];
+        rings.forEach((delay, ri) => {
+          const rp = Math.max(0, Math.min(1, (slideElapsed - delay) / 1.15));
           if (rp > 0 && rp < 1) {
-            const rad = 0.16 + (1 - Math.pow(1 - rp, 3)) * 2.45;
-            const ra = (1 - rp) * (1 - rp) * (isLight ? 0.24 : 0.36);
+            const rad = 0.14 + (1 - Math.pow(1 - rp, 3)) * (2.55 + ri * 0.25);
+            const ra = (1 - rp) * (1 - rp) * (ri === 0 ? (isLight ? 0.28 : 0.42) : (isLight ? 0.16 : 0.24));
             gl.uniform1f(this.rLoc.u_radius, rad);
             gl.uniform1f(this.rLoc.u_ringAlpha, ra);
             gl.drawArrays(gl.LINE_LOOP, 0, this.ringSegs);
@@ -4215,7 +4405,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
   // ===== 沉浸式 6 幕年度故事动画播放器（Story Mode） =====
   const STORY_SLIDE_COUNT = 6;
-  const STORY_DURATION_MS = 5600;
+  const STORY_DURATION_MS = 5800;
   let storyOpen = false;
   let storyIndex = 0;
   let storyPaused = false;
@@ -4225,54 +4415,141 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   let touchStartX = 0;
   let touchStartY = 0;
 
+  // 6 幕章节眉标与底部温情注脚（实时 Story Mode 与 9:16 离线短视频共享同一叙事脚本）
+  function getStoryChapterMeta(idx) {
+    const num = String(Math.max(1, Math.min(6, idx + 1))).padStart(2, "0");
+    const chapters = [
+      {
+        tag: L("年度同行", "DAYS TOGETHER"),
+        whisper: L("每一次提问，都是向前迈出的一步", "Every prompt was a quiet step forward.")
+      },
+      {
+        tag: L("思维体量", "SCALE OF THOUGHT"),
+        whisper: L("无数字符汇成这一年的专注轨迹", "Millions of tokens tracing a year of focus.")
+      },
+      {
+        tag: L("默契搭档", "CREATIVE PARTNERS"),
+        whisper: L("不同模型接力，陪你把想法变成现实", "Models in relay, turning ideas into reality.")
+      },
+      {
+        tag: L("深夜微光", "LATE NIGHT GLOW"),
+        whisper: L("在安静的夜里，屏幕的光一直陪着你", "On the quietest nights, the screen stayed warm.")
+      },
+      {
+        tag: L("对话温度", "YOUR VOICE"),
+        whisper: L("字里行间，藏着你独有的节奏与温度", "Between the lines lives your own calm rhythm.")
+      },
+      {
+        tag: L("年度印记", "YEAR IN REVIEW"),
+        whisper: L("致谢这一年里每一个认真思考的瞬间", "Thank you for every spark of thought this year.")
+      }
+    ];
+    const item = chapters[Math.max(0, Math.min(chapters.length - 1, idx))];
+    return { indexStr: `${num} / 06`, tag: item.tag, whisper: item.whisper };
+  }
+
+  // 第 2 幕右栏副指标智能选择：优先「省下时间」，次选「回复字数比 (>0.1)」，兜底「AI 总输出」或「场均轮数」，杜绝尴尬 0.0×
+  function getScene1RightMetric(d) {
+    const savedDays = Number(fun.saved_workdays || 0);
+    if (savedDays >= 1) {
+      return {
+        valHtml: L(`${savedDays.toFixed(1)}<span style="font-size:17px;margin-left:4px">天</span>`, `${savedDays.toFixed(1)}<span style="font-size:17px;margin-left:4px">days</span>`),
+        valPlain: L(`${savedDays.toFixed(1)} 天`, `${savedDays.toFixed(1)} days`),
+        lbl: L("省下时间", "Time Saved")
+      };
+    }
+    const ratio = Number(fun.ai_reply_ratio || 0);
+    if (ratio >= 0.2) {
+      return {
+        valHtml: `${ratio.toFixed(1)}×`,
+        valPlain: `${ratio.toFixed(1)}×`,
+        lbl: L("AI 回复字数比", "AI Reply Ratio")
+      };
+    }
+    if (d.aiOutChars >= 1000) {
+      const txt = fmtCharsZh(d.aiOutChars);
+      return {
+        valHtml: escHtml(txt),
+        valPlain: txt,
+        lbl: L("AI 总输出", "AI Output")
+      };
+    }
+    const avgT = Number(ov.avg_turns_per_session || 0);
+    return {
+      valHtml: L(`${avgT.toFixed(1)}<span style="font-size:17px;margin-left:4px">轮</span>`, `${avgT.toFixed(1)}<span style="font-size:17px;margin-left:4px">turns</span>`),
+      valPlain: L(`${avgT.toFixed(1)} 轮`, `${avgT.toFixed(1)} turns`),
+      lbl: L("平均单次深度", "Avg Depth")
+    };
+  }
+
   function applyStoryPalette() {
     const P = PALETTES[currentTheme] || PALETTES.cyber;
     const shell = document.getElementById("storyShell");
     const glassMap = {
       cyber: {
-        glass: "rgba(11, 18, 38, 0.50)",
-        border: "rgba(148, 163, 184, 0.32)",
+        glass: "rgba(9, 15, 32, 0.72)",
+        border: "rgba(148, 163, 184, 0.24)",
         topLight: "rgba(255, 255, 255, 0.14)",
-        shadow: "rgba(2, 6, 18, 0.36)",
-        roast: "rgba(16, 36, 68, 0.62)",
-        tShadow: "0 2px 22px rgba(3, 6, 18, 0.92), 0 1px 4px rgba(3, 6, 18, 0.85)",
-        mShadow: "0 4px 32px rgba(3, 6, 18, 0.94), 0 2px 6px rgba(3, 6, 18, 0.88)"
+        shadow: "rgba(2, 6, 18, 0.48)",
+        roast: "rgba(16, 36, 68, 0.66)",
+        vignette: "rgba(2, 5, 14, 0.64)",
+        scrimCore: "rgba(4, 8, 20, 0.56)",
+        scrimMid: "rgba(4, 8, 20, 0.26)",
+        flare: "rgba(56, 189, 248, 0.52)",
+        tShadow: "0 2px 22px rgba(3, 6, 18, 0.94), 0 1px 4px rgba(3, 6, 18, 0.88)",
+        mShadow: "0 6px 34px rgba(3, 6, 18, 0.96), 0 2px 6px rgba(3, 6, 18, 0.90)"
       },
       obsidian: {
-        glass: "rgba(20, 20, 24, 0.56)",
-        border: "rgba(245, 208, 138, 0.30)",
+        glass: "rgba(18, 17, 21, 0.74)",
+        border: "rgba(245, 208, 138, 0.24)",
         topLight: "rgba(255, 244, 214, 0.16)",
-        shadow: "rgba(5, 5, 7, 0.42)",
-        roast: "rgba(34, 29, 20, 0.66)",
-        tShadow: "0 2px 22px rgba(5, 5, 7, 0.92), 0 1px 4px rgba(5, 5, 7, 0.86)",
-        mShadow: "0 4px 32px rgba(5, 5, 7, 0.94), 0 2px 6px rgba(5, 5, 7, 0.88)"
+        shadow: "rgba(4, 4, 6, 0.54)",
+        roast: "rgba(34, 29, 20, 0.68)",
+        vignette: "rgba(4, 4, 6, 0.68)",
+        scrimCore: "rgba(8, 8, 11, 0.58)",
+        scrimMid: "rgba(8, 8, 11, 0.28)",
+        flare: "rgba(245, 208, 138, 0.48)",
+        tShadow: "0 2px 22px rgba(5, 5, 7, 0.94), 0 1px 4px rgba(5, 5, 7, 0.88)",
+        mShadow: "0 6px 34px rgba(5, 5, 7, 0.96), 0 2px 6px rgba(5, 5, 7, 0.90)"
       },
       netease: {
-        glass: "rgba(28, 10, 16, 0.52)",
-        border: "rgba(255, 190, 198, 0.30)",
+        glass: "rgba(26, 9, 15, 0.72)",
+        border: "rgba(255, 190, 198, 0.24)",
         topLight: "rgba(255, 224, 230, 0.14)",
-        shadow: "rgba(10, 2, 5, 0.38)",
-        roast: "rgba(58, 16, 28, 0.62)",
-        tShadow: "0 2px 22px rgba(10, 2, 5, 0.92), 0 1px 4px rgba(10, 2, 5, 0.86)",
-        mShadow: "0 4px 32px rgba(10, 2, 5, 0.94), 0 2px 6px rgba(10, 2, 5, 0.88)"
+        shadow: "rgba(10, 2, 5, 0.50)",
+        roast: "rgba(58, 16, 28, 0.66)",
+        vignette: "rgba(10, 2, 5, 0.66)",
+        scrimCore: "rgba(14, 4, 8, 0.56)",
+        scrimMid: "rgba(14, 4, 8, 0.26)",
+        flare: "rgba(251, 113, 133, 0.52)",
+        tShadow: "0 2px 22px rgba(10, 2, 5, 0.94), 0 1px 4px rgba(10, 2, 5, 0.88)",
+        mShadow: "0 6px 34px rgba(10, 2, 5, 0.96), 0 2px 6px rgba(10, 2, 5, 0.90)"
       },
       light: {
-        glass: "rgba(255, 255, 255, 0.72)",
-        border: "rgba(15, 23, 42, 0.22)",
-        topLight: "rgba(255, 255, 255, 0.92)",
-        shadow: "rgba(15, 23, 42, 0.08)",
-        roast: "rgba(239, 246, 255, 0.78)",
+        glass: "rgba(255, 255, 255, 0.82)",
+        border: "rgba(15, 23, 42, 0.14)",
+        topLight: "rgba(255, 255, 255, 0.96)",
+        shadow: "rgba(15, 23, 42, 0.09)",
+        roast: "rgba(239, 246, 255, 0.84)",
+        vignette: "rgba(148, 163, 184, 0.22)",
+        scrimCore: "rgba(241, 245, 249, 0.62)",
+        scrimMid: "rgba(241, 245, 249, 0.28)",
+        flare: "rgba(37, 99, 235, 0.28)",
         tShadow: "0 0 18px rgba(244, 247, 251, 0.98), 0 1px 6px rgba(244, 247, 251, 0.94)",
         mShadow: "0 0 24px rgba(244, 247, 251, 0.98), 0 2px 8px rgba(244, 247, 251, 0.95)"
       },
       terminal: {
-        glass: "rgba(6, 20, 10, 0.56)",
-        border: "rgba(74, 222, 128, 0.38)",
+        glass: "rgba(6, 20, 10, 0.74)",
+        border: "rgba(74, 222, 128, 0.30)",
         topLight: "rgba(134, 239, 172, 0.18)",
-        shadow: "rgba(0, 8, 2, 0.42)",
-        roast: "rgba(12, 38, 19, 0.66)",
-        tShadow: "0 2px 20px rgba(2, 10, 4, 0.92), 0 1px 4px rgba(2, 10, 4, 0.86)",
-        mShadow: "0 4px 30px rgba(2, 10, 4, 0.94), 0 2px 6px rgba(2, 10, 4, 0.88)"
+        shadow: "rgba(0, 8, 2, 0.54)",
+        roast: "rgba(12, 38, 19, 0.70)",
+        vignette: "rgba(1, 6, 3, 0.68)",
+        scrimCore: "rgba(3, 12, 6, 0.56)",
+        scrimMid: "rgba(3, 12, 6, 0.26)",
+        flare: "rgba(74, 222, 128, 0.45)",
+        tShadow: "0 2px 20px rgba(2, 10, 4, 0.94), 0 1px 4px rgba(2, 10, 4, 0.88)",
+        mShadow: "0 6px 32px rgba(2, 10, 4, 0.96), 0 2px 6px rgba(2, 10, 4, 0.90)"
       }
     };
     const G = glassMap[currentTheme] || glassMap.cyber;
@@ -4289,12 +4566,16 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     shell.style.setProperty("--story-top-light", G.topLight);
     shell.style.setProperty("--story-shadow", G.shadow);
     shell.style.setProperty("--story-roast-glass", G.roast);
+    shell.style.setProperty("--story-vignette", G.vignette);
+    shell.style.setProperty("--story-scrim-core", G.scrimCore);
+    shell.style.setProperty("--story-scrim-mid", G.scrimMid);
+    shell.style.setProperty("--story-flare", G.flare);
+    shell.style.setProperty("--story-flare-blend", currentTheme === "light" ? "normal" : "screen");
     shell.style.setProperty("--story-text-shadow", G.tShadow);
     shell.style.setProperty("--story-mega-shadow", G.mShadow);
     shell.style.setProperty("--story-a1", P.a1);
     shell.style.setProperty("--story-a2", P.a2);
-    shell.style.setProperty("--story-grid", currentTheme === "light" ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.10)");
-    shell.style.setProperty("--story-pill", currentTheme === "light" ? "rgba(255,255,255,0.72)" : "rgba(15,23,42,0.44)");
+    shell.style.setProperty("--story-pill", currentTheme === "light" ? "rgba(255,255,255,0.78)" : "rgba(15,23,42,0.52)");
     shell.style.setProperty("--story-roast-bg", P.hero1A);
     document.getElementById("storyBrand").textContent = `${year} AI YEAR REPORT`;
     const maskBtn = document.getElementById("storyMaskBtn");
@@ -4318,15 +4599,40 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     }
   }
 
-  function animateCounters(rootEl) {
-    rootEl.querySelectorAll("[data-count-to]").forEach(el => {
+  function snapCounters(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll("[data-count-to]").forEach((el) => {
       const target = Number(el.getAttribute("data-count-to") || 0);
       const mode = el.getAttribute("data-count-mode") || "int";
       const suffix = el.getAttribute("data-count-suffix") || "";
-      const dur = 820;
-      const t0 = performance.now();
+      if (mode === "tokens") el.textContent = fmtTokensZh(target) + suffix;
+      else if (mode === "float1") el.textContent = target.toFixed(1) + suffix;
+      else el.textContent = fmtNum(Math.round(target)) + suffix;
+    });
+  }
+
+  function animateCounters(rootEl) {
+    if (!rootEl) return;
+    if (rootEl.classList.contains("settled")) {
+      snapCounters(rootEl);
+      return;
+    }
+    const nodes = rootEl.querySelectorAll("[data-count-to]");
+    nodes.forEach((el, nodeIdx) => {
+      const target = Number(el.getAttribute("data-count-to") || 0);
+      const mode = el.getAttribute("data-count-mode") || "int";
+      const suffix = el.getAttribute("data-count-suffix") || "";
+      const delayMs = 560;
+      const dur = 720;
+      const tStart = performance.now() + delayMs;
+      let lastTickStep = -1;
       function step(now) {
-        const p = Math.min(1, (now - t0) / dur);
+        if (!storyOpen || !el.isConnected || rootEl.classList.contains("settled")) return;
+        if (now < tStart) {
+          requestAnimationFrame(step);
+          return;
+        }
+        const p = Math.min(1, (now - tStart) / dur);
         const eased = 1 - Math.pow(1 - p, 3);
         const cur = target * eased;
         if (mode === "tokens") {
@@ -4335,6 +4641,14 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
           el.textContent = cur.toFixed(1) + suffix;
         } else {
           el.textContent = fmtNum(Math.round(cur)) + suffix;
+        }
+        // 仅在首个核心计数器滚动中触发极轻柔微滴答音效
+        if (nodeIdx === 0 && target >= 10 && p < 0.92) {
+          const tickStep = Math.floor(p * 6);
+          if (tickStep > lastTickStep) {
+            lastTickStep = tickStep;
+            playStorySfx("countTick");
+          }
         }
         if (p < 1) requestAnimationFrame(step);
       }
@@ -4348,26 +4662,35 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const dp = fun.daypart_pct || { day: 34, evening: 33, late: 33 };
     const body = document.getElementById("storyBody");
     const books = Number(ov.books_equivalent || 0);
-    const savedDays = Number(fun.saved_workdays || 0);
     const peakH = late.peak_hour != null ? late.peak_hour : hourly.indexOf(Math.max(...hourly));
     const styleLabel = d.styleLabel;
     const politeCnt = Number(tone.polite_count || 0);
     const impCnt = Number(tone.impatient_count || 0);
     const totalTone = Math.max(1, politeCnt + impCnt);
     const politeBarPct = Math.max(8, Math.min(92, Math.round((politeCnt / totalTone) * 100)));
+    const ch = getStoryChapterMeta(idx);
+    const chapterHeader = `
+      <div class="s-chapter-row s-anim" style="--d:20ms">
+        <span class="s-chapter-idx">${ch.indexStr}</span>
+        <span class="s-chapter-line"></span>
+        <span class="s-chapter-name">${escHtml(ch.tag)}</span>
+      </div>`;
 
     let html = "";
     if (idx === 0) {
       html = `
-        <div class="s-kicker s-anim" style="--d:40ms">${L(`${year} 和 AI 一起`, `${year} With AI`)}</div>
-        <div class="s-mega s-pop" style="--d:620ms">${fmtNum(ov.active_days || 0)}<span class="s-mega-unit">${L("天", "days")}</span></div>
-        <div class="s-divider s-anim" style="--d:1120ms"></div>
-        <div class="s-metrics s-anim" style="--d:1180ms">
-          <div class="s-metric"><div class="s-metric-val" data-count-to="${Number(ov.total_sessions || 0)}">0</div><div class="s-metric-lbl">${L("聊天次数", "Total Chats")}</div></div>
-          <div class="s-metric"><div class="s-metric-val" data-count-to="${Number(ov.total_turns || 0)}">0</div><div class="s-metric-lbl">${L("对话轮数", "Total Turns")}</div></div>
-          <div class="s-metric"><div class="s-metric-val"><span data-count-to="${Number(ov.longest_streak || 0)}">0</span><span style="font-size:18px;margin-left:3px">${L("天", "d")}</span></div><div class="s-metric-lbl">${L("最长连续", "Longest Streak")}</div></div>
-          <div class="s-metric"><div class="s-metric-val a2" data-count-to="${Number(ov.tool_calls || 0)}">0</div><div class="s-metric-lbl">${L("AI 动用工具", "Tool Runs")}</div></div>
-        </div>`;
+        ${chapterHeader}
+        <div class="s-kicker s-anim" style="--d:60ms">${L(`${year} 和 AI 并肩走过`, `${year} Together With AI`)}</div>
+        <div class="s-mega s-pop" style="--d:420ms">${fmtNum(ov.active_days || 0)}<span class="s-mega-unit">${L("天", "days")}</span></div>
+        <div class="s-glass-panel s-card-anim" style="--d:680ms">
+          <div class="s-metrics">
+            <div class="s-metric"><div class="s-metric-val" data-count-to="${Number(ov.total_sessions || 0)}">${fmtNum(ov.total_sessions || 0)}</div><div class="s-metric-lbl">${L("聊天次数", "Total Chats")}</div></div>
+            <div class="s-metric"><div class="s-metric-val" data-count-to="${Number(ov.total_turns || 0)}">${fmtNum(ov.total_turns || 0)}</div><div class="s-metric-lbl">${L("对话轮数", "Total Turns")}</div></div>
+            <div class="s-metric"><div class="s-metric-val"><span data-count-to="${Number(ov.longest_streak || 0)}">${fmtNum(ov.longest_streak || 0)}</span><span style="font-size:16px;margin-left:3px">${L("天", "d")}</span></div><div class="s-metric-lbl">${L("最长连续", "Longest Streak")}</div></div>
+            <div class="s-metric"><div class="s-metric-val a2" data-count-to="${Number(ov.tool_calls || 0)}">${fmtNum(ov.tool_calls || 0)}</div><div class="s-metric-lbl">${L("AI 动用工具", "Tool Runs")}</div></div>
+          </div>
+        </div>
+        <div class="s-whisper s-anim" style="--d:840ms">${escHtml(ch.whisper)}</div>`;
     } else if (idx === 1) {
       const bookText = books >= 0.5
         ? L(`相当于读完 ${books.toFixed(1)} 套《三体》`, `≈ ${books.toFixed(1)}× The Three-Body Problem`)
@@ -4377,25 +4700,39 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         ? L(` · ≈ ${fmtNum(d.coffeeCups)} 杯咖啡`, ` · ≈ ${fmtNum(d.coffeeCups)} coffees`)
         : "";
       const costLbl = maskSensitive ? L("金额已隐藏", "Cost Hidden") : `${L("API 价格", "API Cost")}${coffeeHint}`;
-      const rightVal = savedDays >= 1
-        ? L(`${savedDays.toFixed(1)}<span style="font-size:18px;margin-left:4px">天</span>`, `${savedDays.toFixed(1)}<span style="font-size:18px;margin-left:4px">days</span>`)
-        : `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`;
-      const rightLbl = savedDays >= 1 ? L("省下时间", "Time Saved") : L("AI 回复字数比", "AI Reply Ratio");
+      const rightM = getScene1RightMetric(d);
+      const inTok = Number(ov.input_tokens || 0);
+      const outTok = Number(ov.output_tokens || 0);
+      const totIO = Math.max(1, inTok + outTok);
+      const inPct = Math.max(10, Math.min(90, Math.round((inTok / totIO) * 100)));
       html = `
-        <div class="s-kicker s-anim" style="--d:40ms">${L("这一年用掉", "Total Usage")}</div>
-        <div class="s-mega s-pop" style="--d:620ms;font-size:60px">${escHtml(fmtTokensZh(ov.estimated_tokens || 0))}<span class="s-mega-unit" style="font-size:20px">${L("Token", "Tokens")}</span></div>
-        <div class="s-sub s-anim" style="--d:1120ms">${escHtml(bookText)}</div>
-        <div class="s-divider s-anim" style="--d:1170ms"></div>
-        <div class="s-metrics s-anim" style="--d:1220ms">
-          <div class="s-metric">
-            <div class="s-metric-val a1" style="font-size:${costVal.length > 7 ? 32 : 42}px">${escHtml(costVal)}</div>
-            <div class="s-metric-lbl">${escHtml(costLbl)}</div>
+        ${chapterHeader}
+        <div class="s-kicker s-anim" style="--d:60ms">${L("这一年一共用掉", "Total Usage")}</div>
+        <div class="s-mega s-pop" style="--d:420ms;font-size:58px">${escHtml(fmtTokensZh(ov.estimated_tokens || 0))}<span class="s-mega-unit" style="font-size:20px">${L("Token", "Tokens")}</span></div>
+        <div class="s-sub s-anim" style="--d:620ms">${escHtml(bookText)}</div>
+        <div class="s-glass-panel s-card-anim" style="--d:700ms">
+          <div class="s-metrics">
+            <div class="s-metric">
+              <div class="s-metric-val a1" style="font-size:${costVal.length > 7 ? 26 : 33}px">${escHtml(costVal)}</div>
+              <div class="s-metric-lbl">${escHtml(costLbl)}</div>
+            </div>
+            <div class="s-metric">
+              <div class="s-metric-val a2" style="font-size:33px">${rightM.valHtml}</div>
+              <div class="s-metric-lbl">${escHtml(rightM.lbl)}</div>
+            </div>
           </div>
-          <div class="s-metric">
-            <div class="s-metric-val a2" style="font-size:42px">${rightVal}</div>
-            <div class="s-metric-lbl">${escHtml(rightLbl)}</div>
+          ${inTok + outTok > 0 ? `
+          <div class="s-divider"></div>
+          <div class="s-bar-meta" style="font-size:12px;margin-bottom:6px;color:var(--story-sub)">
+            <span>${L("输入", "Input")} ${fmtTokensZh(inTok)}</span>
+            <span>${L("输出", "Output")} ${fmtTokensZh(outTok)}</span>
           </div>
-        </div>`;
+          <div class="s-bar-track" style="display:flex;gap:3px;height:7px;background:transparent">
+            <div class="s-bar-fill" style="width:${inPct}%;background:var(--story-a1);--d:780ms"></div>
+            <div class="s-bar-fill" style="width:${100 - inPct}%;background:var(--story-a2);--d:840ms"></div>
+          </div>` : ""}
+        </div>
+        <div class="s-whisper s-anim" style="--d:880ms">${escHtml(ch.whisper)}</div>`;
     } else if (idx === 2) {
       const topModels = d.modelView.list.slice(0, 4);
       const barsHtml = topModels.map((m, mi) => {
@@ -4405,90 +4742,98 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
           <div class="s-bar-row">
             <div class="s-bar-meta">
               <span>${escHtml(m.family)}</span>
-              <span style="color:${col};font-size:18px">${Number(m.displayPct || 0).toFixed(1)}%</span>
+              <span style="color:${col};font-size:15.5px">${Number(m.displayPct || 0).toFixed(1)}%</span>
             </div>
             <div class="s-bar-track">
-              <div class="s-bar-fill" style="width:${pct}%;background:${col};--d:${1160 + mi * 85}ms"></div>
+              <div class="s-bar-fill" style="width:${pct}%;background:${col};--d:${740 + mi * 75}ms"></div>
             </div>
           </div>`;
       }).join("");
       const sourceItems = sources.slice(0, 4).map(s => `<span class="s-inline-item">${escHtml(s.label)} <strong style="color:var(--story-text)">${Number(s.pct || 0).toFixed(0)}%</strong></span>`).join("");
       html = `
-        <div class="s-kicker s-anim" style="--d:40ms">${L("最常用的模型", "Most Used Model")}</div>
-        <div class="s-mega s-pop" style="--d:620ms;font-size:56px">${escHtml(d.topModel.family)}<span class="s-mega-unit" style="font-size:24px">${Number(d.topModel.displayPct || 0).toFixed(1)}%</span></div>
-        <div class="s-bars s-anim" style="--d:1140ms">${barsHtml || `<div class="s-metric-lbl">${L("暂无模型数据", "No model data")}</div>`}</div>
-        ${sourceItems ? `<div class="s-divider s-anim" style="--d:1240ms"></div><div class="s-anim" style="--d:1290ms"><div class="s-metric-lbl" style="margin-top:0">${L("常用工具", "Top Tools")}</div><div class="s-inline-list">${sourceItems}</div></div>` : ""}`;
+        ${chapterHeader}
+        <div class="s-kicker s-anim" style="--d:60ms">${L("最默契的主力模型", "Most Used Model")}</div>
+        <div class="s-mega s-pop" style="--d:420ms;font-size:54px">${escHtml(d.topModel.family)}<span class="s-mega-unit" style="font-size:22px">${Number(d.topModel.displayPct || 0).toFixed(1)}%</span></div>
+        <div class="s-glass-panel s-card-anim" style="--d:680ms">
+          <div class="s-bars">${barsHtml || `<div class="s-metric-lbl">${L("暂无模型数据", "No model data")}</div>`}</div>
+          ${sourceItems ? `<div class="s-divider"></div><div class="s-metric-lbl" style="margin-top:0">${L("常用工具", "Top Tools")}</div><div class="s-inline-list">${sourceItems}</div>` : ""}
+        </div>
+        <div class="s-whisper s-anim" style="--d:880ms">${escHtml(ch.whisper)}</div>`;
     } else if (idx === 3) {
       const hMax = Math.max(1, ...hourly);
       const bars = hourly.map((v, hi) => {
-        const pxH = Math.max(8, Math.round((v / hMax) * 72));
+        const pxH = Math.max(7, Math.round((v / hMax) * 68));
         const col = hi === peakH ? P.a2 : (hi < 6 ? P.a1 : P.hm[3]);
-        const op = hi === peakH ? 1 : (hi < 6 ? 0.9 : 0.5);
-        return `<div class="s-spec-bar" style="height:${pxH}px;background:${col};opacity:${op};--d:${1140 + hi * 14}ms"></div>`;
+        const op = hi === peakH ? 1 : (hi < 6 ? 0.92 : 0.54);
+        return `<div class="s-spec-bar" style="height:${pxH}px;background:${col};opacity:${op};--d:${720 + hi * 12}ms"></div>`;
       }).join("");
       const latestDateText = fmtDateShort(d.latest.date) ? `${fmtDateShort(d.latest.date)} · ` : "";
       const hNameEn = d.holidayEgg ? (d.holidayEgg.name_en || EN_HOLIDAY_MAP[d.holidayEgg.name] || "the holiday") : "";
       const memHook = d.holidayEgg
         ? L(`${d.holidayEgg.name}也在写代码 · 当天聊了 ${fmtNum(d.holidayEgg.turns)} 轮`, `Still coding on ${hNameEn} · ${fmtNum(d.holidayEgg.turns)} turns`)
         : (d.busiestDay && Number(d.busiestDay.turns || 0) >= 20
-          ? L(`最狠的一天 ${fmtDateShort(d.busiestDay.date)} · 单日 ${fmtNum(d.busiestDay.turns)} 轮`, `Peak day ${fmtDateShort(d.busiestDay.date)} · ${fmtNum(d.busiestDay.turns)} turns`)
+          ? L(`最忙的一天 ${fmtDateShort(d.busiestDay.date)} · 单日 ${fmtNum(d.busiestDay.turns)} 轮`, `Peak day ${fmtDateShort(d.busiestDay.date)} · ${fmtNum(d.busiestDay.turns)} turns`)
           : "");
       html = `
-        <div class="s-kicker s-anim" style="--d:40ms">${L("熬得最晚的一晚", "Latest Night")}</div>
-        <div class="s-mega accent2 s-pop" style="--d:620ms;font-size:74px">${escHtml(d.latest.time || "--:--")}</div>
-        <div class="s-sub s-anim" style="--d:1120ms">${escHtml(latestDateText)}${L(`熬夜占 ${dp.late}% · 最忙 ${String(peakH).padStart(2, "0")}:00`, `Late Nights ${dp.late}% · Peak ${String(peakH).padStart(2, "0")}:00`)}</div>
-        <div class="s-anim" style="--d:1160ms">
+        ${chapterHeader}
+        <div class="s-kicker s-anim" style="--d:60ms">${L("熬得最晚的一晚", "Latest Night")}</div>
+        <div class="s-mega accent2 s-pop" style="--d:420ms;font-size:70px">${escHtml(d.latest.time || "--:--")}</div>
+        <div class="s-sub s-anim" style="--d:620ms">${escHtml(latestDateText)}${L(`熬夜占 ${dp.late}% · 最忙 ${String(peakH).padStart(2, "0")}:00`, `Late Nights ${dp.late}% · Peak ${String(peakH).padStart(2, "0")}:00`)}</div>
+        <div class="s-glass-panel s-card-anim" style="--d:700ms">
           <div class="s-spectrum">${bars}</div>
           <div class="s-spec-axis"><span>${L("0点", "12 AM")}</span><span>${L("中午12点", "12 PM")}</span><span>${L("23点", "11 PM")}</span></div>
+          <div class="s-divider"></div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
+            <div class="s-metric-val a1" style="font-size:32px"><span data-count-to="${Number(d.longest.turns || 0)}">${fmtNum(d.longest.turns || 0)}</span><span style="font-size:16px;margin-left:4px;color:var(--story-text)">${L("轮", "turns")}</span></div>
+            <div class="s-metric-lbl" style="margin-top:0;text-align:right">${L("聊得最长的一次", "Longest Chat")} · ${escHtml(d.longest.source || "AI")}</div>
+          </div>
+          ${memHook ? `<div class="s-metric-lbl" style="margin-top:8px;color:var(--story-sub)">${escHtml(memHook)}</div>` : ""}
         </div>
-        <div class="s-divider s-anim" style="--d:1240ms"></div>
-        <div class="s-anim" style="--d:1280ms;display:flex;align-items:baseline;justify-content:space-between;gap:12px">
-          <div class="s-metric-val a1" style="font-size:42px"><span data-count-to="${Number(d.longest.turns || 0)}">0</span><span style="font-size:20px;margin-left:4px;color:var(--story-text)">${L("轮", "turns")}</span></div>
-          <div class="s-metric-lbl" style="margin-top:0">${L("聊得最长的一次", "Longest Chat")} · ${escHtml(d.longest.source || "AI")}</div>
-        </div>
-        ${memHook ? `<div class="s-metric-lbl s-anim" style="--d:1320ms;margin-top:10px;font-size:14px">${escHtml(memHook)}</div>` : ""}`;
+        <div class="s-whisper s-anim" style="--d:880ms">${escHtml(ch.whisper)}</div>`;
     } else if (idx === 4) {
       html = `
-        <div class="s-kicker s-anim" style="--d:40ms">${L("在 AI 眼里你是", "Your AI Vibe")}</div>
-        <div class="s-mega s-pop" style="--d:620ms;font-size:50px">${escHtml(styleLabel)}</div>
-        <div class="s-anim" style="--d:1140ms;margin-top:16px">
+        ${chapterHeader}
+        <div class="s-kicker s-anim" style="--d:60ms">${L("在 AI 眼里你是", "Your AI Vibe")}</div>
+        <div class="s-mega s-pop" style="--d:420ms;font-size:50px">${escHtml(styleLabel)}</div>
+        <div class="s-glass-panel s-card-anim" style="--d:680ms">
           <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px;gap:8px">
-            <span class="s-metric-val" style="font-size:34px">${d.politePct}%<span style="font-size:15px;font-weight:800;color:var(--story-sub);margin-left:6px">${L("很客气", "Polite")}</span></span>
-            <span style="font-size:14px;font-weight:800;color:var(--story-sub);text-shadow:var(--story-text-shadow)"><span style="color:${P.polite}">${isEn() ? `"${escHtml(d.topPolite.word)}"` : `「${escHtml(d.topPolite.word)}」`}${fmtNum(d.topPolite.count)}</span> · <span style="color:${P.impatient}">${isEn() ? `"${escHtml(d.topImp.word)}"` : `「${escHtml(d.topImp.word)}」`}${fmtNum(d.topImp.count)}</span></span>
+            <span class="s-metric-val" style="font-size:28px">${d.politePct}%<span style="font-size:13px;font-weight:700;color:var(--story-muted);margin-left:6px">${L("很客气", "Polite")}</span></span>
+            <span style="font-size:12.5px;font-weight:800;color:var(--story-sub)"><span style="color:${P.polite}">${isEn() ? `"${escHtml(d.topPolite.word)}"` : `「${escHtml(d.topPolite.word)}」`}${fmtNum(d.topPolite.count)}</span> · <span style="color:${P.impatient}">${isEn() ? `"${escHtml(d.topImp.word)}"` : `「${escHtml(d.topImp.word)}」`}${fmtNum(d.topImp.count)}</span></span>
           </div>
-          <div class="s-bar-track" style="display:flex;gap:3px;height:10px;background:transparent">
-            <div class="s-bar-fill" style="width:${politeBarPct}%;background:${P.polite};--d:1180ms"></div>
-            <div class="s-bar-fill" style="width:${100 - politeBarPct}%;background:${P.impatient};--d:1240ms"></div>
+          <div class="s-bar-track" style="display:flex;gap:3px;height:9px;background:transparent">
+            <div class="s-bar-fill" style="width:${politeBarPct}%;background:${P.polite};--d:760ms"></div>
+            <div class="s-bar-fill" style="width:${100 - politeBarPct}%;background:${P.impatient};--d:820ms"></div>
           </div>
+          <div class="s-divider"></div>
+          <div class="s-metric-lbl" style="margin-top:0;margin-bottom:6px">${L(`年度口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`, `Top Catchphrase · ${fmtNum(d.topPhrase.count)} times`)}</div>
+          <div class="s-catchphrase" style="${isEn() ? "" : "text-indent:-0.42em"}">${isEn() ? `"${escHtml(d.topPhrase.phrase)}"` : `「${escHtml(d.topPhrase.phrase)}」`}</div>
         </div>
-        <div class="s-divider s-anim" style="--d:1260ms"></div>
-        <div class="s-anim" style="--d:1300ms">
-          <div class="s-catchphrase" style="${isEn() ? "" : "text-indent:-0.45em"}">${isEn() ? `"${escHtml(d.topPhrase.phrase)}"` : `「${escHtml(d.topPhrase.phrase)}」`}</div>
-          <div class="s-metric-lbl" style="margin-top:8px">${L(`口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`, `Top Phrase · ${fmtNum(d.topPhrase.count)} times`)}</div>
-        </div>`;
+        <div class="s-whisper s-anim" style="--d:880ms">${escHtml(ch.whisper)}</div>`;
     } else {
       const roastHtml = d.roastLine
-        ? `<div class="s-roast-quote s-anim" style="--d:1140ms">${escHtml(d.roastLine)}</div>`
+        ? `<div class="s-roast-quote">${escHtml(d.roastLine)}</div>`
         : "";
       const scoreTag = d.synergyScore > 0
         ? ` · <span style="color:var(--story-a1)">${L(`综合分 ${d.synergyScore}`, `Score ${d.synergyScore}/99`)}</span>`
         : "";
       const badgesHtml = d.topBadges && d.topBadges.length
-        ? `<div class="s-inline-list s-anim" style="--d:1280ms;margin-top:16px">${d.topBadges.map(b => `<span class="s-inline-item">${escHtml(b.icon)} ${escHtml(b.title)}</span>`).join("")}</div>`
+        ? `<div class="s-inline-list" style="margin-top:14px">${d.topBadges.map(b => `<span class="s-badge-chip">${escHtml(b.icon)} ${escHtml(b.title)}</span>`).join("")}</div>`
         : "";
       html = `
-        <div class="s-kicker s-anim" style="--d:40ms">${L(`${year} 年度总结`, `${year} Summary`)}${scoreTag}</div>
-        <div class="s-mega s-pop" style="--d:620ms;font-size:50px;line-height:1.08">${escHtml(d.personaTitle)}</div>
-        ${roastHtml}
-        <div class="s-divider s-anim" style="--d:1200ms"></div>
-        <div class="s-metrics s-anim" style="--d:1240ms;gap:16px 16px">
-          <div class="s-metric"><div class="s-metric-val" style="font-size:32px">${fmtNum(ov.active_days || 0)}<span style="font-size:16px;margin-left:3px">${L("天", "d")}</span></div><div class="s-metric-lbl">${L("和 AI 一起", "With AI")}</div></div>
-          <div class="s-metric"><div class="s-metric-val a1" style="font-size:32px">${escHtml(fmtTokensZh(ov.estimated_tokens || 0))}</div><div class="s-metric-lbl">${L("用掉 Token", "Tokens Used")}</div></div>
-          <div class="s-metric"><div class="s-metric-val" style="font-size:30px">${escHtml(d.topModel.family)}</div><div class="s-metric-lbl">${L("最常用模型", "Top Model")}</div></div>
-          <div class="s-metric"><div class="s-metric-val a2" style="font-size:32px">${escHtml(d.latest.time || "--:--")}</div><div class="s-metric-lbl">${L("熬得最晚", "Latest Night")}</div></div>
+        ${chapterHeader}
+        <div class="s-kicker s-anim" style="--d:60ms">${L(`${year} 年度总结`, `${year} Summary`)}${scoreTag}</div>
+        <div class="s-mega s-pop" style="--d:420ms;font-size:48px;line-height:1.08">${escHtml(d.personaTitle)}</div>
+        <div class="s-glass-panel s-card-anim" style="--d:680ms">
+          ${roastHtml}
+          <div class="s-metrics" style="gap:14px 12px">
+            <div class="s-metric"><div class="s-metric-val" style="font-size:27px">${fmtNum(ov.active_days || 0)}<span style="font-size:14px;margin-left:3px">${L("天", "d")}</span></div><div class="s-metric-lbl">${L("和 AI 一起", "With AI")}</div></div>
+            <div class="s-metric"><div class="s-metric-val a1" style="font-size:27px">${escHtml(fmtTokensZh(ov.estimated_tokens || 0))}</div><div class="s-metric-lbl">${L("用掉 Token", "Tokens Used")}</div></div>
+            <div class="s-metric"><div class="s-metric-val" style="font-size:26px">${escHtml(d.topModel.family)}</div><div class="s-metric-lbl">${L("最常用模型", "Top Model")}</div></div>
+            <div class="s-metric"><div class="s-metric-val a2" style="font-size:27px">${escHtml(d.latest.time || "--:--")}</div><div class="s-metric-lbl">${L("熬得最晚", "Latest Night")}</div></div>
+          </div>
+          ${badgesHtml}
         </div>
-        ${badgesHtml}
-        <button type="button" class="s-reveal-cue s-anim" id="storyRevealCue" style="--d:1340ms">
+        <button type="button" class="s-reveal-cue s-anim" id="storyRevealCue" style="--d:880ms">
           <span class="s-reveal-arrow">↑</span>
           <span>${L("上滑或点击 · 展开完整年度海报", "Swipe up or tap · Open Full HD Poster")}</span>
         </button>`;
@@ -4496,7 +4841,6 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
     body.innerHTML = html;
     animateCounters(body);
-    playStoryChime(idx);
 
     const revealCue = document.getElementById("storyRevealCue");
     if (revealCue) {
@@ -4551,10 +4895,15 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       const heroEl = document.querySelector("#storyBody .s-mega");
       story3DEngine.setSlide(storyIndex, Boolean(immediate3D), heroText, heroEl);
     }
+    scheduleSlideAudioCues(storyIndex, Boolean(immediate3D));
   }
 
   function goToStorySlide(idx, immediate3D) {
     const target = Math.max(0, Math.min(STORY_SLIDE_COUNT - 1, idx));
+    const dir = target >= storyIndex ? 1 : -1;
+    if (!immediate3D && storyOpen) {
+      playStorySfx("transition", dir, target === STORY_SLIDE_COUNT - 1 ? 1.15 : 0.95);
+    }
     if (storyExitTimer) {
       clearTimeout(storyExitTimer);
       storyExitTimer = 0;
@@ -4569,7 +4918,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       storyExitTimer = setTimeout(() => {
         storyExitTimer = 0;
         commitStorySlide(target, false);
-      }, 210);
+      }, 200);
       return;
     }
     commitStorySlide(target, immediate3D);
@@ -4577,6 +4926,8 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
   function revealFinalPoster() {
     if (!storyOpen) return;
+    clearStorySfxTimers();
+    playStorySfx("finalePoster");
     const overlay = document.getElementById("storyOverlay");
     const finish = () => {
       closeStoryMode();
@@ -4596,7 +4947,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   function tickStory(now) {
     if (!storyOpen) return;
     if (storyExitActive && story3DEngine) {
-      story3DEngine.exitT = Math.min(1, (now - storyExitStart) / 210);
+      story3DEngine.exitT = Math.min(1, (now - storyExitStart) / 200);
     }
     if (!storyPaused && !storyExitActive && storyIndex < STORY_SLIDE_COUNT - 1) {
       storyElapsed += Math.min(100, Math.max(0, now - storyLastTick));
@@ -4618,7 +4969,11 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         const seg = document.createElement("div");
         seg.className = "story-seg";
         seg.innerHTML = '<div class="story-seg-fill"></div>';
-        seg.addEventListener("click", (e) => { e.stopPropagation(); goToStorySlide(i); });
+        seg.addEventListener("click", (e) => {
+          e.stopPropagation();
+          playStorySfx("click", "tap");
+          goToStorySlide(i);
+        });
         prog.appendChild(seg);
       }
     }
@@ -4627,15 +4982,15 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     storyOpen = true;
     storyPaused = false;
 
-    if (storyBgm && hasStoryBgm()) {
-      if (autoSound && storySoundPref !== false) {
-        storySoundOn = true;
-        storyBgm.setMuted(false);
-        storyBgm.start();
-      } else if (storySoundOn) {
-        storyBgm.setMuted(false);
-        storyBgm.start();
-      }
+    if (autoSound && storySoundPref !== false) {
+      storySoundOn = true;
+    }
+    syncStoryAudioMute();
+    if (storyBgm && hasStoryBgm() && storySoundOn) {
+      storyBgm.start();
+    }
+    if (storySoundOn) {
+      playStorySfx("transition", 1, 0.9);
     }
 
     applyStoryPalette();
@@ -4660,10 +5015,11 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   function closeStoryMode() {
     storyOpen = false;
     storyExitActive = false;
+    clearStorySfxTimers();
     if (storyExitTimer) { clearTimeout(storyExitTimer); storyExitTimer = 0; }
     cancelAnimationFrame(storyRaf);
     if (story3DEngine) story3DEngine.stop();
-    if (storyBgm) storyBgm.stop(280);
+    if (storyBgm) storyBgm.stop(340);
     document.body.style.overflow = "";
     const overlay = document.getElementById("storyOverlay");
     overlay.classList.remove("open", "dissolving");
@@ -4850,10 +5206,16 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   }
 
   function easeOutCubic(t) { return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3); }
+  function easeOutQuint(t) { return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 5); }
 
   // ===== 短视频 4,100 颗 WebGL 像素级粒子聚字引擎（与实时 Story Mode 共用同一套着色器与物理曲线） =====
-  const VIDEO_HERO_BAND_TOP = 420;
-  const VIDEO_HERO_BAND_H = 360;
+  // 严格与 75 BPM 温情钢琴弦乐配乐每小节 3.200s 帧级卡点：6 幕 × 3.2s + 终幕海报 4.0s = 23.2s
+  const VIDEO_SCENES_MS = (audioEngine && Array.isArray(audioEngine.DEFAULT_VIDEO_SCENES_MS))
+    ? audioEngine.DEFAULT_VIDEO_SCENES_MS
+    : [3200, 3200, 3200, 3200, 3200, 3200, 4000];
+  const VIDEO_TOTAL_MS = VIDEO_SCENES_MS.reduce((s, v) => s + v, 0);
+  const VIDEO_HERO_BAND_TOP = 390;
+  const VIDEO_HERO_BAND_H = 340;
   const VIDEO_GL_BG_COUNT = 1500;
   const VIDEO_GL_GLYPH_COUNT = 2600;
   let videoHeroCacheKey = "";
@@ -4861,14 +5223,30 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   let videoWipeScratch = null;
   let videoWebGLEngine = null;
 
+  function makeSculptedHeroFill(ctx, baseHex, topY, botY) {
+    if (currentTheme === "light") return baseHex;
+    const rgb = hexToRgb01(baseHex);
+    // 顶部 22% 轻微提亮，模拟高级琉璃/金属文字光泽，克制清晰绝不刺眼
+    const hi = [
+      Math.min(1, rgb[0] * 0.62 + 0.38),
+      Math.min(1, rgb[1] * 0.62 + 0.38),
+      Math.min(1, rgb[2] * 0.62 + 0.38)
+    ];
+    const g = ctx.createLinearGradient(0, topY, 0, botY);
+    g.addColorStop(0.0, rgb01ToCss(hi, 1));
+    g.addColorStop(0.42, baseHex);
+    g.addColorStop(1.0, baseHex);
+    return g;
+  }
+
   function drawVideoHeroTextOnly(ctx, sceneIdx, W, P, d, font, yOffset, withShadow) {
     const pad = 74;
     const innerW = W - pad * 2;
     ctx.save();
     if (withShadow) {
-      ctx.shadowColor = currentTheme === "light" ? "rgba(244,247,251,0.96)" : "rgba(2,6,18,0.92)";
-      ctx.shadowBlur = currentTheme === "light" ? 18 : 26;
-      ctx.shadowOffsetY = currentTheme === "light" ? 0 : 4;
+      ctx.shadowColor = currentTheme === "light" ? "rgba(244,247,251,0.98)" : "rgba(2,6,18,0.94)";
+      ctx.shadowBlur = currentTheme === "light" ? 20 : 32;
+      ctx.shadowOffsetY = currentTheme === "light" ? 0 : 6;
     } else {
       ctx.shadowBlur = 0;
     }
@@ -4877,47 +5255,53 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
     if (sceneIdx === 0) {
       const daysStr = fmtNum(Number(ov.active_days || 0));
-      ctx.fillStyle = withShadow ? P.a1 : "#ffffff";
+      const baseY = 636 - yOffset;
+      ctx.fillStyle = withShadow ? makeSculptedHeroFill(ctx, P.a1, baseY - 175, baseY + 10) : "#ffffff";
       ctx.font = `900 198px ${font}`;
-      ctx.fillText(daysStr, pad, 690 - yOffset);
+      ctx.fillText(daysStr, pad, baseY);
       const dw = ctx.measureText(daysStr).width;
       ctx.fillStyle = withShadow ? P.text : "#ffffff";
       ctx.font = `900 66px ${font}`;
-      ctx.fillText(L("天", "days"), pad + dw + 20, 682 - yOffset);
+      ctx.fillText(L("天", "days"), pad + dw + 20, baseY - 8);
     } else if (sceneIdx === 1) {
       const tokStr = fmtTokensZh(Number(ov.estimated_tokens || 0));
       const tSz = fitFontSize(ctx, tokStr, innerW - 190, 166, 92, font, 900);
-      ctx.fillStyle = withShadow ? P.a1 : "#ffffff";
+      const baseY = 624 - yOffset;
+      ctx.fillStyle = withShadow ? makeSculptedHeroFill(ctx, P.a1, baseY - tSz, baseY + 10) : "#ffffff";
       ctx.font = `900 ${tSz}px ${font}`;
-      ctx.fillText(tokStr, pad, 668 - yOffset);
+      ctx.fillText(tokStr, pad, baseY);
       const tw = ctx.measureText(tokStr).width;
       ctx.fillStyle = withShadow ? P.text : "#ffffff";
       ctx.font = `800 50px ${font}`;
-      ctx.fillText(L("Token", "Tokens"), pad + tw + 18, 660 - yOffset);
+      ctx.fillText(L("Token", "Tokens"), pad + tw + 18, baseY - 8);
     } else if (sceneIdx === 2) {
       const fam = d.topModel.family || "AI";
-      const mSz = fitFontSize(ctx, fam, innerW - 250, 146, 78, font, 900);
-      ctx.fillStyle = withShadow ? P.a1 : "#ffffff";
+      const mSz = fitFontSize(ctx, fam, innerW - 250, 148, 78, font, 900);
+      const baseY = 612 - yOffset;
+      ctx.fillStyle = withShadow ? makeSculptedHeroFill(ctx, P.a1, baseY - mSz, baseY + 10) : "#ffffff";
       ctx.font = `900 ${mSz}px ${font}`;
-      ctx.fillText(fam, pad, 610 - yOffset);
+      ctx.fillText(fam, pad, baseY);
       const mw = ctx.measureText(fam).width;
       ctx.fillStyle = withShadow ? P.text : "#ffffff";
       ctx.font = `800 58px ${font}`;
-      ctx.fillText(`${Number(d.topModel.displayPct || 0).toFixed(1)}%`, pad + mw + 22, 602 - yOffset);
+      ctx.fillText(`${Number(d.topModel.displayPct || 0).toFixed(1)}%`, pad + mw + 22, baseY - 8);
     } else if (sceneIdx === 3) {
-      ctx.fillStyle = withShadow ? P.a2 : "#ffffff";
+      const baseY = 632 - yOffset;
+      ctx.fillStyle = withShadow ? makeSculptedHeroFill(ctx, P.a2, baseY - 175, baseY + 10) : "#ffffff";
       ctx.font = `900 194px ${font}`;
-      ctx.fillText(d.latest.time || "--:--", pad, 654 - yOffset);
+      ctx.fillText(d.latest.time || "--:--", pad, baseY);
     } else if (sceneIdx === 4) {
-      const stSz = fitFontSize(ctx, d.styleLabel, innerW, 134, 72, font, 900);
-      ctx.fillStyle = withShadow ? P.a1 : "#ffffff";
+      const stSz = fitFontSize(ctx, d.styleLabel, innerW, 138, 74, font, 900);
+      const baseY = 606 - yOffset;
+      ctx.fillStyle = withShadow ? makeSculptedHeroFill(ctx, P.a1, baseY - stSz, baseY + 10) : "#ffffff";
       ctx.font = `900 ${stSz}px ${font}`;
-      ctx.fillText(d.styleLabel, pad, 600 - yOffset);
+      ctx.fillText(d.styleLabel, pad, baseY);
     } else if (sceneIdx === 5) {
-      const pSz = fitFontSize(ctx, d.personaTitle, innerW, 128, 72, font, 900);
-      ctx.fillStyle = withShadow ? P.a1 : "#ffffff";
+      const pSz = fitFontSize(ctx, d.personaTitle, innerW, 134, 72, font, 900);
+      const baseY = 594 - yOffset;
+      ctx.fillStyle = withShadow ? makeSculptedHeroFill(ctx, P.a1, baseY - pSz, baseY + 10) : "#ffffff";
       ctx.font = `900 ${pSz}px ${font}`;
-      ctx.fillText(d.personaTitle, pad, 586 - yOffset);
+      ctx.fillText(d.personaTitle, pad, baseY);
     }
     ctx.restore();
   }
@@ -5356,7 +5740,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
       const t = elapsedSec + 1.6;
       const morphKick = Math.sin(morphT * Math.PI);
-      const camZ = 4.95 + Math.sin(t * 0.42) * 0.20 + morphKick * 0.48;
+      const camZ = 4.95 + Math.sin(t * 0.42) * 0.16 + morphKick * 0.56;
       const camX = Math.sin(t * 0.31) * 0.12;
       const camY = Math.cos(t * 0.27) * 0.09;
       const tiltX = Math.sin(t * 0.25) * 0.04;
@@ -5376,14 +5760,14 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       const glyphView = mat4ViewOrbit(0, 0, 4.95, 0, 0);
       const model = mat4RotationXYZ(rx, ry, rz);
 
-      // 1) 细腻 3D 星轨连线 Pass
-      if (this.lineVertCount > 0 && morphT > 0.32 && burstT < 0.7) {
-        const lineFade = Math.max(0, Math.min(1, (morphT - 0.32) / 0.68)) * (1 - burstT);
+      // 1) 细腻 3D 星轨连线 Pass（中心阅读带自动柔化，避免与文字重叠杂乱）
+      if (this.lineVertCount > 0 && morphT > 0.28 && burstT < 0.7) {
+        const lineFade = Math.max(0, Math.min(1, (morphT - 0.28) / 0.72)) * (1 - burstT);
         gl.useProgram(this.lProg);
         gl.uniformMatrix4fv(this.lLoc.u_proj, false, proj);
         gl.uniformMatrix4fv(this.lLoc.u_view, false, view);
         gl.uniformMatrix4fv(this.lLoc.u_model, false, model);
-        gl.uniform1f(this.lLoc.u_lineAlpha, (isLight ? 0.15 : 0.21) * lineFade);
+        gl.uniform1f(this.lLoc.u_lineAlpha, (isLight ? 0.12 : 0.16) * lineFade);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.linePos);
         gl.enableVertexAttribArray(this.lLoc.a_pos);
         gl.vertexAttribPointer(this.lLoc.a_pos, 3, gl.FLOAT, false, 0, 0);
@@ -5395,8 +5779,8 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         gl.disableVertexAttribArray(this.lLoc.a_col);
       }
 
-      // 2) 文字结晶波前径向光环（从大字中心柔和扩散，第 6 幕双光环）
-      if (sceneIdx < 6 && slideSec > 0.76 && slideSec < 2.15) {
+      // 2) 文字结晶落定瞬间电影级径向光学波纹（普通幕双波纹，第 6 幕人格高潮三重波纹）
+      if (sceneIdx < 6 && slideSec > 0.46 && slideSec < 2.25) {
         const pal = getTheme3DPalette(theme, sceneIdx);
         const rc = sceneIdx === 3 ? pal.rgb[1] : pal.rgb[0];
         gl.useProgram(this.rProg);
@@ -5408,12 +5792,12 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         gl.enableVertexAttribArray(this.rLoc.a_unit);
         gl.vertexAttribPointer(this.rLoc.a_unit, 2, gl.FLOAT, false, 0, 0);
 
-        const rings = sceneIdx === 5 ? [0.78, 1.0] : [0.78];
-        rings.forEach((delay) => {
-          const rp = Math.max(0, Math.min(1, (slideSec - delay) / 1.05));
+        const rings = sceneIdx === 5 ? [0.48, 0.66, 0.86] : [0.48, 0.68];
+        rings.forEach((delay, ri) => {
+          const rp = Math.max(0, Math.min(1, (slideSec - delay) / 1.15));
           if (rp > 0 && rp < 1) {
-            const rad = 0.16 + (1 - Math.pow(1 - rp, 3)) * 2.45;
-            const ra = (1 - rp) * (1 - rp) * (isLight ? 0.24 : 0.36);
+            const rad = 0.14 + (1 - Math.pow(1 - rp, 3)) * (2.55 + ri * 0.28);
+            const ra = (1 - rp) * (1 - rp) * (ri === 0 ? (isLight ? 0.28 : 0.44) : (isLight ? 0.16 : 0.24));
             gl.uniform1f(this.rLoc.u_radius, rad);
             gl.uniform1f(this.rLoc.u_ringAlpha, ra);
             gl.drawArrays(gl.LINE_LOOP, 0, this.ringSegs);
@@ -5468,7 +5852,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     return videoWebGLEngine;
   }
 
-  function drawVideoHeroWipe(ctx, heroItem, W, slideSec, exitAlpha, useParticleForge) {
+  function drawVideoHeroWipe(ctx, heroItem, W, slideSec, exitAlpha, useParticleForge, flareHex) {
     if (!heroItem || exitAlpha <= 0.002) return;
     if (!useParticleForge) {
       ctx.save();
@@ -5477,42 +5861,138 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       ctx.restore();
       return;
     }
-    if (slideSec <= 0.60) return;
-    if (slideSec >= 1.46) {
+    if (slideSec <= 0.40) return;
+
+    if (slideSec >= 1.06) {
       ctx.save();
       ctx.globalAlpha = exitAlpha;
       ctx.drawImage(heroItem.inkCanvas, 0, VIDEO_HERO_BAND_TOP);
       ctx.restore();
-      return;
-    }
-    if (!videoWipeScratch || videoWipeScratch.width !== W || videoWipeScratch.height !== VIDEO_HERO_BAND_H) {
-      videoWipeScratch = document.createElement("canvas");
-      videoWipeScratch.width = W;
-      videoWipeScratch.height = VIDEO_HERO_BAND_H;
-    }
-    const sctx = videoWipeScratch.getContext("2d");
-    sctx.clearRect(0, 0, W, VIDEO_HERO_BAND_H);
-    sctx.globalCompositeOperation = "source-over";
-    sctx.globalAlpha = 1;
-    sctx.drawImage(heroItem.inkCanvas, 0, 0);
+    } else {
+      if (!videoWipeScratch || videoWipeScratch.width !== W || videoWipeScratch.height !== VIDEO_HERO_BAND_H) {
+        videoWipeScratch = document.createElement("canvas");
+        videoWipeScratch.width = W;
+        videoWipeScratch.height = VIDEO_HERO_BAND_H;
+      }
+      const sctx = videoWipeScratch.getContext("2d");
+      sctx.clearRect(0, 0, W, VIDEO_HERO_BAND_H);
+      sctx.globalCompositeOperation = "source-over";
+      sctx.globalAlpha = 1;
+      sctx.drawImage(heroItem.inkCanvas, 0, 0);
 
-    // 与 WebGL 着色器 meltStart = 0.62 + a_xNorm * 0.46 / solidT = smoothstep(meltStart, meltStart + 0.36) 1:1 同步
-    const xSolid = heroItem.minX + ((slideSec - 0.98) / 0.46) * heroItem.spanX - 24;
-    const xMelt = heroItem.minX + ((slideSec - 0.62) / 0.46) * heroItem.spanX + 24;
-    const g = sctx.createLinearGradient(xSolid, 0, Math.max(xSolid + 2, xMelt), 0);
-    g.addColorStop(0.00, "rgba(255,255,255,1)");
-    g.addColorStop(0.25, "rgba(255,255,255,0.84)");
-    g.addColorStop(0.50, "rgba(255,255,255,0.50)");
-    g.addColorStop(0.75, "rgba(255,255,255,0.16)");
-    g.addColorStop(1.00, "rgba(255,255,255,0)");
-    sctx.globalCompositeOperation = "destination-in";
-    sctx.fillStyle = g;
-    sctx.fillRect(0, 0, W, VIDEO_HERO_BAND_H);
-    sctx.globalCompositeOperation = "source-over";
+      // 与 WebGL 着色器 meltStart = 0.42 + a_xNorm * 0.34 / solidT = smoothstep(meltStart, meltStart + 0.26) 1:1 同步
+      const xSolid = heroItem.minX + ((slideSec - 0.68) / 0.34) * heroItem.spanX - 24;
+      const xMelt = heroItem.minX + ((slideSec - 0.42) / 0.34) * heroItem.spanX + 24;
+      const g = sctx.createLinearGradient(xSolid, 0, Math.max(xSolid + 2, xMelt), 0);
+      g.addColorStop(0.00, "rgba(255,255,255,1)");
+      g.addColorStop(0.25, "rgba(255,255,255,0.84)");
+      g.addColorStop(0.50, "rgba(255,255,255,0.50)");
+      g.addColorStop(0.75, "rgba(255,255,255,0.16)");
+      g.addColorStop(1.00, "rgba(255,255,255,0)");
+      sctx.globalCompositeOperation = "destination-in";
+      sctx.fillStyle = g;
+      sctx.fillRect(0, 0, W, VIDEO_HERO_BAND_H);
+      sctx.globalCompositeOperation = "source-over";
+
+      ctx.save();
+      ctx.globalAlpha = exitAlpha;
+      ctx.drawImage(videoWipeScratch, 0, VIDEO_HERO_BAND_TOP);
+      ctx.restore();
+    }
+
+    // 电影级横向变形扫光（Anamorphic Specular Flare Sweep：0.44s ~ 1.12s 随波前滑过大字中心）
+    if (slideSec >= 0.44 && slideSec <= 1.12) {
+      const fp = (slideSec - 0.44) / 0.68;
+      const env = Math.sin(fp * Math.PI);
+      const cx = heroItem.minX - 60 + (heroItem.spanX + 180) * easeOutCubic(fp);
+      const cy = VIDEO_HERO_BAND_TOP + 186;
+      const rgb = hexToRgb01(flareHex || "#38bdf8");
+      const isLight = currentTheme === "light";
+
+      ctx.save();
+      ctx.globalCompositeOperation = isLight ? "source-over" : "screen";
+      ctx.globalAlpha = env * exitAlpha * (isLight ? 0.28 : 0.72);
+
+      // 宽银幕细长横向光束
+      const beamW = 420;
+      const beamH = 110;
+      ctx.translate(cx, cy);
+      ctx.scale(1, beamH / beamW);
+      const rg = ctx.createRadialGradient(0, 0, 2, 0, 0, beamW);
+      rg.addColorStop(0.0, isLight ? rgb01ToCss(rgb, 0.75) : "rgba(255,255,255,0.92)");
+      rg.addColorStop(0.24, rgb01ToCss(rgb, 0.56));
+      rg.addColorStop(0.60, rgb01ToCss(rgb, 0.14));
+      rg.addColorStop(1.0, rgb01ToCss(rgb, 0));
+      ctx.fillStyle = rg;
+      ctx.fillRect(-beamW, -beamW, beamW * 2, beamW * 2);
+      ctx.restore();
+    }
+  }
+
+  function drawVideoGlassCard(ctx, x, y, w, h, radius, P) {
+    const isLight = currentTheme === "light";
+    const fillMap = {
+      cyber: ["rgba(11, 18, 38, 0.80)", "rgba(7, 12, 26, 0.74)"],
+      obsidian: ["rgba(22, 20, 25, 0.82)", "rgba(13, 12, 16, 0.76)"],
+      netease: ["rgba(30, 11, 18, 0.80)", "rgba(18, 6, 11, 0.74)"],
+      light: ["rgba(255, 255, 255, 0.88)", "rgba(248, 250, 252, 0.82)"],
+      terminal: ["rgba(7, 22, 12, 0.82)", "rgba(4, 14, 7, 0.76)"]
+    };
+    const [topFill, botFill] = fillMap[currentTheme] || fillMap.cyber;
 
     ctx.save();
-    ctx.globalAlpha = exitAlpha;
-    ctx.drawImage(videoWipeScratch, 0, VIDEO_HERO_BAND_TOP);
+    // 1) 轻柔景深抬升阴影
+    ctx.shadowColor = isLight ? "rgba(15,23,42,0.12)" : "rgba(2,5,14,0.62)";
+    ctx.shadowBlur = isLight ? 36 : 48;
+    ctx.shadowOffsetY = 18;
+    rr(ctx, x, y, w, h, radius);
+    const cg = ctx.createLinearGradient(x, y, x, y + h);
+    cg.addColorStop(0, topFill);
+    cg.addColorStop(1, botFill);
+    ctx.fillStyle = cg;
+    ctx.fill();
+    ctx.restore();
+
+    // 2) 极细高级玻璃描边
+    ctx.save();
+    ctx.shadowBlur = 0;
+    rr(ctx, x, y, w, h, radius);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.12)" : P.border;
+    ctx.stroke();
+
+    // 3) 顶部精致微光高光边线（Specular Top Edge）
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y + 1.5);
+    ctx.lineTo(x + w - radius, y + 1.5);
+    const tg = ctx.createLinearGradient(x, y, x + w, y);
+    tg.addColorStop(0, "transparent");
+    tg.addColorStop(0.28, P.topLight);
+    tg.addColorStop(0.72, P.topLight);
+    tg.addColorStop(1, "transparent");
+    ctx.strokeStyle = tg;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawDiagonalSheen(ctx, x, y, w, h, radius, progress01, alphaMax) {
+    if (progress01 <= 0 || progress01 >= 1) return;
+    const env = Math.sin(progress01 * Math.PI);
+    ctx.save();
+    rr(ctx, x, y, w, h, radius);
+    ctx.clip();
+    const travel = (w + h) * 1.15;
+    const sweepX = x - h * 0.55 + travel * easeOutCubic(progress01);
+    ctx.globalCompositeOperation = currentTheme === "light" ? "source-over" : "screen";
+    const sg = ctx.createLinearGradient(sweepX - 180, y, sweepX + 180, y + h * 0.55);
+    sg.addColorStop(0.0, "rgba(255,255,255,0)");
+    sg.addColorStop(0.42, `rgba(255,255,255,${(alphaMax * env * 0.35).toFixed(3)})`);
+    sg.addColorStop(0.50, `rgba(255,255,255,${(alphaMax * env).toFixed(3)})`);
+    sg.addColorStop(0.58, `rgba(255,255,255,${(alphaMax * env * 0.35).toFixed(3)})`);
+    sg.addColorStop(1.0, "rgba(255,255,255,0)");
+    ctx.fillStyle = sg;
+    ctx.fillRect(x, y, w, h);
     ctx.restore();
   }
 
@@ -5520,9 +6000,10 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const font = currentTheme === "terminal"
       ? '"SF Mono", Menlo, monospace'
       : '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+    const isLight = currentTheme === "light";
     const dp = fun.daypart_pct || { day: 34, evening: 33, late: 33 };
     const peakH = late.peak_hour != null ? late.peak_hour : hourly.indexOf(Math.max(...hourly));
-    const scenes = [2400, 2400, 2400, 2400, 2400, 2600, 2800];
+    const scenes = VIDEO_SCENES_MS;
     let sceneIdx = scenes.length - 1;
     let acc = 0;
     let localMs = 0;
@@ -5538,11 +6019,11 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const p = Math.max(0, Math.min(1, localMs / dur));
     const slideSec = localMs * 0.001;
     const elapsedSec = elapsedMs * 0.001;
-    const morphT = Math.max(0, Math.min(1, localMs / 1050));
+    const morphT = Math.max(0, Math.min(1, localMs / 940));
 
-    // 切幕溶解与终章粒子炸散控制（与实时 Story Mode 完全同频）
-    const exitDur = 320;
-    const burstDur = 380;
+    // 切幕溶解与终章粒子炸散控制（与 3.2s 小节节拍精准对齐）
+    const exitDur = 290;
+    const burstDur = 360;
     const exitT = sceneIdx < 5 && localMs > (dur - exitDur)
       ? Math.max(0, Math.min(1, (localMs - (dur - exitDur)) / exitDur))
       : 0;
@@ -5551,27 +6032,27 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       : 0;
     const exitFade = sceneIdx === 6 ? 1 : (1 - easeOutCubic(Math.max(exitT, burstT)));
 
-    // 1) 动态深空极光背景
+    // 1) 动态电影级深空极光背景
     const bg = ctx.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, P.bg1);
     bg.addColorStop(1, P.bg2);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    const drift = elapsedMs * 0.00055;
-    const gx1 = W * (0.22 + 0.14 * Math.sin(drift));
-    const gy1 = H * (0.14 + 0.06 * Math.cos(drift * 1.2));
-    const g1 = ctx.createRadialGradient(gx1, gy1, 30, gx1, gy1, W * 0.68);
+    const drift = elapsedMs * 0.00048;
+    const gx1 = W * (0.20 + 0.16 * Math.sin(drift + sceneIdx * 0.6));
+    const gy1 = H * (0.14 + 0.07 * Math.cos(drift * 1.15));
+    const g1 = ctx.createRadialGradient(gx1, gy1, 30, gx1, gy1, W * 0.76);
     g1.addColorStop(0, P.glow1); g1.addColorStop(1, "transparent");
     ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
 
-    const gx2 = W * (0.78 + 0.12 * Math.cos(drift * 0.9));
-    const gy2 = H * (0.82 + 0.07 * Math.sin(drift * 1.1));
-    const g2 = ctx.createRadialGradient(gx2, gy2, 30, gx2, gy2, W * 0.65);
+    const gx2 = W * (0.80 + 0.14 * Math.cos(drift * 0.85 + sceneIdx * 0.5));
+    const gy2 = H * (0.84 + 0.06 * Math.sin(drift * 1.05));
+    const g2 = ctx.createRadialGradient(gx2, gy2, 30, gx2, gy2, W * 0.72);
     g2.addColorStop(0, P.glow2); g2.addColorStop(1, "transparent");
     ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
 
-    // 1.5) 优先使用 4,100 颗 WebGL 像素级粒子聚字引擎（与实时 Story Mode 一致），无 WebGL 时自动回退 Canvas2D 3D 粒子
+    // 1.5) 优先使用 4,100 颗 WebGL 像素级粒子聚字引擎，无 WebGL 时自动回退 Canvas2D 3D 粒子
     const heroItems = buildVideoHeroCache(W, H, P, d, font);
     const glEngine = ensureVideoWebGLEngine(W, H);
     const usedWebGL = Boolean(
@@ -5584,39 +6065,97 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       drawVideo3DParticles(ctx, W, H, elapsedMs, sceneIdx, localMs, currentTheme);
     }
 
-    // 2) 顶部 7 段式 Story 进度条
+    // 1.8) 电影级柔和暗角 + 中心阅读区智能景深护城河（在粒子之上、文字之下，让正文 100% 清晰锐利）
+    ctx.save();
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.46, W * 0.25, W * 0.5, H * 0.50, H * 0.68);
+    vig.addColorStop(0, "transparent");
+    vig.addColorStop(1, isLight ? "rgba(148,163,184,0.18)" : "rgba(2,5,14,0.58)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    if (sceneIdx < 6) {
+      const scrim = ctx.createRadialGradient(W * 0.5, H * 0.45, 50, W * 0.5, H * 0.47, W * 0.84);
+      scrim.addColorStop(0, isLight ? "rgba(241,245,249,0.58)" : "rgba(4,8,20,0.56)");
+      scrim.addColorStop(0.58, isLight ? "rgba(241,245,249,0.24)" : "rgba(4,8,20,0.24)");
+      scrim.addColorStop(1, "transparent");
+      ctx.fillStyle = scrim;
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      const topScrim = ctx.createRadialGradient(W * 0.5, 290, 20, W * 0.5, 290, W * 0.58);
+      topScrim.addColorStop(0, isLight ? "rgba(241,245,249,0.70)" : "rgba(4,8,20,0.58)");
+      topScrim.addColorStop(1, "transparent");
+      ctx.fillStyle = topScrim;
+      ctx.fillRect(0, 140, W, 300);
+
+      const botScrim = ctx.createRadialGradient(W * 0.5, 1705, 20, W * 0.5, 1705, W * 0.56);
+      botScrim.addColorStop(0, isLight ? "rgba(241,245,249,0.72)" : "rgba(4,8,20,0.60)");
+      botScrim.addColorStop(1, "transparent");
+      ctx.fillStyle = botScrim;
+      ctx.fillRect(0, 1560, W, 320);
+    }
+
+    // 切幕瞬间的极轻柔光学呼吸闪光（0.0s ~ 0.34s），增强章节点冲击力与高级转场感
+    if (localMs < 340 && (sceneIdx > 0 || elapsedMs < 340)) {
+      const flashP = 1 - localMs / 340;
+      const flashCol = hexToRgb01(sceneIdx === 3 ? P.a2 : P.a1);
+      ctx.globalCompositeOperation = isLight ? "source-over" : "screen";
+      const fg = ctx.createRadialGradient(W * 0.5, H * 0.32, 10, W * 0.5, H * 0.32, W * 0.85);
+      fg.addColorStop(0, rgb01ToCss(flashCol, flashP * flashP * (isLight ? 0.14 : 0.24)));
+      fg.addColorStop(1, rgb01ToCss(flashCol, 0));
+      ctx.fillStyle = fg;
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
+
+    // 2) 顶部 7 段式 Story 进度条 + 品牌 & 章节角标
     const pad = 74;
+    const innerW = W - pad * 2;
     const segGap = 12;
-    const segW = (W - pad * 2 - segGap * (scenes.length - 1)) / scenes.length;
+    const segW = (innerW - segGap * (scenes.length - 1)) / scenes.length;
     for (let i = 0; i < scenes.length; i++) {
       const sx = pad + i * (segW + segGap);
-      rr(ctx, sx, 62, segW, 8, 4);
-      ctx.fillStyle = "rgba(148,163,184,0.28)";
+      rr(ctx, sx, 64, segW, 7, 3.5);
+      ctx.fillStyle = isLight ? "rgba(15,23,42,0.14)" : "rgba(148,163,184,0.24)";
       ctx.fill();
       const fillRatio = i < sceneIdx ? 1 : (i === sceneIdx ? p : 0);
       if (fillRatio > 0) {
-        rr(ctx, sx, 62, Math.max(8, segW * fillRatio), 8, 4);
+        const fw = Math.max(8, segW * fillRatio);
+        ctx.save();
+        if (i === sceneIdx && !isLight) {
+          ctx.shadowColor = P.a1;
+          ctx.shadowBlur = 12;
+        }
+        rr(ctx, sx, 64, fw, 7, 3.5);
         ctx.fillStyle = P.a1;
         ctx.fill();
+        ctx.restore();
       }
     }
 
+    ctx.save();
     ctx.fillStyle = P.muted;
-    ctx.font = `800 26px ${font}`;
+    ctx.font = `800 25px ${font}`;
     ctx.fillText(`${year} AI YEAR REPORT`, pad, 120);
+    ctx.textAlign = "right";
+    ctx.fillStyle = sceneIdx < 6 ? P.a1 : P.muted;
+    ctx.font = `800 24px ${font}`;
+    ctx.fillText(sceneIdx < 6 ? getStoryChapterMeta(sceneIdx).indexStr : L("终章定格", "FINALE"), W - pad, 120);
+    ctx.restore();
 
-    // 3) 像素级锁定的核心大字层（WebGL 模式下与 2,600 颗聚字粒子 1:1 同步左到右羽化融墨）
-    const kickerEnter = easeOutCubic(Math.min(1, Math.max(0, localMs - 40) / 420));
-    const subEnter = usedWebGL
-      ? easeOutCubic(Math.min(1, Math.max(0, localMs - 920) / 440))
-      : easeOutCubic(Math.min(1, localMs / 620));
+    // 3) 动画缓动参数（迅速聚字 + 充裕 1.8s+ 稳定清晰阅读窗口）
+    const kickerEnter = easeOutCubic(Math.min(1, Math.max(0, localMs - 30) / 360));
+    const cardEnter = usedWebGL
+      ? easeOutQuint(Math.min(1, Math.max(0, localMs - 620) / 480))
+      : easeOutCubic(Math.min(1, localMs / 560));
     const kickerAlpha = kickerEnter * exitFade;
-    const subAlpha = subEnter * exitFade;
-    const subSlideY = (1 - subEnter) * 24 + Math.max(exitT, burstT) * 10;
+    const subAlpha = cardEnter * exitFade;
+    const subSlideY = (1 - cardEnter) * 32 + Math.max(exitT, burstT) * 12;
+    // 数字与图表在 1.18s 内完全到位，留出超过 1.7 秒完全清晰稳定阅读时间
     const countP = usedWebGL
-      ? easeOutCubic(Math.min(1, Math.max(0, localMs - 880) / 860))
-      : easeOutCubic(Math.min(1, localMs / 1050));
+      ? easeOutCubic(Math.min(1, Math.max(0, localMs - 560) / 620))
+      : easeOutCubic(Math.min(1, localMs / 820));
 
+    // 4) 核心大字像素级光铸层 + 横向变形扫光
     if (sceneIdx < 6) {
       drawVideoHeroWipe(
         ctx,
@@ -5624,303 +6163,532 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         W,
         slideSec,
         usedWebGL ? exitFade : (kickerEnter * exitFade),
-        usedWebGL
+        usedWebGL,
+        sceneIdx === 3 ? P.a2 : P.a1
       );
     }
 
-    // 4) 顶部引导语（轻快浮现，不与粒子聚字抢戏）
-    const innerW = W - pad * 2;
-    const textShadowCol = currentTheme === "light" ? "rgba(244,247,251,0.96)" : "rgba(2,6,18,0.92)";
-    const textShadowBlur = currentTheme === "light" ? 18 : 26;
-    const textShadowY = currentTheme === "light" ? 0 : 4;
+    const textShadowCol = isLight ? "rgba(244,247,251,0.96)" : "rgba(2,6,18,0.92)";
+    const textShadowBlur = isLight ? 18 : 26;
+    const textShadowY = isLight ? 0 : 4;
 
+    // 5) 顶部章节眉标 + 引导语
     if (sceneIdx < 6 && kickerAlpha > 0.005) {
+      const ch = getStoryChapterMeta(sceneIdx);
       ctx.save();
       ctx.globalAlpha = kickerAlpha;
-      ctx.translate(0, (1 - kickerEnter) * 14);
+      ctx.translate(0, (1 - kickerEnter) * 16);
+
+      // 精致章节序标：01 / 06 — 年度同行
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = sceneIdx === 3 ? P.a2 : P.a1;
+      ctx.font = `900 28px ${font}`;
+      ctx.fillText(ch.indexStr, pad, 344);
+      const idxW = ctx.measureText(ch.indexStr).width;
+      rr(ctx, pad + idxW + 18, 333, 38, 4, 2);
+      ctx.fill();
+      ctx.fillStyle = P.muted;
+      ctx.font = `800 27px ${font}`;
+      ctx.fillText(ch.tag, pad + idxW + 74, 344);
+
       ctx.shadowColor = textShadowCol;
       ctx.shadowBlur = textShadowBlur;
       ctx.shadowOffsetY = textShadowY;
-      ctx.fillStyle = P.text;
+      ctx.fillStyle = P.sub;
       if (sceneIdx === 0) {
         ctx.font = `800 46px ${font}`;
-        ctx.fillText(L(`${year} 和 AI 一起`, `${year} With AI`), pad, 468);
+        ctx.fillText(L(`${year} 和 AI 并肩走过`, `${year} Together With AI`), pad, 424);
       } else if (sceneIdx === 1) {
         ctx.font = `800 46px ${font}`;
-        ctx.fillText(L("这一年用掉", "Total Usage"), pad, 468);
+        ctx.fillText(L("这一年一共用掉", "Total Usage"), pad, 424);
       } else if (sceneIdx === 2) {
         ctx.font = `800 46px ${font}`;
-        ctx.fillText(L("最常用的模型", "Most Used Model"), pad, 444);
+        ctx.fillText(L("最默契的主力模型", "Most Used Model"), pad, 422);
       } else if (sceneIdx === 3) {
         ctx.font = `800 46px ${font}`;
-        ctx.fillText(L("熬得最晚的一晚", "Latest Night"), pad, 444);
+        ctx.fillText(L("熬得最晚的一晚", "Latest Night"), pad, 422);
       } else if (sceneIdx === 4) {
         ctx.font = `800 46px ${font}`;
-        ctx.fillText(L("在 AI 眼里你是", "Your AI Vibe"), pad, 444);
+        ctx.fillText(L("在 AI 眼里你是", "Your AI Vibe"), pad, 422);
       } else if (sceneIdx === 5) {
         const scoreLine = d.synergyScore > 0 ? ` · ${L(`综合分 ${d.synergyScore}`, `Score ${d.synergyScore}/99`)}` : "";
         ctx.font = `800 42px ${font}`;
-        ctx.fillText(`${L(`${year} 年度总结`, `${year} Summary`)}${scoreLine}`, pad, 432);
+        ctx.fillText(`${L(`${year} 年度总结`, `${year} Summary`)}${scoreLine}`, pad, 418);
       }
       ctx.restore();
     }
 
-    // 5) 每一幕下方指标与图表内容（在粒子聚字完成后顺滑承接展开）
-    const enter = easeOutCubic(Math.min(1, localMs / 620));
+    // 6) 每一幕主体内容区（高级通透磨砂玻璃数据舞台 + 底部温情注脚）
+    const enter = easeOutQuint(Math.min(1, localMs / 720));
     const alpha = sceneIdx === 6 ? Math.min(1, enter * 1.15) : subAlpha;
     if (alpha <= 0.004) return;
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.translate(0, sceneIdx === 6 ? (1 - enter) * 36 : subSlideY);
-    ctx.shadowColor = textShadowCol;
-    ctx.shadowBlur = textShadowBlur;
-    ctx.shadowOffsetY = textShadowY;
+    ctx.translate(0, sceneIdx === 6 ? (1 - enter) * 42 : subSlideY);
 
-    function drawHairline(y) {
+    function drawCardDivider(x, y, w) {
       ctx.save();
       ctx.shadowBlur = 0;
-      const gLine = ctx.createLinearGradient(pad, y, W - pad, y);
-      gLine.addColorStop(0, currentTheme === "light" ? "rgba(15,23,42,0.22)" : "rgba(148,163,184,0.36)");
+      const gLine = ctx.createLinearGradient(x, y, x + w, y);
+      gLine.addColorStop(0, isLight ? "rgba(15,23,42,0.14)" : "rgba(148,163,184,0.28)");
       gLine.addColorStop(0.9, "rgba(148,163,184,0)");
       ctx.fillStyle = gLine;
-      ctx.fillRect(pad, y, innerW, 2);
+      ctx.fillRect(x, y, w, 2);
+      ctx.restore();
+    }
+
+    function drawBottomWhisper(idx) {
+      const ch = getStoryChapterMeta(idx);
+      ctx.save();
+      ctx.shadowColor = textShadowCol;
+      ctx.shadowBlur = 16;
+      ctx.textAlign = "center";
+      ctx.fillStyle = P.a1;
+      ctx.globalAlpha = alpha * 0.65;
+      rr(ctx, W / 2 - 26, 1656, 52, 4, 2);
+      ctx.fill();
+      ctx.globalAlpha = alpha * 0.88;
+      ctx.fillStyle = P.sub;
+      ctx.font = `700 32px ${font}`;
+      ctx.fillText(ch.whisper, W / 2, 1718);
       ctx.restore();
     }
 
     if (sceneIdx === 0) {
-      drawHairline(776);
+      // 副标题
+      ctx.save();
+      ctx.shadowColor = textShadowCol; ctx.shadowBlur = textShadowBlur; ctx.shadowOffsetY = textShadowY;
+      ctx.fillStyle = P.sub; ctx.font = `700 38px ${font}`;
+      ctx.fillText(
+        L(`占全年 ${Math.min(100, Math.round((Number(ov.active_days || 0) / 365) * 100))}% 的日子，都有并肩思考的痕迹`, `${Math.min(100, Math.round((Number(ov.active_days || 0) / 365) * 100))}% of the year spent building together`),
+        pad, 718
+      );
+      ctx.restore();
+
+      const cardY = 796, cardH = 668, cPad = 56;
+      drawVideoGlassCard(ctx, pad, cardY, innerW, cardH, 34, P);
 
       const stats = [
         [fmtNum(Math.round(Number(ov.total_sessions || 0) * countP)), L("聊天次数", "Total Chats"), P.text],
         [fmtNum(Math.round(Number(ov.total_turns || 0) * countP)), L("对话轮数", "Total Turns"), P.text],
-        [L(`${fmtNum(Math.round(Number(ov.longest_streak || 0) * countP))} 天`, `${fmtNum(Math.round(Number(ov.longest_streak || 0) * countP))}d`), L("最长连续", "Longest Streak"), P.text],
+        [L(`${fmtNum(Math.round(Number(ov.longest_streak || 0) * countP))} 天`, `${fmtNum(Math.round(Number(ov.longest_streak || 0) * countP))}d`), L("最长连续", "Longest Streak"), P.a1],
         [fmtNum(Math.round(Number(ov.tool_calls || 0) * countP)), L("AI 动用工具", "Tool Runs"), P.a2]
       ];
-      const colW = innerW / 2;
+      const colW = (innerW - cPad * 2) / 2;
+      // 精致内部十字细分隔线
+      ctx.save();
+      ctx.fillStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(148,163,184,0.14)";
+      ctx.fillRect(pad + cPad, cardY + cardH * 0.5, innerW - cPad * 2, 1.5);
+      ctx.fillRect(pad + innerW * 0.5, cardY + 56, 1.5, cardH - 112);
+      ctx.restore();
+
       stats.forEach(([v, l, col], si) => {
-        const cx = pad + (si % 2) * colW;
-        const cy = 940 + Math.floor(si / 2) * 235;
+        const cx = pad + cPad + (si % 2) * (colW + 24);
+        const cy = cardY + 158 + Math.floor(si / 2) * 316;
         ctx.fillStyle = col;
-        const sz = fitFontSize(ctx, v, colW - 36, 98, 56, font, 900);
+        const sz = fitFontSize(ctx, v, colW - 28, 96, 54, font, 900);
         ctx.font = `900 ${sz}px ${font}`;
         ctx.fillText(v, cx, cy);
-        ctx.fillStyle = P.sub; ctx.font = `800 38px ${font}`;
+        ctx.fillStyle = P.muted; ctx.font = `800 34px ${font}`;
         ctx.fillText(l, cx, cy + 56);
       });
+
+      drawBottomWhisper(0);
     } else if (sceneIdx === 1) {
       const books = Number(ov.books_equivalent || 0);
-      ctx.fillStyle = P.sub; ctx.font = `800 44px ${font}`;
+      ctx.save();
+      ctx.shadowColor = textShadowCol; ctx.shadowBlur = textShadowBlur; ctx.shadowOffsetY = textShadowY;
+      ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
       ctx.fillText(
         books >= 0.5
-          ? L(`相当于读完 ${books.toFixed(1)} 套《三体》`, `≈ ${books.toFixed(1)}× The Three-Body Problem`)
-          : L(`AI 一共写了 ${fmtCharsZh(d.aiOutChars)}`, `AI Wrote ${fmtCharsZh(d.aiOutChars)}`),
-        pad, 756
+          ? L(`相当于一起读完 ${books.toFixed(1)} 套《三体》`, `≈ ${books.toFixed(1)}× The Three-Body Problem`)
+          : L(`AI 一共为你写下 ${fmtCharsZh(d.aiOutChars)}`, `AI wrote ${fmtCharsZh(d.aiOutChars)} with you`),
+        pad, 712
       );
+      ctx.restore();
 
-      drawHairline(846);
+      const cardY = 796, cardH = 668, cPad = 56;
+      drawVideoGlassCard(ctx, pad, cardY, innerW, cardH, 34, P);
 
       const costVal = maskSensitive ? (d.heroTokenBadge || L("高强度", "High")) : d.costDisplay;
       const coffeeHint = !maskSensitive && d.coffeeCups >= 5
         ? L(` · ≈ ${fmtNum(d.coffeeCups)} 杯咖啡`, ` · ≈ ${fmtNum(d.coffeeCups)} coffees`)
         : "";
       const costLbl = maskSensitive ? L("金额已隐藏", "Cost Hidden") : `${L("API 价格", "API Cost")}${coffeeHint}`;
-      const savedDays = Number(fun.saved_workdays || 0);
-      const rightVal = savedDays >= 1 ? L(`${savedDays.toFixed(1)} 天`, `${savedDays.toFixed(1)} days`) : `${Number(fun.ai_reply_ratio || 0).toFixed(1)}×`;
-      const rightLbl = savedDays >= 1 ? L("省下时间", "Time Saved") : L("AI 回复字数比", "AI Reply Ratio");
+      const rightM = getScene1RightMetric(d);
 
-      const halfW = innerW / 2;
+      const halfW = (innerW - cPad * 2) / 2;
       ctx.fillStyle = P.a1;
-      ctx.font = `900 ${fitFontSize(ctx, costVal, halfW - 36, 114, 64, font, 900)}px ${font}`;
-      ctx.fillText(costVal, pad, 1020);
-      ctx.fillStyle = P.sub; ctx.font = `800 ${fitFontSize(ctx, costLbl, halfW - 24, 38, 26, font, 800)}px ${font}`;
-      ctx.fillText(costLbl, pad, 1086);
+      ctx.font = `900 ${fitFontSize(ctx, costVal, halfW - 24, 108, 56, font, 900)}px ${font}`;
+      ctx.fillText(costVal, pad + cPad, cardY + 186);
+      ctx.fillStyle = P.muted; ctx.font = `800 ${fitFontSize(ctx, costLbl, halfW - 18, 34, 24, font, 800)}px ${font}`;
+      ctx.fillText(costLbl, pad + cPad, cardY + 246);
+
+      ctx.save();
+      ctx.fillStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(148,163,184,0.14)";
+      ctx.fillRect(pad + innerW * 0.5, cardY + 64, 1.5, 224);
+      ctx.restore();
 
       ctx.fillStyle = P.a2;
-      ctx.font = `900 ${fitFontSize(ctx, rightVal, halfW - 36, 114, 64, font, 900)}px ${font}`;
-      ctx.fillText(rightVal, pad + halfW, 1020);
-      ctx.fillStyle = P.sub; ctx.font = `800 38px ${font}`;
-      ctx.fillText(rightLbl, pad + halfW, 1086);
+      ctx.font = `900 ${fitFontSize(ctx, rightM.valPlain, halfW - 24, 108, 56, font, 900)}px ${font}`;
+      ctx.fillText(rightM.valPlain, pad + cPad + halfW + 24, cardY + 186);
+      ctx.fillStyle = P.muted; ctx.font = `800 34px ${font}`;
+      ctx.fillText(rightM.lbl, pad + cPad + halfW + 24, cardY + 246);
+
+      drawCardDivider(pad + cPad, cardY + 344, innerW - cPad * 2);
+
+      // 输入 / 输出 Token 构成条
+      const inTok = Number(ov.input_tokens || 0);
+      const outTok = Number(ov.output_tokens || 0);
+      const totIO = Math.max(1, inTok + outTok);
+      const inR = Math.max(0.12, Math.min(0.88, inTok / totIO));
+      const barW = innerW - cPad * 2;
+      ctx.fillStyle = P.text; ctx.font = `800 34px ${font}`;
+      ctx.fillText(`${L("输入", "Input")}  ${fmtTokensZh(inTok)}`, pad + cPad, cardY + 446);
+      ctx.textAlign = "right";
+      ctx.fillText(`${L("输出", "Output")}  ${fmtTokensZh(outTok)}`, pad + innerW - cPad, cardY + 446);
+      ctx.textAlign = "left";
+
+      const inW = Math.max(24, Math.round(barW * inR * countP));
+      const outW = Math.max(24, Math.round(barW * (1 - inR) * countP) - 10);
+      rr(ctx, pad + cPad, cardY + 486, inW, 26, 13);
+      ctx.fillStyle = P.a1; ctx.fill();
+      rr(ctx, pad + cPad + inW + 10, cardY + 486, outW, 26, 13);
+      ctx.fillStyle = P.a2; ctx.fill();
+
+      ctx.fillStyle = P.muted; ctx.font = `700 28px ${font}`;
+      ctx.fillText(
+        L(`输入占 ${Math.round(inR * 100)}% · 输出占 ${100 - Math.round(inR * 100)}%`, `Input ${Math.round(inR * 100)}% · Output ${100 - Math.round(inR * 100)}%`),
+        pad + cPad, cardY + 572
+      );
+
+      drawBottomWhisper(1);
     } else if (sceneIdx === 2) {
+      const cardY = 746, cardH = 776, cPad = 56;
+      drawVideoGlassCard(ctx, pad, cardY, innerW, cardH, 34, P);
+      const barInnerW = innerW - cPad * 2;
+
       const list = d.modelView.list.slice(0, 4);
       list.forEach((m, mi) => {
-        const y0 = 768 + mi * 124;
+        const y0 = cardY + 106 + mi * 124;
         const col = MODEL_COLORS[m.family] || MODEL_COLORS.Other;
         const pct = Math.max(4, Math.min(100, Number(m.displayPct || 0)));
-        ctx.fillStyle = P.text; ctx.font = `900 42px ${font}`;
-        ctx.fillText(m.family, pad, y0);
+        ctx.fillStyle = P.text; ctx.font = `900 40px ${font}`;
+        ctx.fillText(m.family, pad + cPad, y0);
         ctx.textAlign = "right";
-        ctx.fillStyle = col; ctx.font = `900 44px ${font}`;
-        ctx.fillText(`${Number(m.displayPct || 0).toFixed(1)}%`, W - pad, y0);
+        ctx.fillStyle = col; ctx.font = `900 42px ${font}`;
+        ctx.fillText(`${Number(m.displayPct || 0).toFixed(1)}%`, pad + innerW - cPad, y0);
         ctx.textAlign = "left";
-        ctx.save();
-        ctx.shadowBlur = 0;
-        rr(ctx, pad, y0 + 22, innerW, 20, 10);
-        ctx.fillStyle = "rgba(148,163,184,0.18)";
+
+        rr(ctx, pad + cPad, y0 + 22, barInnerW, 18, 9);
+        ctx.fillStyle = isLight ? "rgba(15,23,42,0.09)" : "rgba(148,163,184,0.18)";
         ctx.fill();
-        rr(ctx, pad, y0 + 22, Math.max(20, innerW * (pct / 100) * countP), 20, 10);
+        const fillW = Math.max(18, barInnerW * (pct / 100) * countP);
+        ctx.save();
+        if (!isLight) {
+          ctx.shadowColor = col;
+          ctx.shadowBlur = 14;
+        }
+        rr(ctx, pad + cPad, y0 + 22, fillW, 18, 9);
         ctx.fillStyle = col;
         ctx.fill();
         ctx.restore();
       });
 
-      const srcLine = sources.slice(0, 4).map(s => `${s.label} ${Number(s.pct || 0).toFixed(0)}%`).join("   ");
+      const srcLine = sources.slice(0, 4).map(s => `${s.label} ${Number(s.pct || 0).toFixed(0)}%`).join("   ·   ");
       if (srcLine) {
-        drawHairline(1278);
-        ctx.fillStyle = P.sub; ctx.font = `800 32px ${font}`;
-        ctx.fillText(L("常用工具", "Top Tools"), pad, 1344);
-        const sSz = fitFontSize(ctx, srcLine, innerW, 38, 26, font, 800);
+        drawCardDivider(pad + cPad, cardY + 592, barInnerW);
+        ctx.fillStyle = P.muted; ctx.font = `800 30px ${font}`;
+        ctx.fillText(L("常用工具", "Top Tools"), pad + cPad, cardY + 654);
+        const sSz = fitFontSize(ctx, srcLine, barInnerW, 35, 24, font, 800);
         ctx.fillStyle = P.text; ctx.font = `800 ${sSz}px ${font}`;
-        ctx.fillText(srcLine, pad, 1404);
+        ctx.fillText(srcLine, pad + cPad, cardY + 712);
       }
-    } else if (sceneIdx === 3) {
-      ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
-      const ld = fmtDateShort(d.latest.date) ? `${fmtDateShort(d.latest.date)} · ` : "";
-      ctx.fillText(L(`${ld}熬夜占 ${dp.late}% · 最忙 ${String(peakH).padStart(2, "0")}:00`, `${ld}Late Nights ${dp.late}% · Peak ${String(peakH).padStart(2, "0")}:00`), pad, 742);
 
-      const hMax = Math.max(1, ...hourly);
-      const bw = Math.floor((innerW - 23 * 8) / 24);
-      const baseY = 1044;
+      drawBottomWhisper(2);
+    } else if (sceneIdx === 3) {
       ctx.save();
-      ctx.shadowBlur = 0;
-      hourly.forEach((v, hi) => {
-        const bh = Math.max(14, Math.round((v / hMax) * 210 * countP));
-        const bx = pad + hi * (bw + 8);
-        rr(ctx, bx, baseY - bh, bw, bh, 6);
-        ctx.fillStyle = hi === peakH ? P.a2 : (hi < 6 ? P.a1 : P.hm[3]);
-        ctx.globalAlpha = alpha * (hi === peakH ? 1 : (hi < 6 ? 0.9 : 0.48));
-        ctx.fill();
-      });
+      ctx.shadowColor = textShadowCol; ctx.shadowBlur = textShadowBlur; ctx.shadowOffsetY = textShadowY;
+      ctx.fillStyle = P.sub; ctx.font = `800 38px ${font}`;
+      const ld = fmtDateShort(d.latest.date) ? `${fmtDateShort(d.latest.date)} · ` : "";
+      ctx.fillText(L(`${ld}熬夜占 ${dp.late}% · 最忙 ${String(peakH).padStart(2, "0")}:00`, `${ld}Late Nights ${dp.late}% · Peak ${String(peakH).padStart(2, "0")}:00`), pad, 712);
       ctx.restore();
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = P.sub; ctx.font = `700 28px ${font}`;
-      ctx.fillText(L("0点", "12 AM"), pad, 1086);
-      ctx.textAlign = "center"; ctx.fillText(L("中午12点", "12 PM"), W / 2, 1086);
-      ctx.textAlign = "right"; ctx.fillText(L("23点", "11 PM"), W - pad, 1086);
+
+      const cardY = 784, cardH = 740, cPad = 52;
+      drawVideoGlassCard(ctx, pad, cardY, innerW, cardH, 34, P);
+      const chartW = innerW - cPad * 2;
+      const hMax = Math.max(1, ...hourly);
+      const bw = Math.floor((chartW - 23 * 7) / 24);
+      const baseY = cardY + 372;
+
+      hourly.forEach((v, hi) => {
+        const bh = Math.max(14, Math.round((v / hMax) * 238 * countP));
+        const bx = pad + cPad + hi * (bw + 7);
+        const isPeak = hi === peakH;
+        ctx.save();
+        if (isPeak && !isLight) {
+          ctx.shadowColor = P.a2;
+          ctx.shadowBlur = 18;
+        }
+        rr(ctx, bx, baseY - bh, bw, bh, 6);
+        ctx.fillStyle = isPeak ? P.a2 : (hi < 6 ? P.a1 : P.hm[3]);
+        ctx.globalAlpha = alpha * (isPeak ? 1 : (hi < 6 ? 0.92 : 0.54));
+        ctx.fill();
+        ctx.restore();
+
+        // 峰值浮标（清晰标出最活跃时段）
+        if (isPeak && countP > 0.72) {
+          const tagTxt = `${String(peakH).padStart(2, "0")}:00`;
+          ctx.save();
+          ctx.font = `800 24px ${font}`;
+          const tw = ctx.measureText(tagTxt).width + 26;
+          const tx = Math.max(pad + cPad, Math.min(pad + innerW - cPad - tw, bx + bw / 2 - tw / 2));
+          const ty = baseY - bh - 54;
+          rr(ctx, tx, ty, tw, 38, 19);
+          ctx.fillStyle = P.a2;
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "center";
+          ctx.fillText(tagTxt, tx + tw / 2, ty + 27);
+          ctx.restore();
+        }
+      });
+
+      ctx.fillStyle = P.muted; ctx.font = `700 26px ${font}`;
+      ctx.fillText(L("0点", "12 AM"), pad + cPad, baseY + 46);
+      ctx.textAlign = "center"; ctx.fillText(L("中午12点", "12 PM"), W / 2, baseY + 46);
+      ctx.textAlign = "right"; ctx.fillText(L("23点", "11 PM"), pad + innerW - cPad, baseY + 46);
       ctx.textAlign = "left";
 
-      drawHairline(1152);
+      drawCardDivider(pad + cPad, cardY + 474, chartW);
 
       const turnsStr = fmtNum(Math.round(Number(d.longest.turns || 0) * countP));
-      ctx.fillStyle = P.a1; ctx.font = `900 112px ${font}`;
-      ctx.fillText(turnsStr, pad, 1300);
+      ctx.fillStyle = P.a1; ctx.font = `900 104px ${font}`;
+      ctx.fillText(turnsStr, pad + cPad, cardY + 616);
       const lw = ctx.measureText(turnsStr).width;
-      ctx.fillStyle = P.text; ctx.font = `800 50px ${font}`;
-      ctx.fillText(L("轮", "turns"), pad + lw + 18, 1292);
+      ctx.fillStyle = P.text; ctx.font = `800 44px ${font}`;
+      ctx.fillText(L("轮", "turns"), pad + cPad + lw + 16, cardY + 608);
       ctx.textAlign = "right";
-      ctx.fillStyle = P.sub; ctx.font = `800 36px ${font}`;
-      ctx.fillText(`${L("聊得最长的一次", "Longest Chat")} · ${d.longest.source || "AI"}`, W - pad, 1292);
+      ctx.fillStyle = P.sub; ctx.font = `800 34px ${font}`;
+      ctx.fillText(`${L("聊得最长的一次", "Longest Chat")} · ${d.longest.source || "AI"}`, pad + innerW - cPad, cardY + 608);
       ctx.textAlign = "left";
+
+      const hNameEn = d.holidayEgg ? (d.holidayEgg.name_en || EN_HOLIDAY_MAP[d.holidayEgg.name] || "the holiday") : "";
+      const memHook = d.holidayEgg
+        ? L(`${d.holidayEgg.name}也在并肩作战 · 当天聊了 ${fmtNum(d.holidayEgg.turns)} 轮`, `Still building on ${hNameEn} · ${fmtNum(d.holidayEgg.turns)} turns`)
+        : (d.busiestDay && Number(d.busiestDay.turns || 0) >= 20
+          ? L(`最忙的一天 ${fmtDateShort(d.busiestDay.date)} · 单日 ${fmtNum(d.busiestDay.turns)} 轮`, `Peak day ${fmtDateShort(d.busiestDay.date)} · ${fmtNum(d.busiestDay.turns)} turns`)
+          : "");
+      if (memHook) {
+        ctx.fillStyle = P.muted; ctx.font = `700 30px ${font}`;
+        ctx.fillText(memHook, pad + cPad, cardY + 686);
+      }
+
+      drawBottomWhisper(3);
     } else if (sceneIdx === 4) {
+      const cardY = 746, cardH = 748, cPad = 56;
+      drawVideoGlassCard(ctx, pad, cardY, innerW, cardH, 34, P);
+      const barInnerW = innerW - cPad * 2;
+
       const politeCnt = Number(tone.polite_count || 0);
       const impCnt = Number(tone.impatient_count || 0);
       const totalT = Math.max(1, politeCnt + impCnt);
       const pRatio = Math.max(0.1, Math.min(0.9, politeCnt / totalT));
 
-      ctx.fillStyle = P.text; ctx.font = `900 88px ${font}`;
-      ctx.fillText(`${d.politePct}%`, pad, 766);
+      ctx.fillStyle = P.text; ctx.font = `900 84px ${font}`;
+      ctx.fillText(`${d.politePct}%`, pad + cPad, cardY + 148);
       const pwLbl = ctx.measureText(`${d.politePct}%`).width;
-      ctx.fillStyle = P.sub; ctx.font = `800 38px ${font}`;
-      ctx.fillText(L("很客气", "Polite"), pad + pwLbl + 16, 760);
+      ctx.fillStyle = P.muted; ctx.font = `800 34px ${font}`;
+      ctx.fillText(L("很客气", "Polite"), pad + cPad + pwLbl + 16, cardY + 142);
 
       ctx.textAlign = "right";
-      ctx.fillStyle = P.sub; ctx.font = `800 34px ${font}`;
+      ctx.fillStyle = P.sub; ctx.font = `800 32px ${font}`;
       ctx.fillText(
         isEn()
           ? `"${d.topPolite.word}" ${fmtNum(d.topPolite.count)} · "${d.topImp.word}" ${fmtNum(d.topImp.count)}`
           : `「${d.topPolite.word}」${fmtNum(d.topPolite.count)} · 「${d.topImp.word}」${fmtNum(d.topImp.count)}`,
-        W - pad, 760
+        pad + innerW - cPad, cardY + 142
       );
       ctx.textAlign = "left";
 
-      const pW = Math.round(innerW * pRatio * countP);
-      ctx.save();
-      ctx.shadowBlur = 0;
-      rr(ctx, pad, 814, Math.max(20, pW), 26, 13);
+      const pW = Math.max(24, Math.round(barInnerW * pRatio * countP));
+      const iW = Math.max(24, Math.round(barInnerW * (1 - pRatio) * countP) - 10);
+      rr(ctx, pad + cPad, cardY + 194, pW, 24, 12);
       ctx.fillStyle = P.polite; ctx.fill();
-      rr(ctx, pad + pW + 10, 814, Math.max(20, Math.round(innerW * (1 - pRatio) * countP) - 10), 26, 13);
+      rr(ctx, pad + cPad + pW + 10, cardY + 194, iW, 24, 12);
       ctx.fillStyle = P.impatient; ctx.fill();
-      ctx.restore();
 
-      drawHairline(934);
+      drawCardDivider(pad + cPad, cardY + 306, barInnerW);
+
+      ctx.fillStyle = P.muted; ctx.font = `800 32px ${font}`;
+      ctx.fillText(L(`年度高频口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`, `Top Catchphrase · ${fmtNum(d.topPhrase.count)} times`), pad + cPad, cardY + 388);
 
       const phStr = isEn() ? `"${d.topPhrase.phrase}"` : `「${d.topPhrase.phrase}」`;
-      const phSz = fitFontSize(ctx, phStr, innerW, 110, 62, font, 900);
-      ctx.fillStyle = P.a2; ctx.font = `900 ${phSz}px ${font}`;
-      ctx.fillText(phStr, isEn() ? pad : (pad - 24), 1104);
-      ctx.fillStyle = P.sub; ctx.font = `800 40px ${font}`;
-      ctx.fillText(L(`口头禅 · 说了 ${fmtNum(d.topPhrase.count)} 次`, `Top Phrase · ${fmtNum(d.topPhrase.count)} times`), pad, 1188);
+      const phSz = fitFontSize(ctx, phStr, barInnerW, 104, 58, font, 900);
+      ctx.save();
+      if (!isLight) {
+        ctx.shadowColor = "rgba(2,6,18,0.72)";
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 4;
+      }
+      ctx.fillStyle = makeSculptedHeroFill(ctx, P.a2, cardY + 436, cardY + 548);
+      ctx.font = `900 ${phSz}px ${font}`;
+      ctx.fillText(phStr, isEn() ? (pad + cPad) : (pad + cPad - 22), cardY + 536);
+      ctx.restore();
+
+      ctx.fillStyle = P.sub; ctx.font = `700 32px ${font}`;
+      ctx.fillText(
+        L("AI 最熟悉你发来的这一句", "The line AI knew best from you"),
+        pad + cPad, cardY + 638
+      );
+
+      drawBottomWhisper(4);
     } else if (sceneIdx === 5) {
+      // 第 6 幕（高潮人格总结）：高级流光玻璃卡 + 年度金句 + 核心四指标 + 勋章条
+      const cardY = 716, cardH = 836, cPad = 54;
+      drawVideoGlassCard(ctx, pad, cardY, innerW, cardH, 36, P);
+      // 柔和斜向流光扫过总结卡（0.95s ~ 2.05s）
+      if (slideSec >= 0.95 && slideSec <= 2.05) {
+        drawDiagonalSheen(ctx, pad, cardY, innerW, cardH, 36, (slideSec - 0.95) / 1.10, isLight ? 0.35 : 0.22);
+      }
+
+      const contentW = innerW - cPad * 2;
       const qText = d.roastLine
         ? d.roastLine
         : L(`${year} 年和 AI 一起走过 ${fmtNum(ov.active_days)} 天。`, `Shipped with AI across ${fmtNum(ov.active_days)} days in ${year}.`);
-      ctx.fillStyle = P.text; ctx.font = `900 48px ${font}`;
-      const lines = wrapLines(ctx, qText, innerW - 44, 4);
-      const barH = Math.max(80, lines.length * 70 - 16);
-      ctx.save();
-      ctx.shadowBlur = 0;
-      rr(ctx, pad, 676, 10, barH, 5);
+      ctx.fillStyle = P.text; ctx.font = `900 42px ${font}`;
+      const lines = wrapLines(ctx, qText, contentW - 40, 3);
+      const barH = Math.max(70, lines.length * 62 - 14);
+      rr(ctx, pad + cPad, cardY + 58, 9, barH, 4.5);
       ctx.fillStyle = P.a1;
       ctx.fill();
-      ctx.restore();
-      lines.forEach((ln, li) => ctx.fillText(ln, pad + 38, 730 + li * 70));
+      ctx.fillStyle = P.text;
+      lines.forEach((ln, li) => ctx.fillText(ln, pad + cPad + 34, cardY + 106 + li * 62));
 
-      const divY = 710 + barH + 56;
-      drawHairline(divY);
+      const divY = cardY + 86 + barH + 36;
+      drawCardDivider(pad + cPad, divY, contentW);
+
       const sumStats = [
         [L(`${fmtNum(ov.active_days || 0)} 天`, `${fmtNum(ov.active_days || 0)}d`), L("和 AI 一起", "With AI"), P.text],
         [fmtTokensZh(ov.estimated_tokens || 0), L("用掉 Token", "Tokens Used"), P.a1],
         [d.topModel.family, L("最常用模型", "Top Model"), P.text],
         [d.latest.time || "--:--", L("熬得最晚", "Latest Night"), P.a2]
       ];
-      const halfW = innerW / 2;
+      const halfW = contentW / 2;
       sumStats.forEach(([v, l, col], si) => {
-        const cx = pad + (si % 2) * halfW;
-        const cy = divY + 124 + Math.floor(si / 2) * 188;
+        const cx = pad + cPad + (si % 2) * halfW;
+        const cy = divY + 106 + Math.floor(si / 2) * 168;
         ctx.fillStyle = col;
-        const sz = fitFontSize(ctx, v, halfW - 36, 78, 46, font, 900);
+        const sz = fitFontSize(ctx, v, halfW - 32, 72, 44, font, 900);
         ctx.font = `900 ${sz}px ${font}`;
         ctx.fillText(v, cx, cy);
-        ctx.fillStyle = P.sub; ctx.font = `800 34px ${font}`;
-        ctx.fillText(l, cx, cy + 48);
+        ctx.fillStyle = P.muted; ctx.font = `800 31px ${font}`;
+        ctx.fillText(l, cx, cy + 44);
       });
+
+      // 底部年度成就徽章胶囊
+      if (d.topBadges && d.topBadges.length) {
+        let bx = pad + cPad;
+        const by = cardY + cardH - 86;
+        ctx.font = `800 27px ${font}`;
+        for (let bi = 0; bi < Math.min(3, d.topBadges.length); bi++) {
+          const b = d.topBadges[bi];
+          const bTxt = `${b.icon} ${b.title}`;
+          const bwChip = ctx.measureText(bTxt).width + 36;
+          if (bx + bwChip > pad + innerW - cPad) break;
+          rr(ctx, bx, by, bwChip, 48, 24);
+          ctx.fillStyle = isLight ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.08)";
+          ctx.fill();
+          ctx.strokeStyle = isLight ? "rgba(15,23,42,0.12)" : "rgba(148,163,184,0.24)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = P.text;
+          ctx.fillText(bTxt, bx + 18, by + 33);
+          bx += bwChip + 14;
+        }
+      }
+
+      drawBottomWhisper(5);
     } else {
-      // 第 7 幕：终极海报定格（无推广水印，垂直居中留白）
-      const finaleTitle = `${year} AI Wrapped · ${d.personaTitle}`;
-      const finaleSz = fitFontSize(ctx, finaleTitle, W - pad * 2, isEn() ? 52 : 58, 34, font, 900);
+      // 第 7 幕：电影级终极海报定格（4.0s 温暖余韵 + 对角高光扫过 + 温情收尾语）
+      ctx.save();
+      ctx.shadowColor = textShadowCol;
+      ctx.shadowBlur = textShadowBlur;
+      ctx.shadowOffsetY = textShadowY;
       ctx.textAlign = "center";
-      ctx.fillStyle = P.a1; ctx.font = `900 ${finaleSz}px ${font}`;
-      ctx.fillText(finaleTitle, W / 2, 336);
-      ctx.textAlign = "left";
+      ctx.fillStyle = P.muted;
+      ctx.font = `800 28px ${font}`;
+      ctx.fillText(L("2026 年度纪念海报", "2026 ANNUAL KEEPSAKE"), W / 2, 246);
+
+      const finaleTitle = `${year} AI Wrapped · ${d.personaTitle}`;
+      const finaleSz = fitFontSize(ctx, finaleTitle, innerW, isEn() ? 50 : 56, 34, font, 900);
+      ctx.fillStyle = makeSculptedHeroFill(ctx, P.a1, 266, 332);
+      ctx.font = `900 ${finaleSz}px ${font}`;
+      ctx.fillText(finaleTitle, W / 2, 322);
+      ctx.restore();
 
       if (posterBitmap) {
-        const scale = 0.94 + 0.06 * enter;
-        const baseW = 880;
+        const scale = 0.92 + 0.08 * enter;
+        const baseW = 860;
         const baseH = Math.round(baseW * (4 / 3));
         const pw = Math.round(baseW * scale);
         const ph = Math.round(pw * (4 / 3));
         const px = Math.round((W - pw) / 2);
-        const py = Math.round(412 + (baseH - ph) / 2);
+        const py = Math.round(384 + (baseH - ph) / 2);
+
+        // 海报背后柔和主题光环托底
         ctx.save();
-        ctx.shadowColor = currentTheme === "light" ? "rgba(15,23,42,0.16)" : "rgba(2,6,18,0.68)";
-        ctx.shadowBlur = 42;
-        ctx.shadowOffsetY = 18;
+        ctx.shadowColor = isLight ? "rgba(15,23,42,0.18)" : "rgba(2,6,18,0.78)";
+        ctx.shadowBlur = 54;
+        ctx.shadowOffsetY = 24;
         rr(ctx, px, py, pw, ph, 34);
         ctx.fillStyle = P.bg1;
         ctx.fill();
         ctx.restore();
+
         ctx.save();
-        ctx.shadowBlur = 0;
         rr(ctx, px, py, pw, ph, 34);
         ctx.clip();
         ctx.drawImage(posterBitmap, px, py, pw, ph);
         ctx.restore();
+
+        // 电影级斜向琉璃光泽滑过海报（0.65s ~ 1.95s）
+        if (slideSec >= 0.65 && slideSec <= 1.95) {
+          drawDiagonalSheen(ctx, px, py, pw, ph, 34, (slideSec - 0.65) / 1.30, isLight ? 0.42 : 0.28);
+        }
+
         ctx.save();
-        ctx.shadowBlur = 0;
         rr(ctx, px, py, pw, ph, 34);
         ctx.lineWidth = 3;
         ctx.strokeStyle = P.hero1Border;
         ctx.stroke();
+        ctx.restore();
+      }
+
+      // 底部温情收尾语（与钢琴弦乐终止式共振）
+      const closeEnter = easeOutCubic(Math.min(1, Math.max(0, localMs - 520) / 560));
+      if (closeEnter > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = alpha * closeEnter;
+        ctx.textAlign = "center";
+        ctx.fillStyle = P.a1;
+        rr(ctx, W / 2 - 32, 1624, 64, 4, 2);
+        ctx.fill();
+        ctx.shadowColor = textShadowCol;
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = P.text;
+        ctx.font = `800 36px ${font}`;
+        ctx.fillText(
+          L(`致谢 ${year}，每一次认真思考的瞬间`, `Thank you for every spark of thought in ${year}`),
+          W / 2, 1696
+        );
+        ctx.fillStyle = P.muted;
+        ctx.font = `700 26px ${font}`;
+        ctx.fillText(
+          L("所有统计与渲染均在本地离线完成", "Rendered 100% locally & privately"),
+          W / 2, 1748
+        );
         ctx.restore();
       }
     }
@@ -5978,7 +6746,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     modal.setAttribute("aria-hidden", "false");
     fillEl.style.width = "0%";
     statusEl.textContent = hasStoryBgm()
-      ? L("正在准备高清海报、9:16 离屏画布与配乐…", "Preparing HD poster, 9:16 canvas & soundtrack…")
+      ? L("正在准备高清海报、9:16 离屏画布与温情配乐音效…", "Preparing HD poster, 9:16 canvas & soundtrack…")
       : L("正在准备高清海报与 9:16 离屏画布…", "Preparing HD poster & 9:16 offscreen canvas…");
 
     // 生成经典 3:4 紧凑海报图用于短视频结尾定格，保持画面比例不变形
@@ -5993,12 +6761,16 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       const offCtx = offCanvas.getContext("2d");
       const P = PALETTES[currentTheme] || PALETTES.cyber;
       const d = getData();
-      const totalMs = 17400;
+      const totalMs = VIDEO_TOTAL_MS;
 
       let audioSession = { stream: null, audioTracks: [], hasAudio: false, start() {}, stop() {} };
       if (audioEngine && typeof audioEngine.createVideoAudioSession === "function") {
         try {
-          audioSession = await audioEngine.createVideoAudioSession(window.__AI_WRAPPED_BGM_URI__, totalMs);
+          audioSession = await audioEngine.createVideoAudioSession(
+            window.__AI_WRAPPED_BGM_URI__,
+            totalMs,
+            { sceneDurationsMs: VIDEO_SCENES_MS, enableSfx: true }
+          );
         } catch (_) {
           audioSession = { stream: null, audioTracks: [], hasAudio: false, start() {}, stop() {} };
         }
@@ -6034,8 +6806,8 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
           ? new MediaRecorder(
               recordStream,
               hasMuxedAudio
-                ? { mimeType: picked.mime, videoBitsPerSecond: 4500000, audioBitsPerSecond: 128000 }
-                : { mimeType: picked.mime, videoBitsPerSecond: 4500000 }
+                ? { mimeType: picked.mime, videoBitsPerSecond: 6500000, audioBitsPerSecond: 160000 }
+                : { mimeType: picked.mime, videoBitsPerSecond: 6500000 }
             )
           : new MediaRecorder(recordStream);
       } catch (_) {
@@ -6048,7 +6820,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         }
         try {
           recorder = picked && picked.mime
-            ? new MediaRecorder(recordStream, { mimeType: picked.mime, videoBitsPerSecond: 4500000 })
+            ? new MediaRecorder(recordStream, { mimeType: picked.mime, videoBitsPerSecond: 6500000 })
             : new MediaRecorder(recordStream);
         } catch (__) {
           recorder = new MediaRecorder(recordStream);
@@ -6075,8 +6847,9 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         a.href = url;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
-        const audioTagZh = hasMuxedAudio ? "（含配乐）" : "";
-        const audioTagEn = hasMuxedAudio ? " (with music)" : "";
+        playUiSfx("open");
+        const audioTagZh = hasMuxedAudio ? "（含配乐与音效）" : "";
+        const audioTagEn = hasMuxedAudio ? " (with music & SFX)" : "";
         showToast(ext === "mp4"
           ? L(`已保存 9:16 高清 MP4 短视频${audioTagZh}`, `Saved 9:16 HD MP4 video${audioTagEn}`)
           : L(`已保存 9:16 高清 WebM 短视频${audioTagZh}`, `Saved 9:16 HD WebM video${audioTagEn}`));
@@ -6100,8 +6873,8 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
         fillEl.style.width = pct + "%";
         statusEl.textContent = hasMuxedAudio
           ? L(
-              `正在本地合成 9:16 竖屏短视频（含配乐）${pct}%（约 ${secLeft} 秒）· 100% 离线`,
-              `Rendering 9:16 vertical video (with music) ${pct}% (~${secLeft}s left) · 100% offline`
+              `正在本地合成 9:16 竖屏短视频（含配乐与音效）${pct}%（约 ${secLeft} 秒）· 100% 离线`,
+              `Rendering 9:16 vertical video (with music & SFX) ${pct}% (~${secLeft}s left) · 100% offline`
             )
           : L(
               `正在本地合成 9:16 竖屏短视频 ${pct}%（约 ${secLeft} 秒）· 100% 离线`,
@@ -6170,7 +6943,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const videoTitle = document.getElementById("videoModalTitle");
     if (videoTitle) {
       videoTitle.textContent = hasStoryBgm()
-        ? L("本地离线合成 9:16 竖屏短视频（含配乐）", "Render 9:16 Vertical Video Locally (With Music)")
+        ? L("本地离线合成 9:16 竖屏短视频（含配乐与音效）", "Render 9:16 Vertical Video Locally (With Music & SFX)")
         : L("本地离线合成 9:16 竖屏短视频", "Render 9:16 Vertical Video Locally");
     }
     document.getElementById("cancelVideoBtn").textContent = L("取消", "Cancel");
@@ -6251,16 +7024,28 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   }
 
   document.querySelectorAll("[data-theme-btn]").forEach(btn => {
-    btn.addEventListener("click", () => { currentTheme = btn.getAttribute("data-theme-btn"); refreshPreview(); });
+    btn.addEventListener("click", () => {
+      playUiSfx("tap");
+      currentTheme = btn.getAttribute("data-theme-btn");
+      refreshPreview();
+    });
   });
   document.querySelectorAll("[data-ratio-btn]").forEach(btn => {
-    btn.addEventListener("click", () => { currentRatio = btn.getAttribute("data-ratio-btn"); refreshPreview(); });
+    btn.addEventListener("click", () => {
+      playUiSfx("tap");
+      currentRatio = btn.getAttribute("data-ratio-btn");
+      refreshPreview();
+    });
   });
   document.querySelectorAll("[data-export]").forEach(btn => {
-    btn.addEventListener("click", () => downloadRatio(btn.getAttribute("data-export")));
+    btn.addEventListener("click", () => {
+      playUiSfx("open");
+      downloadRatio(btn.getAttribute("data-export"));
+    });
   });
   document.getElementById("safeToggleBtn").addEventListener("click", function () {
     maskSensitive = !maskSensitive;
+    playUiSfx(maskSensitive ? "toggle-on" : "toggle-off");
     refreshPreview();
     showToast(maskSensitive
       ? L("已隐去估算账单与精确日期", "API cost & exact dates hidden")
@@ -6269,20 +7054,35 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
   const langToggleBtn = document.getElementById("langToggleBtn");
   if (langToggleBtn) {
     langToggleBtn.addEventListener("click", () => {
+      playUiSfx("tap");
       currentLang = isEn() ? "zh" : "en";
       refreshPreview();
       showToast(isEn() ? "Switched to English UI & Poster" : "已切换为中文界面与海报");
     });
   }
-  document.getElementById("playStoryBtn").addEventListener("click", () => openStoryMode(0, { autoSound: true }));
-  document.getElementById("exportVideoBtn").addEventListener("click", () => startVideoExport());
-  document.getElementById("copyShareBtn").addEventListener("click", () => openShareModal(isEn() ? "en" : "zh"));
+  document.getElementById("playStoryBtn").addEventListener("click", () => {
+    playUiSfx("open");
+    openStoryMode(0, { autoSound: true });
+  });
+  document.getElementById("exportVideoBtn").addEventListener("click", () => {
+    playUiSfx("open");
+    startVideoExport();
+  });
+  document.getElementById("copyShareBtn").addEventListener("click", () => {
+    playUiSfx("soft");
+    openShareModal(isEn() ? "en" : "zh");
+  });
 
   // Story 交互事件
-  document.getElementById("storyCloseBtn").addEventListener("click", (e) => { e.stopPropagation(); revealFinalPoster(); });
+  document.getElementById("storyCloseBtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    playStorySfx("click", "soft");
+    revealFinalPoster();
+  });
   document.getElementById("storyPauseBtn").addEventListener("click", (e) => {
     e.stopPropagation();
     storyPaused = !storyPaused;
+    playStorySfx("click", storyPaused ? "toggle-off" : "toggle-on");
     storyLastTick = performance.now();
     syncStoryBgmPause();
     applyStoryPalette();
@@ -6291,31 +7091,36 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     e.stopPropagation();
     storySoundOn = !storySoundOn;
     storySoundPref = storySoundOn;
-    if (storyBgm && hasStoryBgm()) {
-      storyBgm.setMuted(!storySoundOn);
-      if (storySoundOn && !storyPaused && !storyBgm.isPlaying()) {
+    syncStoryAudioMute();
+    if (storySoundOn) {
+      if (storyBgm && hasStoryBgm() && !storyPaused && !storyBgm.isPlaying()) {
         storyBgm.start();
       }
-    } else if (storySoundOn) {
-      playStoryChime(storyIndex);
+      playStorySfx("click", "toggle-on");
     }
     applyStoryPalette();
   });
   document.getElementById("storyMaskBtn").addEventListener("click", (e) => {
     e.stopPropagation();
     maskSensitive = !maskSensitive;
+    playStorySfx("click", maskSensitive ? "toggle-on" : "toggle-off");
     refreshPreview();
   });
   const storyLangBtn = document.getElementById("storyLangBtn");
   if (storyLangBtn) {
     storyLangBtn.addEventListener("click", (e) => {
       e.stopPropagation();
+      playStorySfx("click", "tap");
       currentLang = isEn() ? "zh" : "en";
       refreshPreview();
     });
   }
-  document.getElementById("storyPrevZone").addEventListener("click", () => goToStorySlide(storyIndex - 1));
+  document.getElementById("storyPrevZone").addEventListener("click", () => {
+    playStorySfx("click", "soft");
+    goToStorySlide(storyIndex - 1);
+  });
   document.getElementById("storyNextZone").addEventListener("click", () => {
+    playStorySfx("click", "tap");
     if (storyIndex < STORY_SLIDE_COUNT - 1) goToStorySlide(storyIndex + 1);
     else revealFinalPoster();
   });
@@ -6343,19 +7148,29 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
 
   // 分享文案弹层事件
   document.querySelectorAll("[data-share-tab]").forEach(btn => {
-    btn.addEventListener("click", () => openShareModal(btn.getAttribute("data-share-tab")));
+    btn.addEventListener("click", () => {
+      playUiSfx("tap");
+      openShareModal(btn.getAttribute("data-share-tab"));
+    });
   });
-  document.getElementById("closeShareModalBtn").addEventListener("click", closeShareModal);
+  document.getElementById("closeShareModalBtn").addEventListener("click", () => {
+    playUiSfx("soft");
+    closeShareModal();
+  });
   document.getElementById("shareModal").addEventListener("click", (e) => {
     if (e.target.id === "shareModal") closeShareModal();
   });
   document.getElementById("confirmCopyShareBtn").addEventListener("click", () => {
+    playUiSfx("toggle-on");
     const val = document.getElementById("shareTextarea").value;
     copyTextToClipboard(val, L("已复制年度总结", "Copied annual summary"));
   });
 
   // 短视频导出取消
-  document.getElementById("cancelVideoBtn").addEventListener("click", cancelVideoExport);
+  document.getElementById("cancelVideoBtn").addEventListener("click", () => {
+    playUiSfx("soft");
+    cancelVideoExport();
+  });
 
   // 键盘快捷键（Story 播放 & 弹窗关闭）
   document.addEventListener("keydown", (e) => {
@@ -6371,14 +7186,17 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
       revealFinalPoster();
     } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
       e.preventDefault();
+      playStorySfx("click", "tap");
       if (storyIndex === STORY_SLIDE_COUNT - 1) revealFinalPoster();
       else goToStorySlide(storyIndex + 1);
     } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
       e.preventDefault();
+      playStorySfx("click", "soft");
       goToStorySlide(storyIndex - 1);
     } else if (e.key === " ") {
       e.preventDefault();
       storyPaused = !storyPaused;
+      playStorySfx("click", storyPaused ? "toggle-off" : "toggle-on");
       storyLastTick = performance.now();
       syncStoryBgmPause();
       applyStoryPalette();
@@ -6391,8 +7209,14 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     openStoryMode(Number.isFinite(startSlide) ? startSlide : 0);
     if (params.get("pause") === "1") {
       storyPaused = true;
+      clearStorySfxTimers();
+      const flare = document.getElementById("storyLensFlare");
+      if (flare) flare.classList.remove("flash");
       const sb = document.getElementById("storyBody");
-      if (sb) sb.classList.add("settled");
+      if (sb) {
+        sb.classList.add("settled");
+        snapCounters(sb);
+      }
       if (story3DEngine) story3DEngine.setPaused(true);
       applyStoryPalette();
     }
@@ -6411,7 +7235,7 @@ window.__AI_WRAPPED_BGM_URI__ = /*__BGM_DATA_URI__*/;
     const pUrl = renderPosterCanvas("3:4", currentTheme, { includeInsights: false });
     const pImg = new Image();
     pImg.onload = () => {
-      drawStoryVideoFrame(vCtx, 1080, 1920, tMs, 17400, P, d, pImg);
+      drawStoryVideoFrame(vCtx, 1080, 1920, tMs, VIDEO_TOTAL_MS, P, d, pImg);
       window.__AI_WRAPPED_READY__ = true;
     };
     pImg.src = pUrl;

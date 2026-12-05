@@ -211,15 +211,26 @@ class TestRenderer(unittest.TestCase):
             "createVideoAudioSession",
             "pickVideoMimeWithAudio",
             "StoryBgmController",
+            "StorySfxEngine",
+            "DEFAULT_VIDEO_SCENES_MS",
+            "DEFAULT_VIDEO_TOTAL_MS",
+            "VIDEO_SCENES_MS",
             "decodeBase64DataUri",
             "window.__AI_WRAPPED_BGM_URI__",
             "含配乐",
             "computeSegmentWidths",
             "ui_defaults",
             "drawStoryVideoFrame",
+            "drawVideoGlassCard",
+            "drawDiagonalSheen",
             "VideoParticle3DEngine",
             "drawVideoHeroWipe",
             "STORY_PARTICLE_VS",
+            "story-lens-flare",
+            "story-read-scrim",
+            "s-glass-panel",
+            "playStorySfx",
+            "playUiSfx",
             "AI Year in Review",
             "drawRoastBanner",
             "API 等价账单",
@@ -227,13 +238,14 @@ class TestRenderer(unittest.TestCase):
         ):
             self.assertIn(marker, html)
 
-        # 确认已清理不存在的 #posterCanvas 死引用与固定作者推广水印
+        # 确认已清理不存在的 #posterCanvas 死引用、廉价网格背景与固定作者推广水印
         for forbidden in (
             "posterCanvas",
             "carb-on-agent/ai-year-report",
             "GitHub 搜 ai-year-report",
             "npx skills add",
             "story-foot",
+            "story-grid-bg",
         ):
             self.assertNotIn(forbidden, html)
 
@@ -408,6 +420,59 @@ class TestRenderer(unittest.TestCase):
             js_file.write_text("\n;\n".join(scripts), encoding="utf-8")
             proc = subprocess.run([node_bin, "--check", str(js_file)], capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, f"template.html JS 语法检查失败:\n{proc.stderr}")
+
+    def test_story_audio_module_contract(self) -> None:
+        import shutil
+        import subprocess
+        from ai_year_report.renderer import STORY_AUDIO_PATH
+
+        node_bin = shutil.which("node")
+        if not node_bin:
+            self.skipTest("node 未安装，跳过 story_audio.js 契约测试")
+
+        script = r"""
+const fs = require("fs");
+const vm = require("vm");
+const code = fs.readFileSync(process.argv[1], "utf8");
+const sandbox = {
+  window: {},
+  atob: (s) => Buffer.from(s, "base64").toString("binary"),
+  Uint8Array, ArrayBuffer, Promise, Math, Date, Number, String, Array, Boolean, Object,
+  setTimeout, clearTimeout, setInterval, clearInterval
+};
+sandbox.globalThis = sandbox.window;
+vm.runInNewContext(code, sandbox);
+const A = sandbox.window.AIYearReportAudio;
+if (!A) throw new Error("missing AIYearReportAudio");
+const sum = A.DEFAULT_VIDEO_SCENES_MS.reduce((a, b) => a + b, 0);
+if (sum !== A.DEFAULT_VIDEO_TOTAL_MS || sum !== 23200) {
+  throw new Error("unexpected video duration sum: " + sum + " vs " + A.DEFAULT_VIDEO_TOTAL_MS);
+}
+const sfx = new A.StorySfxEngine();
+sfx.setVolume(0.5);
+sfx.setMuted(true);
+if (!sfx.isMuted()) throw new Error("mute state failed");
+sfx.setMuted(false);
+sfx.playClick("tap");
+sfx.playClick("toggle-on");
+sfx.playTransition(1, 1.0);
+sfx.playHeroReveal(5);
+sfx.playChartReveal();
+sfx.playCountTick();
+sfx.playFinalePoster();
+sfx.dispose();
+A.createVideoAudioSession("", A.DEFAULT_VIDEO_TOTAL_MS, { enableSfx: true }).then((sess) => {
+  if (sess.hasAudio !== false || !Array.isArray(sess.audioTracks)) {
+    throw new Error("expected noop session");
+  }
+  sess.start();
+  sess.stop();
+  console.log("AUDIO_CONTRACT_OK");
+});
+"""
+        proc = subprocess.run([node_bin, "-e", script, str(STORY_AUDIO_PATH)], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, f"story_audio.js 契约校验失败:\n{proc.stderr}")
+        self.assertIn("AUDIO_CONTRACT_OK", proc.stdout)
 
 
 if __name__ == "__main__":

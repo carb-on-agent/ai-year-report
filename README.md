@@ -52,7 +52,7 @@ uvx --from git+https://github.com/carb-on-agent/ai-year-report.git ai-year-repor
 python3 skills/ai-year-report/scripts/run.py --year 2026 --no-open
 ```
 
-生成完成后会输出 `ai-year-report-<year>.html` 和同名高清 `.png`。用 Chrome、Edge 或 Safari 打开 HTML，点击顶栏 **「导出短视频」** 即可在本地录制并下载 17 秒 9:16 `MP4` 视频。
+生成完成后会输出 `ai-year-report-<year>.html` 和同名高清 `.png`。用 Chrome、Edge 或 Safari 打开 HTML，点击顶栏 **「导出短视频」** 即可在本地录制并下载 23 秒 9:16 `MP4` 视频（内置温情回顾配乐与卡点音效，Story 剧场与交互按钮同样支持离线音效反馈）。
 
 ---
 

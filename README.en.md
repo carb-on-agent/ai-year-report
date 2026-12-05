@@ -51,7 +51,7 @@ uvx --from git+https://github.com/carb-on-agent/ai-year-report.git ai-year-repor
 python3 skills/ai-year-report/scripts/run.py --year 2026 --lang en --no-open
 ```
 
-This writes `ai-year-report-<year>.html` alongside an HD `.png`. Open the HTML in Chrome, Edge, or Safari and click **Export Video** to render and download a 17-second 9:16 `MP4` locally.
+This writes `ai-year-report-<year>.html` alongside an HD `.png`. Open the HTML in Chrome, Edge, or Safari and click **Export Video** to render and download a 23-second 9:16 `MP4` locally with the built-in warm retrospective soundtrack and beat-synced sound effects (Story Mode and UI controls also include offline tactile SFX).
 
 ---
 
